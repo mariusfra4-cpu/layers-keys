@@ -10,7 +10,7 @@ import (
 )
 
 // buildTag : version et date de la construction, affichées dans le plugin et les Paramètres
-const buildTag = "v1.1.1 · 28/11"
+const buildTag = "v1.1.1 · 28/11 (2)"
 
 const (
 	colBg      = 0x070b13

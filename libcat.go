@@ -63,6 +63,8 @@ var catRules = []catRule{
 	{catPad, []string{" pad", " nappe", "atmos", "ambien", "ambiance", "halo", "sweep", "evolv", "drone", "soundscape",
 		"texture", "celestial", "angelic", "ethereal", "worship", "warm str pad", "swell"}},
 	{catBass, []string{"bass", "basse", "bajo", " sub ", "contrebasse", "fretless", "slap", "808"}},
+	{catEPiano, []string{"rhodes", "wurli", "e piano", " ep ", " ep1", " ep2", "epiano", "electric piano", "piano electrique",
+		"piano elec", " dx ", "dx7", "fm piano", "fm ep", "clavinet", " clav ", " tine", "suitcase", "dyno", "cp80", "cp 80", "mark i", " mk1", " mk2", " e p ", "tx81z", "fm keys", "fm epiano", "electric grand"}},
 	{catSynth, []string{"synth", "synthe", "saw", "supersaw", "pluck", " poly", "moog", "juno", "jupiter", "prophet",
 		"oberheim", "trance", " arp", "arpeg", "wobble", "dubstep", " edm", "analog", " virus", "hoover", " stab",
 		"sequence", " seq ", "pwm", "unison", "detune", "sine wave", "square wave", "onde carree", "brass synth",
@@ -80,8 +82,6 @@ var catRules = []catRule{
 		"whistle", "sifflet", "recorder", "piccolo", "pan flute", "ocarina", "harmonica", "bagpipe", "cornemuse", "woodwind", "bois"}},
 	{catBells, []string{"bell", "cloche", "glock", "vibraphone", " vibes", "marimba", "xylo", "celesta", "music box",
 		"boite a musique", "chime", "carillon", "kalimba", "tubular", "steel drum", "crystal", "mallet"}},
-	{catEPiano, []string{"rhodes", "wurli", "e piano", " ep ", " ep1", " ep2", "epiano", "electric piano", "piano electrique",
-		"piano elec", " dx ", "dx7", "fm piano", "fm ep", "clavinet", " clav ", " tine", "suitcase", "dyno", "cp80", "cp 80", "mark i", " mk1", " mk2"}},
 	{catPiano, []string{"piano", "grand", "steinway", "bosendorfer", "yamaha", "kawai", "fazioli", "bechstein", "bluthner",
 		"salamander", "concert", "klavier", "upright", "piano droit", "honky", " cfx", "harpsichord", "clavecin", " c7 ", " c3 "}},
 	{catOther, []string{" fx", "effect", "effet", "noise", "bruit", "riser", "impact", "sfx", "scratch", "sweeper", "foley"}},
@@ -177,17 +177,16 @@ func libCat(name, file string, isSF bool, bank, prog, presets int, dirs []string
 	// le numéro de programme n'a un sens que dans une vraie banque General MIDI (beaucoup de sons, ou un nom qui le dit) :
 	// dans un pack de leads, de pads… les numéros commencent à 0 (= « piano » en General MIDI) et ne veulent rien dire
 	gmBank := isSF && bank == 0 && (presets >= 64 || isGMFile(file))
+	// le nom du son passe toujours en premier (« DX EP » dans « Piano Pack.sf2 » est un piano électrique) ;
+	// un nom inventé (« Nebula », « Init ») ne correspond à rien : le fichier et le dossier décident alors
+	if k := catFromName(name); k >= 0 {
+		return k
+	}
 	if !isSF || presets < 8 {
 		if k := fromFile(); k >= 0 {
 			return k
 		}
-		if k := catFromName(name); k >= 0 {
-			return k
-		}
 		return catOther
-	}
-	if k := catFromName(name); k >= 0 {
-		return k
 	}
 	if k := fromFile(); k >= 0 { // « Leads Collection.sf2 », dossier « Pads »… : avant le numéro
 		return k

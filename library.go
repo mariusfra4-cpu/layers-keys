@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	libVersion  = 5    // 2 : colonne BASSE ; 3 : 14 familles ; 4 : SF2 d'un seul son ; 5 : packs (fichier avant numéro GM)
+	libVersion  = 6    // 5 : packs (fichier avant numéro GM) ; 6 : nom du son toujours en premier, DX = piano électrique
 	libMaxFiles = 4000 // garde-fou : un dossier énorme (disque entier) ne doit pas bloquer le logiciel
 	libMaxDepth = 8
 )
