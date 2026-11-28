@@ -1921,6 +1921,28 @@ static void testLibraryAndKeys()
     p.stopAll();
 }
 
+// Logic / auval : une valeur posée par le logiciel de musique reste exactement telle quelle
+static void testHostValueKept()
+{
+    section ("Valeurs du logiciel de musique gardees telles quelles (auval)");
+    SpacepadProcessor p;
+    p.setPlayConfigDetails (0, 2, 48000, 256);
+    p.prepareToPlay (48000, 256);
+    p.runControlForTests();
+    auto* play = p.params.getParameter ("a_play");
+    auto* key = p.params.getParameter ("a_key");
+    play->setValueNotifyingHost (0.776367f);               // comme auval : « joue » (au-dessus de 0,5) mais pas exactement 1
+    key->setValueNotifyingHost (key->convertTo0to1 (5.2f));
+    const float k0 = key->getValue();
+    for (int i = 0; i < 20; ++i) { p.runControlForTests(); juce::Thread::sleep (5); }
+    p.prepareToPlay (48000, 256); p.reset();               // initialisation / remise à zéro comme auval
+    for (int i = 0; i < 20; ++i) { p.runControlForTests(); juce::Thread::sleep (5); }
+    CHECK (std::abs (play->getValue() - 0.776367f) < 1e-5f, "Play pose par le logiciel de musique : valeur gardee (" << play->getValue() << ")");
+    CHECK (std::abs (key->getValue() - k0) < 1e-5f, "tonalite posee par le logiciel de musique : valeur gardee");
+    CHECK (p.padActive() && p.currentKey() == 5, "et Spacepad obeit : le pad joue, en F (" << p.currentKey() << ")");
+    p.stopAll();
+}
+
 static void testDawRecording()
 {
     section ("Enregistrement automatique avec le logiciel de musique");
@@ -2106,6 +2128,7 @@ int main (int argc, char** argv)
     testInstantPlay();
     testStress (root);
     testLibraryAndKeys();
+    testHostValueKept();
     testDawRecording();
     testLicence (tmp);
     if (argc > 1) snapshot (juce::File (juce::String (argv[1])), root);

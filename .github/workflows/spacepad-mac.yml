@@ -21,7 +21,8 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
-        shell: bash -o pipefail {0}
+        # -e : la moindre erreur (tests, auval…) arrête tout : jamais d'installateur publié après un échec
+        shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
       - name: Construction universelle (Apple Silicon + Intel)
@@ -101,6 +102,8 @@ jobs:
             sudo /bin/bash "/Applications/Désinstaller Spacepad.app/Contents/Resources/desinstaller.sh" --silent
             [ -e /Applications/Spacepad.app ] && echo "ERREUR : encore installé" || echo "désinstallation : OK"
           } 2>&1 | tee /tmp/splogs/06_installation.txt
+          ! grep -q "ABSENT\|ERREUR" /tmp/splogs/06_installation.txt
+          grep -q "AU VALIDATION SUCCEEDED" /tmp/splogs/06_installation.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Spacepad_Mac

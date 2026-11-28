@@ -755,6 +755,9 @@ void SpacepadProcessor::setAuto (const char* id, float v)
     if (prm == nullptr) return;
     const float n = prm->convertTo0to1 (v);
     if (std::abs (prm->getValue() - n) < 1e-4f) return;
+    // la valeur écrite par le logiciel de musique veut déjà dire la même chose (ex. Play à 0,78 = joue) :
+    // on n'y touche pas (Logic / auval vérifient qu'une valeur posée reste telle quelle)
+    if (juce::roundToInt (prm->convertFrom0to1 (prm->getValue())) == juce::roundToInt (v)) return;
     prm->beginChangeGesture();               // geste : Ableton enregistre le changement pendant l'enregistrement
     prm->setValueNotifyingHost (n);
     prm->endChangeGesture();
