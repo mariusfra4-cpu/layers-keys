@@ -18,7 +18,8 @@ struct SampleData
 };
 void computeLoopPoints (SampleData&);     // trouve la partie « pleine » du son (sans la montée ni la fin qui s'éteint)
 
-// Chargement des fichiers dans un fil séparé + mémoire des derniers sons utilisés
+// Chargement des fichiers : un fil pour ce qu'on demande maintenant (jamais en attente derrière la préparation),
+// un fil pour préparer d'avance les sons probables + mémoire des derniers sons utilisés
 class SampleLoader : private juce::Thread
 {
 public:
@@ -26,24 +27,40 @@ public:
     ~SampleLoader() override;
 
     using Callback = std::function<void (std::shared_ptr<const SampleData>)>;
-    void request (const juce::String& path, Callback done);       // appelé depuis l'interface ou le fil audio (sans attente)
+    // channel >= 0 : une nouvelle demande pour ce canal remplace celle qui attend encore (touches rapides : seule la dernière compte)
+    // le rappel est toujours appelé (nullptr si la demande est remplacée ou le fichier illisible)
+    void request (const juce::String& path, Callback done, int channel = -1);
     std::shared_ptr<const SampleData> loadNow (const juce::String& path); // chargement direct (tests, préparation)
-    void preload (const juce::StringArray& paths);                 // à charger d'avance, quand le fil est libre (remplace la liste précédente)
+    void preload (const juce::StringArray& paths);                 // à charger d'avance (remplace la liste précédente)
     bool isCached (const juce::String& path) const;
     void clearCache();
     void shutdown();   // arrête le chargement et oublie les demandes (fermeture du plugin : rien ne rappelle un objet détruit)
 
 private:
     void run() override;
-    std::shared_ptr<const SampleData> getOrLoad (const juce::String& path);
+    std::shared_ptr<const SampleData> getOrLoad (const juce::String& path, juce::AudioFormatManager& f);
+    std::shared_ptr<const SampleData> findCached (const juce::String& path);   // et le remet en tête
+
+    struct Preloader : juce::Thread
+    {
+        explicit Preloader (SampleLoader& o) : juce::Thread ("Spacepad preparation"), owner (o) {}
+        void run() override;
+        SampleLoader& owner;
+        juce::AudioFormatManager fm;
+        juce::WaitableEvent wake;
+    };
+    struct Job { juce::String path; Callback done; int channel = -1; };
 
     juce::AudioFormatManager fm;
     juce::CriticalSection queueLock;
     mutable juce::CriticalSection cacheLock;
-    std::deque<std::pair<juce::String, Callback>> queue;
+    std::deque<Job> queue;
     std::deque<juce::String> preloadQueue;
     std::vector<std::shared_ptr<const SampleData>> cache;           // les plus récents à la fin
+    juce::StringArray loading;                                      // fichiers en cours de lecture (l'autre fil attend au lieu de relire)
     juce::WaitableEvent wake;
+    std::unique_ptr<Preloader> preloader;
+    std::atomic<bool> closing { false };
 };
 
 // Lecture d'un son : position, boucle avec fondu enchaîné à la jointure

@@ -102,6 +102,7 @@ public:
     int currentKey() const { return keyNow.load(); }
     int currentMode() const { return modeNow.load(); }
     bool padActive() const { return padOn.load(); }
+    juce::String padPlayingPath() const { auto c = pad.current(); return c != nullptr ? c->path : juce::String(); }   // fichier qui joue vraiment
     bool padSounding() const { return pad.isPlaying() || padB.isPlaying(); }
     bool crowdSounding (int slot) const { return crowd[slot & 1].isPlaying(); }
     bool crowdSounding() const { return crowd[0].isPlaying() || crowd[1].isPlaying(); }

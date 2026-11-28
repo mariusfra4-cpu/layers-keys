@@ -9,13 +9,18 @@ namespace spacepad
 SampleLoader::SampleLoader() : juce::Thread ("Spacepad chargement")
 {
     registerAllFormats (fm);
-    startThread (juce::Thread::Priority::normal);
+    preloader = std::make_unique<Preloader> (*this);
+    registerAllFormats (preloader->fm);
+    startThread (juce::Thread::Priority::high);        // ce qu'on joue maintenant passe avant tout
+    preloader->startThread (juce::Thread::Priority::low);
 }
 
 SampleLoader::~SampleLoader() { shutdown(); }
 
 void SampleLoader::shutdown()
 {
+    closing = true;
+    if (preloader != nullptr) { preloader->signalThreadShouldExit(); preloader->wake.signal(); preloader->stopThread (10000); }
     signalThreadShouldExit();
     wake.signal();
     stopThread (10000);   // un gros fichier en cours de lecture : on attend qu'il finisse
@@ -23,22 +28,48 @@ void SampleLoader::shutdown()
     queue.clear(); preloadQueue.clear();
 }
 
-void SampleLoader::request (const juce::String& path, Callback done)
+std::shared_ptr<const SampleData> SampleLoader::findCached (const juce::String& path)
+{
+    const juce::ScopedLock sl (cacheLock);
+    for (size_t i = 0; i < cache.size(); ++i)
+        if (cache[i]->path == path)
+        {
+            auto s = cache[i];
+            cache.erase (cache.begin() + (long) i);
+            cache.push_back (s);
+            return s;
+        }
+    return {};
+}
+
+void SampleLoader::request (const juce::String& path, Callback done, int channel)
 {
     // déjà en mémoire : on démarre tout de suite, sans attendre le fil de chargement (Play instantané)
-    std::shared_ptr<const SampleData> hit;
+    if (auto hit = findCached (path))
     {
-        const juce::ScopedLock sl (cacheLock);
-        for (auto& c : cache) if (c->path == path) { hit = c; break; }
+        std::vector<Callback> dropped;
+        {
+            // une demande plus ancienne pour ce canal ne doit pas passer après celle-ci
+            const juce::ScopedLock sl (queueLock);
+            if (channel >= 0)
+                for (auto it = queue.begin(); it != queue.end();)
+                    if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+        }
+        for (auto& d : dropped) if (d) d (nullptr);
+        if (done) done (hit);
+        return;
     }
-    if (hit != nullptr) { if (done) done (hit); return; }
-    if (threadShouldExit()) return;   // plugin en train de se fermer
+    if (closing.load()) return;   // plugin en train de se fermer
+    std::vector<Callback> dropped;
     {
         const juce::ScopedLock sl (queueLock);
-        // une nouvelle demande pour le même canal remplace les anciennes encore en attente
-        queue.emplace_back (path, std::move (done));
-        while (queue.size() > 4) queue.pop_front();
+        if (channel >= 0)
+            for (auto it = queue.begin(); it != queue.end();)
+                if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+        queue.push_back ({ path, std::move (done), channel });
+        while (queue.size() > 16) { dropped.push_back (std::move (queue.front().done)); queue.pop_front(); }
     }
+    for (auto& d : dropped) if (d) d (nullptr);
     wake.signal();
 }
 
@@ -50,7 +81,7 @@ void SampleLoader::clearCache()
 
 std::shared_ptr<const SampleData> SampleLoader::loadNow (const juce::String& path)
 {
-    try { return getOrLoad (path); } catch (...) { return {}; }
+    try { return getOrLoad (path, fm); } catch (...) { return {}; }
 }
 
 void SampleLoader::preload (const juce::StringArray& paths)
@@ -60,7 +91,7 @@ void SampleLoader::preload (const juce::StringArray& paths)
         preloadQueue.clear();
         for (auto& p : paths) if (! isCached (p)) preloadQueue.push_back (p);
     }
-    wake.signal();
+    if (preloader != nullptr) preloader->wake.signal();
 }
 
 bool SampleLoader::isCached (const juce::String& path) const
@@ -70,20 +101,25 @@ bool SampleLoader::isCached (const juce::String& path) const
     return false;
 }
 
-std::shared_ptr<const SampleData> SampleLoader::getOrLoad (const juce::String& path)
+std::shared_ptr<const SampleData> SampleLoader::getOrLoad (const juce::String& path, juce::AudioFormatManager& f)
 {
+    // déjà en mémoire, ou en cours de lecture par l'autre fil : on attend qu'il finisse (plus rapide que relire)
+    for (;;)
     {
-        const juce::ScopedLock sl (cacheLock);
-        for (size_t i = 0; i < cache.size(); ++i)
-            if (cache[i]->path == path)
-            {
-                auto s = cache[i];
-                cache.erase (cache.begin() + (long) i);
-                cache.push_back (s);
-                return s;
-            }
+        if (auto s = findCached (path)) return s;
+        {
+            const juce::ScopedLock sl (cacheLock);
+            if (! loading.contains (path)) { loading.add (path); break; }
+        }
+        if (closing.load()) return {};
+        juce::Thread::sleep (3);
     }
-    auto rd = openAudioReader (fm, juce::File (path));
+    struct Done   // quoi qu'il arrive (fichier illisible, mémoire pleine) : le fichier n'est plus « en cours »
+    {
+        SampleLoader& o; const juce::String& p;
+        ~Done() { const juce::ScopedLock sl (o.cacheLock); o.loading.removeString (p); }
+    } done { *this, path };
+    auto rd = openAudioReader (f, juce::File (path));
     if (rd == nullptr || rd->lengthInSamples <= 0 || rd->sampleRate <= 0) return {};
 
     auto d = std::make_shared<SampleData>();
@@ -117,6 +153,7 @@ std::shared_ptr<const SampleData> SampleLoader::getOrLoad (const juce::String& p
     std::shared_ptr<const SampleData> c = d;
     const juce::ScopedLock sl (cacheLock);
     cache.push_back (c);
+    loading.removeString (path);
     // mémoire : on garde les 48 derniers sons, sans dépasser environ 1,5 Go
     size_t bytes = 0;
     for (auto& x : cache) bytes += (size_t) x->buffer.getNumSamples() * 2 * sizeof (float);
@@ -132,18 +169,31 @@ void SampleLoader::run()
 {
     while (! threadShouldExit())
     {
-        std::pair<juce::String, Callback> job;
+        Job job;
         bool has = false;
         {
             const juce::ScopedLock sl (queueLock);
             if (! queue.empty()) { job = std::move (queue.front()); queue.pop_front(); has = true; }
-            else if (! preloadQueue.empty()) { job.first = preloadQueue.front(); preloadQueue.pop_front(); has = true; }   // préparation d'avance
         }
         if (! has) { wake.wait (200); continue; }
         // un fichier abîmé ou trop gros (mémoire pleine) ne doit jamais faire tomber le logiciel de musique
         std::shared_ptr<const SampleData> s;
-        try { s = getOrLoad (job.first); } catch (...) { s = nullptr; }
-        try { if (job.second) job.second (s); } catch (...) {}
+        try { s = getOrLoad (job.path, fm); } catch (...) { s = nullptr; }
+        try { if (job.done) job.done (s); } catch (...) {}
+    }
+}
+
+void SampleLoader::Preloader::run()
+{
+    while (! threadShouldExit())
+    {
+        juce::String path;
+        {
+            const juce::ScopedLock sl (owner.queueLock);
+            if (! owner.preloadQueue.empty()) { path = owner.preloadQueue.front(); owner.preloadQueue.pop_front(); }
+        }
+        if (path.isEmpty()) { wake.wait (300); continue; }
+        try { owner.getOrLoad (path, fm); } catch (...) {}
     }
 }
 

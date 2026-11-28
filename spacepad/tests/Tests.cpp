@@ -1856,6 +1856,71 @@ static void testStress (const juce::File& root)
     p.stopAll();
 }
 
+// Librairie enregistrée dans l'application : le plugin (déjà ouvert) la reconnaît tout de suite.
+// Touches enchaînées vite : c'est la dernière qui joue, sans attendre le chargement des autres.
+static void testLibraryAndKeys()
+{
+    section ("Librairie reconnue tout de suite, touches rapides");
+    SpacepadProcessor p;
+    p.setPlayConfigDetails (0, 2, 48000, 256);
+    p.prepareToPlay (48000, 256);
+    juce::Thread::sleep (400);
+    std::shared_ptr<const Library> warm;
+    for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") warm = p.libraries().find (l.id);
+    CHECK (warm != nullptr, "librairie de test presente");
+    if (warm == nullptr) return;
+    {
+        // « l'application » enregistre une nouvelle librairie
+        LibraryStore app;
+        Library copy = *warm;
+        copy.id = {}; copy.name = "Nouvelle Librairie"; copy.folder = copy.folder + "_nouvelle";
+        app.addOrReplace ({ copy });
+    }
+    const auto t0 = juce::Time::getMillisecondCounter();
+    bool seen = false;
+    while (! seen && juce::Time::getMillisecondCounter() - t0 < 3000)
+    {
+        for (auto& l : p.libraries().snapshot()) if (l.name == "Nouvelle Librairie") seen = true;
+        if (! seen) juce::Thread::sleep (5);
+    }
+    const auto ms = juce::Time::getMillisecondCounter() - t0;
+    std::cout << "  librairie enregistree dans l'application, vue par le plugin apres " << (int) ms << " ms\n";
+    CHECK (seen && ms < 600, "le plugin reconnait la librairie en moins de 0,6 s (" << (int) ms << " ms)");
+    // nettoyage
+    for (auto& l : p.libraries().snapshot()) if (l.name == "Nouvelle Librairie") p.libraries().remove (l.id);
+
+    // touches rapides, rien en mémoire : la dernière touche joue, vite
+    p.selectPadLibrary (warm->id, 0); p.selectPadLibrary (warm->id, 1);
+    p.setMode (0); p.pressKey (0); p.stopPad();
+    p.loader().clearCache();
+    juce::AudioBuffer<float> buf (2, 256); juce::MidiBuffer midi;
+    const auto t1 = juce::Time::getMillisecondCounter();
+    for (int k : { 2, 4, 5, 7, 9 }) { p.pressKey (k); juce::Thread::sleep (2); }
+    const auto want = warm->sound (warm->slotFor (9, 0).sound)->path;
+    while (p.padPlayingPath() != want && juce::Time::getMillisecondCounter() - t1 < 3000)
+    { buf.clear(); p.processBlock (buf, midi); juce::Thread::sleep (2); }
+    const auto ms2 = juce::Time::getMillisecondCounter() - t1;
+    std::cout << "  5 touches enchainees : la derniere (A) joue apres " << (int) ms2 << " ms\n";
+    CHECK (p.padPlayingPath() == want, "touches rapides : c'est bien la derniere touche (A) qui joue");
+    for (int i = 0; i < 100; ++i) { buf.clear(); p.processBlock (buf, midi); }
+    CHECK (p.padPlayingPath() == want, "aucune touche plus ancienne ne reprend la main apres coup");
+    {
+        // fichier du pad disparu (disque débranché) : l'ancien accord ne continue pas dans la mauvaise tonalité
+        Library broken = *warm;
+        broken.id = {}; broken.name = "Pad Disparu"; broken.folder = broken.folder + "_disparu";
+        for (auto& cat : broken.categories) for (auto& s : cat.sounds) s.path = s.path + ".absent";
+        p.libraries().addOrReplace ({ broken });
+        juce::String bid;
+        for (auto& l : p.libraries().snapshot()) if (l.name == "Pad Disparu") bid = l.id;
+        p.selectPadLibrary (bid, 0);
+        p.pressKey (2);
+        for (int i = 0; i < 1000; ++i) { buf.clear(); p.processBlock (buf, midi); if (i % 20 == 0) juce::Thread::sleep (2); }   // ~5 s (fondu de 4 s)
+        CHECK (! p.padSounding(), "fichier introuvable : le pad s'arrete en douceur (pas l'ancien accord)");
+        p.libraries().remove (bid);
+    }
+    p.stopAll();
+}
+
 static void testDawRecording()
 {
     section ("Enregistrement automatique avec le logiciel de musique");
@@ -2040,6 +2105,7 @@ int main (int argc, char** argv)
     testAutomation (root);
     testInstantPlay();
     testStress (root);
+    testLibraryAndKeys();
     testDawRecording();
     testLicence (tmp);
     if (argc > 1) snapshot (juce::File (juce::String (argv[1])), root);

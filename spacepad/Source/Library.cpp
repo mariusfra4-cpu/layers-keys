@@ -231,6 +231,7 @@ bool LibraryStore::load()
 {
     const juce::ScopedLock sl (lock);
     lastSeen = storeFile.getLastModificationTime();
+    lastSize = storeFile.getSize();
     if (! storeFile.existsAsFile()) { libs.clear(); ++changes; return false; }
     auto v = juce::JSON::parse (storeFile.loadFileAsString());
     if (! v.isObject()) return false; // fichier abîmé : on garde ce qu'on a
@@ -252,17 +253,20 @@ bool LibraryStore::save()
     ::chmod (storeFile.getFullPathName().toRawUTF8(), 0666); // modifiable par tous les comptes du Mac
    #endif
     lastSeen = storeFile.getLastModificationTime();
+    lastSize = storeFile.getSize();
     ++changes;
     return true;
 }
 
 bool LibraryStore::reloadIfChanged()
 {
+    // date ET taille : deux enregistrements dans la même seconde (certains disques ne gardent que la seconde) sont vus aussi
     auto t = storeFile.getLastModificationTime();
+    const auto size = storeFile.getSize();
     {
         const juce::ScopedLock sl (lock);
         if (dirty) { save(); return false; }     // nos changements pas encore écrits : on ne relit pas l'ancien fichier
-        if (t == lastSeen) return false;
+        if (t == lastSeen && size == lastSize) return false;
     }
     return load();
 }

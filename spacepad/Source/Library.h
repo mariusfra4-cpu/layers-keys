@@ -85,6 +85,7 @@ private:
     juce::File storeFile;
     bool dirty = false;
     juce::Time lastSeen;
+    juce::int64 lastSize = -1;
     std::atomic<int> changes { 0 };
 };
 

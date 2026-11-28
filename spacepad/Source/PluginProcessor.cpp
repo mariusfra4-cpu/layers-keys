@@ -498,10 +498,13 @@ void SpacepadProcessor::startPadKey (int key, int mode, bool fromSilence)
         ++pendingLoads;
         sampleLoader.request (s->path, [this, gen, slot, attack, xf, loop, fromSilence, &ch] (std::shared_ptr<const SampleData> d)
         {
-            if (d != nullptr && gen == generation.load())
-                ch.start (d, slot.semitones, loop, attack, fromSilence ? 0.01f : xf, true);
+            if (gen == generation.load())
+            {
+                if (d != nullptr) ch.start (d, slot.semitones, loop, attack, fromSilence ? 0.01f : xf, true);
+                else ch.stop (juce::jmax (0.3f, xf));   // fichier illisible (disque débranché…) : jamais l'accord de l'ancienne tonalité
+            }
             --pendingLoads;
-        });
+        }, isA ? 0 : 1);
     };
     play (*lib, pad, true);
     if (libB != nullptr) play (*libB, padB, false);
@@ -627,7 +630,7 @@ void SpacepadProcessor::startCrowdSlot (int slot, float fadeIn, float xfade)
     {
         if (d != nullptr) crowd[slot].start (d, semis, loop, fadeIn, xfade);
         --pendingLoads;
-    });
+    }, 2 + slot);
 }
 
 void SpacepadProcessor::retransposeCrowds()
@@ -1074,20 +1077,28 @@ void SpacepadProcessor::controlStep()
 
 void SpacepadProcessor::run()
 {
-    int tick = 0;
+    // rythmes en temps réel (et non en tours de boucle : sous Windows une petite attente dure ~16 ms)
+    juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0;
+    auto due = [] (juce::uint32& last, juce::uint32 now, juce::uint32 everyMs)
+    {
+        if (now - last < everyMs) return false;
+        last = now; return true;
+    };
     while (! threadShouldExit())
     {
         wait (5);
         try
         {
+            const auto now = juce::Time::getMillisecondCounter();
+            // librairie enregistrée dans l'application (ou un autre plugin) : reconnue ici en moins d'un quart de seconde
+            if (due (lastLib, now, 250) && store.reloadIfChanged()) { autoSelectLibraries(); lastPreloadSig = {}; }
             controlStep();
             dawFollow();
-            if (tick % 40 == 0) trackCrowdFx();
-            if (tick % 20 == 0) preloadLikelySounds();
-            if (tick % 100 == 0) prefs.saveIfDirty();
-            if (++tick % 200 == 0) // environ 1 fois par seconde : bibliothèques ou setlist changées ailleurs
+            if (due (lastFx, now, 200)) trackCrowdFx();
+            if (due (lastPre, now, 100)) preloadLikelySounds();
+            if (due (lastPrefs, now, 500)) prefs.saveIfDirty();
+            if (due (lastFiles, now, 1000))   // setlist ou réglages changés ailleurs
             {
-                if (store.reloadIfChanged()) autoSelectLibraries();
                 songs.reloadIfChanged();
                 prefs.reloadIfChanged();
                #if ! SPACEPAD_TESTS
