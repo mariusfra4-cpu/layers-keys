@@ -348,6 +348,10 @@ int main(int argc, char** argv) {
             setParam(*proc, ids::gain(i), 1);
         }
 
+        // à l'arrêt, la nouvelle loop remplace l'ancienne tout de suite (en lecture : à la mesure suivante)
+        proc->setPlaying(false);
+        waitFor([&] { return !proc->isPlaying(); }, 3000);
+        waitFor([] { return false; }, 300);
         proc->loadLoopAsync(dir.getChildFile("I Love/Soft Groove 96bpm.wav"));
         CHECK(waitFor([&] { return !proc->isLoading() && proc->current() && proc->current()->file.getFileName() == "Soft Groove 96bpm.wav"; }, 10000),
               "la loop Soft Groove ne se charge pas");
@@ -363,6 +367,7 @@ int main(int argc, char** argv) {
         CHECK(f.getFileName().contains("120 BPM"), "nom : %s", f.getFileName().toRawUTF8());
         auto one = proc->bounceToFile(0);
         CHECK(one.existsAsFile() && one.getFileName().contains("KICK"), "piste seule : %s", one.getFileName().toRawUTF8());
+        proc->setPlaying(true);
 
         // 7. son très court : rejoué en boucle sur la grille
         {
