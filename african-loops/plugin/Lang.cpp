@@ -252,6 +252,7 @@ const Row kRows[] = {
     {"Enregistrer ce que joue le plugin (calé sur les mesures). Glissez ce bouton vers votre logiciel pour déposer le dernier enregistrement", {"Record what the plugin plays (in time with the bars). Drag this button into your DAW to drop the last recording", "Grabar lo que suena el plugin (a compás). Arrastra este botón a tu DAW para soltar la última grabación", "Gravar o que o plugin toca (no compasso). Arraste este botão para o seu DAW para soltar a última gravação"}},
     {"LOOPS", {"LOOPS", "LOOPS", "LOOPS"}},
     {"Couper le décompte des baguettes au début des beats", {"Cut the stick count-in at the start of beats", "Cortar la cuenta de baquetas al inicio de los beats", "Cortar a contagem das baquetas no início dos beats"}},
+    {"Allumé : chaque loop joue à son propre tempo, aussi à l'enregistrement et à l'export (Ableton suit en direct par Link)", {"On: each loop plays at its own tempo, also when recording and exporting (Ableton follows live through Link)", "Encendido: cada loop suena a su propio tempo, también al grabar y exportar (Ableton sigue en directo por Link)", "Aceso: cada loop toca no seu próprio andamento, também na gravação e na exportação (o Ableton segue ao vivo pelo Link)"}},
 };
 
 using Table = std::unordered_map<juce::String, const Row*>;

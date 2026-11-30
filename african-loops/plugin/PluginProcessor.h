@@ -177,7 +177,8 @@ private:
     void applyState(const juce::ValueTree& state);
     void editLibrary(const std::function<bool(africanloops::Library&)>& change);
     void publishLoad(std::shared_ptr<Current> c);
-    void publishStems(std::shared_ptr<Current> c);  // même loop, pistes séparées : sans couper la lecture
+    void publishStems(std::shared_ptr<Current> c);
+    void loadLoopNow(const juce::File& file, int ticket);  // le travail du chargement (fil de chargement, ou export)  // même loop, pistes séparées : sans couper la lecture
     // dernières loops jouées, prêtes (pistes séparées) : les rejouer est immédiat
     struct Cached {
         juce::File file;

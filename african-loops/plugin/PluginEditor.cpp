@@ -783,7 +783,7 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         buttonAtts.push_back(std::make_unique<ButtonAtt>(p.params, id, *b));
     }
     presetBpm.setLed(true);
-    presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : Ableton prend le tempo de chaque loop (Link activé dans Ableton)")
+    presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : chaque loop joue à son propre tempo, aussi à l'enregistrement et à l'export (Ableton suit en direct par Link)")
                                          : juce::String::fromUTF8("Allumé : la loop joue à son tempo d'origine"));
     hostSync.setTooltip(juce::String::fromUTF8("Allumé : suit le tempo et la lecture de votre logiciel de musique"));
     linkButton.setTooltip(juce::String::fromUTF8("Ableton Link : Ableton et les autres logiciels Link prennent le tempo de "

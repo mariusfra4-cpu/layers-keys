@@ -285,7 +285,9 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     MixSettings s;
     s.globalBPM = sync ? hostBpm : raw.bpm->load();
     // calé sur l'hôte : toujours à son tempo et sur ses mesures (avec PRESET, Ableton a pris celui de la loop)
-    s.presetBPM = raw.presetBpm->load() > 0.5f && !sync;
+    // PRESET : chaque loop joue à SON tempo, même dans Ableton (en direct, à la relecture et à l'export) ;
+    // le Play / Stop d'Ableton décide toujours du départ et de l'arrêt
+    s.presetBPM = raw.presetBpm->load() > 0.5f;
     const int feelIdx = (int)raw.feel->load();
     s.feel = feelIdx == 1 ? 2.0 : feelIdx == 2 ? 0.5 : 1.0;
     const int sig = (int)raw.signature->load();
@@ -601,7 +603,11 @@ bool AfricanLoopsProcessor::loadAudio(const juce::File& f, Audio& out, juce::Str
 void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
     const int ticket = ++loadTicket;
     loading.store(true);
-    loadPool.addJob([this, file, ticket] {
+    loadPool.addJob([this, file, ticket] { loadLoopNow(file, ticket); });
+}
+
+void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket) {
+    {
         if (ticket != loadTicket.load()) return;  // une autre loop a déjà été choisie : rien à faire
         // déjà jouée il y a peu : tout est prêt, elle part tout de suite
         if (auto hit = fromCache(file)) {
@@ -650,7 +656,7 @@ void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
         if (ticket != loadTicket.load()) return;
         publishStems(c);
         addToCache(c);
-    });
+    }
 }
 
 void AfricanLoopsProcessor::publishStems(std::shared_ptr<Current> c) {
@@ -1038,6 +1044,24 @@ void AfricanLoopsProcessor::requestLiveSlot(int row, int pad) {
 void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
     if (id == ids::loopChoice) {
         if (restoring) return;
+        if (isNonRealtime()) {
+            // export d'Ableton / Logic (plus rapide que le temps réel) : la loop est préparée tout de suite,
+            // ici, pour tomber exactement à sa place dans le fichier exporté
+            const int n = juce::roundToInt(v);
+            juce::String path;
+            {
+                std::lock_guard<std::mutex> lk(tableMu);
+                path = n > 0 ? loopTable[n - 1] : juce::String();
+            }
+            const juce::File f(path);
+            auto c = current();
+            if (path.isNotEmpty() && f.existsAsFile() && !(c && c->file == f)) {
+                lastChosen = path;
+                loading.store(true);
+                loadLoopNow(f, ++loadTicket);
+            }
+            return;
+        }
         // l'automation d'Ableton / Logic change de loop (souvent sur le fil audio) : chargée par l'interface
         const int n = juce::roundToInt(v);
         if (n > 0) {

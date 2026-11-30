@@ -582,7 +582,8 @@ int main(int argc, char** argv) {
         CHECK(run(50) == 0, "le plugin joue alors qu'Ableton est arrêté");
         host.playing = true;
         CHECK(run(100) > 0.01f, "Play d'Ableton : le plugin (fenêtre fermée) ne joue pas");
-        CHECK(std::abs(p->displayedBPM() - 120) < 0.01, "pas au tempo d'Ableton : %.2f", p->displayedBPM());
+        // PRESET allumé : la loop joue à SON tempo (104), même si Ableton est à 120
+        CHECK(std::abs(p->displayedBPM() - 104) < 0.01, "PRESET : la loop ne joue pas à son tempo : %.2f", p->displayedBPM());
         CHECK(waitFor([&] { return p->isTempoPushActive(); }, 2000), "PRESET dans Ableton : le tempo n'est pas envoyé");
         const bool found = waitFor([&] { return p->linkPeers() >= 1; }, 8000);
         if (found) {
@@ -657,9 +658,29 @@ int main(int argc, char** argv) {
             }
             p2->setPlayHead(nullptr);
         }
-        host.bpm = 72;  // Ableton a pris le tempo
+        // EXPORT (hors temps réel) : l'automation « Loop » change la loop tout de suite, sans attendre l'interface
+        {
+            auto* lc = p->params.getParameter(ids::loopChoice);
+            const int nPraise = p->projectLoops().indexOf(dir.getChildFile("Worship/Praise Drums.wav").getFullPathName()) + 1;
+            CHECK(nPraise > 0, "loop absente de la liste du projet");
+            p->setNonRealtime(true);
+            lc->setValueNotifyingHost(lc->convertTo0to1((float)nPraise));  // pas de boucle de messages : tout doit être fait ici
+            CHECK(p->current() && p->current()->file.getFileName() == "Praise Drums.wav", "export : la loop n'est pas prête tout de suite");
+            int blocks = 0;
+            while (p->switchPending() && blocks < 400) { run(1); ++blocks; }
+            CHECK(!p->switchPending() && blocks <= 100, "export : la loop n'entre pas au temps suivant (%d blocs)", blocks);
+            CHECK(std::abs(p->displayedBPM() - 72) < 0.01, "export : la loop ne joue pas à son tempo (%.2f)", p->displayedBPM());
+            p->setNonRealtime(false);
+        }
+        // PRESET éteint : la loop suit le tempo d'Ableton
+        setParam(*p, ids::presetBpm, 0);
+        host.bpm = 72;
         run(20);
         CHECK(std::abs(p->displayedBPM() - 72) < 0.01, "tempo d'Ableton non suivi : %.2f", p->displayedBPM());
+        host.bpm = 90;
+        run(20);
+        CHECK(std::abs(p->displayedBPM() - 90) < 0.01, "tempo d'Ableton non suivi : %.2f", p->displayedBPM());
+        setParam(*p, ids::presetBpm, 1);
         host.playing = false;
         run(40);
         CHECK(run(20) < 1e-6f, "Stop d'Ableton : le plugin continue");
