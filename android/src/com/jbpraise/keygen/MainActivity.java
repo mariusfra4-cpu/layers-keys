@@ -199,16 +199,11 @@ public class MainActivity extends Activity {
     void showUnlock(String error) {
         LinearLayout col = page();
         header(col);
-        col.addView(text("Entre le mot de passe de " + (product == 1 ? KeyCore.NAMES[1] : "Layers Keys (le même pour Spacepad)") + " pour déverrouiller le générateur. Il n'est demandé qu'une fois sur ce téléphone.", 15, TEXT, false), lp(-1, -2, 28));
-        final EditText pass = edit(product == 0 ? "Mot de passe (XXXX-XXXX-XXXX)" : "Mot de passe (XXXX-XXXX-XXXX-XXXX)", true);
+        col.addView(text("Une seule fois sur ce téléphone : colle ton mot de passe " + (product == 1 ? KeyCore.NAMES[1] : "Layers Keys / Spacepad") + " ou ta clé secrète (64 caractères). Ensuite le générateur s'ouvre directement, sans rien redemander.", 15, TEXT, false), lp(-1, -2, 28));
+        final EditText pass = edit("Mot de passe ou clé secrète", true);
         final int prod = product;
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         col.addView(pass, lp(-1, -2, 18));
-        final CheckBox keep = new CheckBox(this);
-        keep.setText("Rester déverrouillé sur ce téléphone");
-        keep.setTextColor(TEXT);
-        keep.setChecked(true);
-        col.addView(keep, lp(-1, -2, 12));
         final TextView err = text(error, 14, RED, false);
         col.addView(err, lp(-1, -2, 8));
         final Button go = button("DÉVERROUILLER", true);
@@ -222,18 +217,27 @@ public class MainActivity extends Activity {
                 err.setText("Vérification…");
                 new Thread(new Runnable() {
                     public void run() {
-                        final byte[] s = KeyCore.unlock(fromHex(prod == 1 ? Secret.BLOB_AL : Secret.BLOB), p);
+                        byte[] s0 = KeyCore.unlock(fromHex(prod == 1 ? Secret.BLOB_AL : Secret.BLOB), p);
+                        // ou la clé secrète elle-même (64 caractères) : acceptée seulement si elle correspond vraiment au logiciel
+                        if (s0 == null) {
+                            String h = p.replaceAll("[^0-9a-fA-F]", "");
+                            if (h.length() == 64 && prod != 1) {
+                                byte[] cand = fromHex(h.toLowerCase());
+                                if (cand != null && cand.length == 32 && KeyCore.matchesSoftware(cand, prod)) s0 = cand;
+                            }
+                        }
+                        final byte[] s = s0;
                         runOnUiThread(new Runnable() {
                             public void run() {
                                 if (s == null) {
                                     go.setEnabled(true);
                                     err.setTextColor(RED);
-                                    err.setText("Mot de passe incorrect.");
+                                    err.setText("Ce n'est ni le mot de passe ni la clé secrète de " + (prod == 1 ? KeyCore.NAMES[1] : "Layers Keys / Spacepad") + ".");
                                     return;
                                 }
                                 seeds[prod] = s;
                                 if (prod != 1) seeds[0] = seeds[2] = s;  // Layers Keys et Spacepad ensemble
-                                if (keep.isChecked()) prefs.edit().putString(SEED_KEYS[prod], toHex(s)).apply();
+                                prefs.edit().putString(SEED_KEYS[prod], toHex(s)).apply();   // gardé pour toujours : l'APK s'ouvre directement
                                 if (prod == product) showProduct();
                             }
                         });

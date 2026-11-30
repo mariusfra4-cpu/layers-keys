@@ -25,7 +25,7 @@ tap(r, cls="EditText"); adb("shell", "input", "text", "AAAABBBBCCCC")
 adb("shell", "input", "keyevent", "KEYCODE_BACK"); time.sleep(1)  # le clavier cache le bouton
 r = dump(); tap(r, text="DÉVERROUILLER"); time.sleep(6)
 r = dump(); shot(out + "/2_mauvais_mdp.png")
-check("incorrect" in alltext(r), "mauvais mot de passe refusé")
+check("Ce n" in alltext(r), "mauvais mot de passe refusé")
 # bon mot de passe
 tap(r, cls="EditText"); adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
 for _ in range(14): adb("shell", "input", "keyevent", "KEYCODE_DEL")
