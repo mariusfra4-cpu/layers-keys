@@ -172,7 +172,8 @@ private:
     // Ableton n'enregistre un réglage que si le geste (début / valeur / fin) part du fil principal :
     // une action venue d'un clavier MIDI, d'une pédale ou de la setlist est donc renvoyée sur ce fil
     void handleAsyncUpdate() override;
-    std::atomic<bool> autoPushPending { false };
+    std::atomic<juce::uint32> gesturePending { 0 };
+    const std::array<juce::String, 8> autoIds { { "a_key", "a_mode", "a_play", "a_song", "a_c1", "a_c1snd", "a_c2", "a_c2snd" } };
     void dawFollow();                        // fil de commande : début/fin d'enregistrement, lecture des actions
     void recordEvent (int type, int a, int b = 0, const juce::String& lib = {});
     void applyEvent (const RecEvent&);

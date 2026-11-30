@@ -759,25 +759,41 @@ void SpacepadProcessor::setAuto (const char* id, float v)
     // la valeur écrite par le logiciel de musique veut déjà dire la même chose (ex. Play à 0,78 = joue) :
     // on n'y touche pas (Logic / auval vérifient qu'une valeur posée reste telle quelle)
     if (juce::roundToInt (prm->convertFrom0to1 (prm->getValue())) == juce::roundToInt (v)) return;
-    prm->beginChangeGesture();               // geste : Ableton enregistre le changement pendant l'enregistrement
+    auto* mm = juce::MessageManager::getInstanceWithoutCreating();
+    if (mm == nullptr || mm->isThisTheMessageThread())
+    {
+        prm->beginChangeGesture();           // geste : Ableton enregistre le changement pendant l'enregistrement
+        prm->setValueNotifyingHost (n);
+        prm->endChangeGesture();
+        return;
+    }
+    // action venue du clavier MIDI, d'une pédale ou de la setlist (fil de fond) : la valeur change tout de suite,
+    // le geste (sans lequel Ableton n'enregistre pas) est envoyé dans un instant depuis le fil principal
     prm->setValueNotifyingHost (n);
-    prm->endChangeGesture();
+    for (size_t b = 0; b < autoIds.size(); ++b)
+        if (prm->getParameterID() == autoIds[b]) gesturePending.fetch_or (1u << b);
+    triggerAsyncUpdate();
 }
 
 void SpacepadProcessor::handleAsyncUpdate()
 {
-    AutoScope automation (*this);   // en sortant : pushAuto, ici sur le fil principal
+    // geste complet sur le fil principal pour chaque réglage changé en fond : Ableton l'enregistre (valeur déjà à jour)
+    const auto mask = gesturePending.exchange (0);
+    auto& all = getParameters();
+    for (int i = 0; i < all.size(); ++i)
+        if (auto* prm = dynamic_cast<juce::RangedAudioParameter*> (all[i]))
+            for (size_t b = 0; b < autoIds.size(); ++b)
+                if ((mask & (1u << b)) != 0 && prm->getParameterID() == autoIds[b])
+                {
+                    prm->beginChangeGesture();
+                    prm->setValueNotifyingHost (prm->getValue());
+                    prm->endChangeGesture();
+                }
 }
 
 void SpacepadProcessor::pushAuto()
 {
-    if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && ! mm->isThisTheMessageThread())
-    {
-        autoPushPending = true;     // en attendant, les valeurs du logiciel de musique ne sont pas relues (elles sont « en retard »)
-        triggerAsyncUpdate();       // envoyé dans un instant depuis le fil principal (sinon Ableton ne l'enregistre pas)
-        return;
-    }
-    autoPushPending = false;
+
     auto send = [this] (const char* id, int& sent, int now)
     {
         if (now == sent) return false;
@@ -805,8 +821,7 @@ void SpacepadProcessor::pushAuto()
 
 void SpacepadProcessor::pullAuto()
 {
-    // nos propres changements pas encore envoyés : les réglages ont encore l'ancienne valeur, ce n'est pas une demande du DAW
-    if (autoPushPending.load()) return;
+
     // chant d'abord (il règle la tonalité, le mode, les pads et les crowds)
     // (le chant réagit au changement de la valeur : rejouer « chant 1 » le rappelle même s'il était déjà le chant en cours)
     const int song = juce::roundToInt (p ("a_song"));
