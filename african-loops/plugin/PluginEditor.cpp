@@ -136,7 +136,11 @@ BrowserPanel::BrowserPanel(AfricanLoopsProcessor& p) : proc(p), wave(p) {
     search.setFont(ui::font(12.f));
     search.setIndents(8, 4);
     search.onTextChange = [this] { rebuildLoops(); };
-    search.onEscapeKey = [this] { search.clear(); rebuildLoops(); };
+    search.onEscapeKey = [this] {
+        search.clear();
+        rebuildLoops();
+        search.release();
+    };
     addAndMakeVisible(search);
     folderButton.setTooltip(juce::String::fromUTF8("Choisir le dossier de vos loops : elles sont toutes analysées et classées par style"));
     folderButton.onClick = [this] { chooseFolder(); };

@@ -41,6 +41,37 @@ public:
     void itemDropped(const SourceDetails& d) override;
 };
 
+// Case de recherche : elle ne prend le clavier que si on clique dedans ; la barre d'espace
+// dans une case vide reste Play / Stop (celui d'Ableton dans le plugin).
+class SearchBox : public juce::TextEditor {
+public:
+    SearchBox() { setWantsKeyboardFocus(false); }
+    void mouseDown(const juce::MouseEvent& e) override {
+        setWantsKeyboardFocus(true);
+        grabKeyboardFocus();
+        juce::TextEditor::mouseDown(e);
+    }
+    bool keyPressed(const juce::KeyPress& k) override {
+        if (k == juce::KeyPress::spaceKey && getText().isEmpty()) {
+            release();
+            return false;  // remonte : Play / Stop
+        }
+        if (k == juce::KeyPress::returnKey) {
+            release();
+            return true;
+        }
+        return juce::TextEditor::keyPressed(k);
+    }
+    void focusLost(FocusChangeType t) override {
+        juce::TextEditor::focusLost(t);
+        setWantsKeyboardFocus(false);
+    }
+    void release() {
+        setWantsKeyboardFocus(false);
+        giveAwayKeyboardFocus();
+    }
+};
+
 // Navigateur : dossier de loops, styles, recherche, liste des loops.
 class BrowserPanel : public juce::Component, private juce::ListBoxModel {
 public:
@@ -90,7 +121,7 @@ private:
     CategoryModel catModel{*this};
     StyleListBox catList{"styles", &catModel};
     juce::ListBox loopList{"loops", this};
-    juce::TextEditor search;
+    SearchBox search;
     ui::HwButton folderButton{"DOSSIER", ui::HwButton::Style::Plain}, fileButton{"+ FICHIER", ui::HwButton::Style::Plain},
         styleButton{"+ STYLE", ui::HwButton::Style::Plain}, importButton{"IMPORTER", ui::HwButton::Style::Plain};
     WaveformView wave;

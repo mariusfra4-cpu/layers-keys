@@ -95,6 +95,22 @@ int main(int argc, char** argv) {
         std::unique_ptr<juce::AudioProcessorEditor> ed(proc->createEditor());
         ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
         snapshot(*ed, shots.getChildFile("01_accueil.png"));
+        // la case de recherche ne prend pas le clavier toute seule : la barre d'espace reste Play / Stop
+        {
+            SearchBox* sb = nullptr;
+            std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+                for (auto* ch : c.getChildren()) {
+                    if (auto* x = dynamic_cast<SearchBox*>(ch)) sb = x;
+                    find(*ch);
+                }
+            };
+            find(*ed);
+            CHECK(sb && !sb->getWantsKeyboardFocus(), "la recherche prend le clavier toute seule");
+            if (sb) {
+                CHECK(!sb->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "espace dans la recherche vide : pas de Play / Stop");
+                CHECK(sb->getText().isEmpty(), "espace tapé dans la recherche");
+            }
+        }
 
         // 1. bibliothèque : analyse du dossier pendant que le son tourne
         proc->scanFolderAsync(dir);
