@@ -20,6 +20,9 @@ inline const juce::String bpm{"bpm"}, presetBpm{"presetBpm"}, syncHost{"syncHost
 inline const juce::String masterFx{"masterFx"}, sendFx{"sendFx"}, modFx{"modFx"}, fade{"fade"};
 // SET LIVE : case lancée (0 = aucune ; rangée × 8 + case + 1). Automatisable : Ableton enregistre les changements de loop.
 inline const juce::String liveSlot{"liveSlot"};
+// loop jouée (numéro dans la liste des loops du projet) : automatisable, Ableton / Logic enregistrent
+// chaque changement de loop et le rejouent à la relecture
+inline const juce::String loopChoice{"loopChoice"};
 // passage d'une loop à l'autre en lecture : 0 à la mesure, 1 au temps, 2 direct
 inline const juce::String switchQ{"switchQ"};
 inline const juce::String metronome{"metronome"}, signature{"signature"}, feel{"feel"}, mono{"mono"};
@@ -85,6 +88,12 @@ public:
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { return looper ? looper->position() : 0; }
+    // Loop choisie par le musicien (bibliothèque, flèches, fichier, SET LIVE) : jouée ET notée dans
+    // l'automation « Loop » pour qu'Ableton / Logic enregistrent le changement (fil de l'interface).
+    void chooseLoop(const juce::File& f);
+    static constexpr int kMaxProjectLoops = 1000;
+    juce::StringArray projectLoops() const;
+
     // --- SET LIVE (fil de l'interface)
     LiveSet& liveSet() { return live; }
     // clic sur une case : passe par le réglage « liveSlot » pour qu'Ableton l'enregistre (automation)
@@ -202,6 +211,11 @@ private:
     void parameterChanged(const juce::String& id, float v) override;
     void handleAsyncUpdate() override;
     LiveSet live;
+    mutable std::mutex tableMu;
+    juce::StringArray loopTable;      // loops utilisées dans ce projet (n° = position + 1), gardées avec le projet
+    std::atomic<int> loopToLoad{0};   // n° demandé par l'automation, chargé par le fil de l'interface
+    juce::String lastChosen;          // dernière loop demandée (pas de double chargement)
+    bool restoring = false;           // projet en cours de réouverture : la loop enregistrée décide
     std::atomic<int> slotToLaunch{0};  // case demandée (automation, note MIDI), lancée par le fil de l'interface
     int launchedSlot = 0;
     int licenceTicks = 0;

@@ -603,11 +603,42 @@ int main(int argc, char** argv) {
             p->processBlock(buf, notes);
             CHECK(waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == "Adoration Groove.wav" && !p->switchPending(); }, 10000),
                   "note MIDI : la case de la rangée 2 ne part pas");
-            // clic dans le SET LIVE : enregistré par Ableton (le réglage change, avec un geste)
+            // clic dans le SET LIVE : enregistré par Ableton (automation « Loop », avec un geste)
             p->requestLiveSlot(0, 0);
-            CHECK(juce::roundToInt(prm->convertFrom0to1(prm->getValue())) == 1, "clic Set Live : Ableton ne peut pas l'enregistrer");
+            auto* lc = p->params.getParameter(ids::loopChoice);
+            const int n = juce::roundToInt(lc->convertFrom0to1(lc->getValue()));
+            CHECK(n > 0 && p->projectLoops()[n - 1].endsWith("Lagos Street.wav"), "clic Set Live : Ableton ne peut pas l'enregistrer");
             CHECK(waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == "Lagos Street.wav" && !p->switchPending(); }, 10000),
                   "clic Set Live : la loop ne part pas");
+        }
+        // ENREGISTREMENT : chaque loop choisie (bibliothèque) devient une valeur d'automation « Loop » ;
+        // à la relecture, Ableton renvoie ces valeurs et le plugin rejoue chaque loop, même projet rouvert
+        {
+            auto* lc = p->params.getParameter(ids::loopChoice);
+            std::vector<int> recorded;  // ce qu'Ableton a enregistré
+            for (auto name : {"Worship/Praise Drums.wav", "coupe-decale groove.wav", "Afrobeats/Lagos Street.wav"}) {
+                p->chooseLoop(dir.getChildFile(name));
+                recorded.push_back(juce::roundToInt(lc->convertFrom0to1(lc->getValue())));
+                waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == juce::File(name).getFileName() && !p->switchPending(); }, 10000);
+            }
+            CHECK(recorded[0] != recorded[1] && recorded[1] != recorded[2] && recorded[0] > 0, "les changements de loop ne donnent pas des valeurs différentes");
+            // projet enregistré puis rouvert : la liste des loops revient avec lui
+            juce::MemoryBlock st;
+            p->getStateInformation(st);
+            auto p2 = std::make_unique<AfricanLoopsProcessor>();
+            p2->setPlayHead(&host);
+            p2->setPlayConfigDetails(0, 2, 48000, 512);
+            p2->prepareToPlay(48000, 512);
+            p2->setStateInformation(st.getData(), (int)st.getSize());
+            CHECK(p2->projectLoops().size() >= 3, "liste des loops du projet perdue");
+            auto* lc2 = p2->params.getParameter(ids::loopChoice);
+            const char* want[] = {"Praise Drums.wav", "coupe-decale groove.wav", "Lagos Street.wav"};
+            for (int k = 0; k < 3; ++k) {
+                lc2->setValueNotifyingHost(lc2->convertTo0to1((float)recorded[(size_t)k]));  // relecture de l'automation
+                CHECK(waitFor([&] { p2->processBlock(buf, midi); host.ppq = host.ppq + 512.0 / 48000 * host.bpm / 60; return p2->current() && p2->current()->file.getFileName() == want[k] && !p2->switchPending(); }, 10000),
+                      "relecture : la loop %d (%s) ne revient pas", k + 1, want[k]);
+            }
+            p2->setPlayHead(nullptr);
         }
         host.bpm = 72;  // Ableton a pris le tempo
         run(20);

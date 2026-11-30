@@ -253,7 +253,7 @@ void BrowserPanel::chooseFile() {
     chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                          [this](const juce::FileChooser& fc) {
                              auto f = fc.getResult();
-                             if (f.existsAsFile()) proc.loadLoopAsync(f);
+                             if (f.existsAsFile()) proc.chooseLoop(f);
                          });
 }
 
@@ -429,7 +429,7 @@ void BrowserPanel::loadRow(int row) {
     if (!lib || row < 0 || row >= (int)rows.size()) return;
     auto f = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(juce::String::fromUTF8(rows[(size_t)row]->path.c_str()));
     if (auto c = proc.current(); c && c->file == f) return;
-    proc.loadLoopAsync(f);
+    proc.chooseLoop(f);  // enregistrée par Ableton / Logic (automation « Loop »)
 }
 
 void BrowserPanel::step(int delta) {
@@ -1174,7 +1174,7 @@ void AfricanLoopsEditor::filesDropped(const juce::StringArray& files, int, int) 
     for (const auto& f : files) {
         juce::File file(f);
         if (file.isDirectory()) { proc.scanFolderAsync(file); return; }
-        if (file.hasFileExtension("wav;wave;mp3")) { proc.loadLoopAsync(file); return; }
+        if (file.hasFileExtension("wav;wave;mp3")) { proc.chooseLoop(file); return; }
     }
 }
 

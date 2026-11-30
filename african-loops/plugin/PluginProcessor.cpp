@@ -45,6 +45,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APB>(PID{ids::modFx, 1}, "Mod FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::fade, 1}, "Fade", false));
     p.push_back(std::make_unique<juce::AudioParameterInt>(PID{ids::liveSlot, 1}, "Set Live", 0, AfricanLoopsProcessor::kLiveSlots, 0));
+    p.push_back(std::make_unique<juce::AudioParameterInt>(PID{ids::loopChoice, 1}, "Loop", 0, AfricanLoopsProcessor::kMaxProjectLoops, 0));
     p.push_back(std::make_unique<APC>(PID{ids::switchQ, 1}, "Passage", juce::StringArray{"Mesure", "Temps", "Direct"}, 1));
     p.push_back(std::make_unique<APB>(PID{ids::metronome, 1}, "Metronome", false));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
@@ -153,6 +154,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     raw.echoPing = r(ids::echoPing); raw.echoLowCut = r(ids::echoLowCut);
     raw.fadeIn = r(ids::fadeIn); raw.fadeOut = r(ids::fadeOut); raw.xfade = r(ids::xfade); raw.xfadeLen = r(ids::xfadeLen);
     params.addParameterListener(ids::liveSlot, this);
+    params.addParameterListener(ids::loopChoice, this);
     {
         const auto last = LiveSet::lastUsed();
         live = last.isNotEmpty() && LiveSet::folder().getChildFile(juce::File::createLegalFileName(last) + ".alset").existsAsFile()
@@ -203,6 +205,7 @@ void AfricanLoopsProcessor::timerCallback() {
 
 AfricanLoopsProcessor::~AfricanLoopsProcessor() {
     params.removeParameterListener(ids::liveSlot, this);
+    params.removeParameterListener(ids::loopChoice, this);
     cancelPendingUpdate();
     stopTimer();
     ++loadTicket;  // les chargements en attente s'arrêtent tout de suite
@@ -878,12 +881,34 @@ juce::File AfricanLoopsProcessor::bounceToFile(int trackIndex) {
 juce::ValueTree AfricanLoopsProcessor::fullState() {
     auto state = params.copyState();
     if (auto c = current()) state.setProperty("loop", c->file.getFullPathName(), nullptr);
+    {
+        // la liste des loops du projet (pour relire l'automation « Loop »)
+        juce::ValueTree t("LOOPTABLE");
+        std::lock_guard<std::mutex> lk(tableMu);
+        for (const auto& p : loopTable) t.appendChild(juce::ValueTree("L").setProperty("p", p, nullptr), nullptr);
+        state.removeChild(state.getChildWithName("LOOPTABLE"), nullptr);
+        state.appendChild(t, nullptr);
+    }
     state.setProperty("folder", libraryFolder().getFullPathName(), nullptr);
     return state;
 }
 
 void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
-    params.replaceState(state.createCopy());
+    {
+        std::lock_guard<std::mutex> lk(tableMu);
+        if (auto t = state.getChildWithName("LOOPTABLE"); t.isValid()) {
+            loopTable.clear();
+            for (const auto& l : t) loopTable.add(l.getProperty("p").toString());
+        }
+    }
+    {
+        auto copy = state.createCopy();
+        copy.removeChild(copy.getChildWithName("LOOPTABLE"), nullptr);
+        restoring = true;  // la loop enregistrée avec le projet décide (pas l'ancienne valeur d'automation)
+        params.replaceState(copy);
+        restoring = false;
+        lastChosen = state.getProperty("loop").toString();
+    }
     juce::File dir(state.getProperty("folder").toString());
     if (dir.isDirectory() && dir != libraryFolder()) {
         {
@@ -988,19 +1013,27 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new AfricanLoo
 // ====================================================================== SET LIVE
 
 void AfricanLoopsProcessor::requestLiveSlot(int row, int pad) {
-    const int slot = row * LiveSet::kPads + pad + 1;
-    if (slot < 1 || slot > kLiveSlots) return;
-    auto* prm = params.getParameter(ids::liveSlot);
-    // geste complet : Ableton enregistre le changement (automation) pendant l'enregistrement
-    prm->beginChangeGesture();
-    prm->setValueNotifyingHost(prm->convertTo0to1((float)slot));
-    prm->endChangeGesture();
-    cancelPendingUpdate();  // déjà lancée ici : pas une deuxième fois
-    slotToLaunch.store(0);
-    launchLiveSlot(slot);  // même si la valeur n'a pas changé (relancer la même case)
+    // la loop de la case : jouée et notée dans l'automation « Loop » (la même que pour la bibliothèque)
+    if (row < 0 || row >= (int)live.rows.size() || pad < 0 || pad >= LiveSet::kPads) return;
+    const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
+    if (!f.existsAsFile()) return;
+    launchedSlot = row * LiveSet::kPads + pad + 1;
+    auto c = current();
+    if (!(c && c->file == f)) chooseLoop(f);
+    if (!isPlaying() && !isHostSynced()) setPlaying(true);  // dans Ableton, c'est son Play qui décide
 }
 
 void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
+    if (id == ids::loopChoice) {
+        if (restoring) return;
+        // l'automation d'Ableton / Logic change de loop (souvent sur le fil audio) : chargée par l'interface
+        const int n = juce::roundToInt(v);
+        if (n > 0) {
+            loopToLoad.store(n);
+            triggerAsyncUpdate();
+        }
+        return;
+    }
     if (id != ids::liveSlot) return;
     const int slot = juce::roundToInt(v);
     if (slot <= 0) return;
@@ -1011,6 +1044,47 @@ void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
 void AfricanLoopsProcessor::handleAsyncUpdate() {
     const int slot = slotToLaunch.exchange(0);
     if (slot > 0) launchLiveSlot(slot);
+    if (const int n = loopToLoad.exchange(0); n > 0) {
+        juce::String path;
+        {
+            std::lock_guard<std::mutex> lk(tableMu);
+            path = loopTable[n - 1];
+        }
+        const juce::File f(path);
+        if (path.isEmpty() || !f.existsAsFile() || path == lastChosen) return;  // déjà demandée : rien à faire
+        lastChosen = path;
+        auto c = current();
+        if (!(c && c->file == f)) loadLoopAsync(f);
+    }
+}
+
+void AfricanLoopsProcessor::chooseLoop(const juce::File& f) {
+    if (!f.existsAsFile()) return;
+    const auto path = f.getFullPathName();
+    int n;
+    {
+        std::lock_guard<std::mutex> lk(tableMu);
+        n = loopTable.indexOf(path) + 1;
+        if (n == 0 && loopTable.size() < kMaxProjectLoops) {
+            loopTable.add(path);
+            n = loopTable.size();
+        }
+    }
+    lastChosen = path;
+    loadLoopAsync(f);
+    if (n <= 0) return;
+    // geste complet : Ableton / Logic l'enregistrent pendant l'enregistrement (Automation Arm / Latch)
+    auto* prm = params.getParameter(ids::loopChoice);
+    prm->beginChangeGesture();
+    prm->setValueNotifyingHost(prm->convertTo0to1((float)n));
+    prm->endChangeGesture();
+    cancelPendingUpdate();
+    loopToLoad.store(0);
+}
+
+juce::StringArray AfricanLoopsProcessor::projectLoops() const {
+    std::lock_guard<std::mutex> lk(tableMu);
+    return loopTable;
 }
 
 void AfricanLoopsProcessor::launchLiveSlot(int slot) {
