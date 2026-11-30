@@ -90,9 +90,9 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 	}
 	frames := cfg.Buffer
 	if frames == 0 {
-		// 6144 images = 4 tampons de 12288 octets : la taille par défaut de la bibliothèque, éprouvée sur des Mac réels.
-		// Les tampons très courts (128 images) sont silencieux sur certains Mac.
-		frames = 6144
+		// automatique : 512 images (≈ 10 ms), rapide pour jouer. Les tampons très courts (128) sont muets sur certains
+		// Mac : le gardien (macWatchdog) le détecte en 3 secondes et repasse alors tout seul à 6144 images (≈ 130 ms).
+		frames = 512
 	}
 	frames = clamp(frames, 256, 8192)
 	note := ""
@@ -140,7 +140,13 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 		}
 		macCtx, macCtxRate, macCtxFrame, macCtxUID = ctx, rate, frames, uid
 	} else if rate != macCtxRate || frames != macCtxFrame {
-		note = " · fréquence/tampon : relance le logiciel pour les changer"
+		// le Mac ne change pas le tampon d'une sortie déjà ouverte : le logiciel se relance tout seul pour l'appliquer
+		if macAudioRestart != nil {
+			note = " · nouveau tampon : le logiciel redémarre…"
+			go func() { time.Sleep(400 * time.Millisecond); macAudioRestart() }()
+		} else {
+			note = " · fréquence/tampon : relance le logiciel pour les changer"
+		}
 	}
 	e.SetSampleRate(macCtxRate)
 	p := macCtx.NewPlayer(&engReader{e: e})
@@ -157,6 +163,9 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 		float64(macCtxFrame)/float64(macCtxRate)*1000, note)
 	return &macAudio{player: p, info: info}, info, nil
 }
+
+// macAudioRestart : enregistre les réglages et relance l'application (réglé par l'application autonome)
+var macAudioRestart func()
 
 // macStall : appelé quand le Mac ne réclame presque pas de son (petits tampons refusés par certains Mac) ; réglé par l'application
 var macStall func()
