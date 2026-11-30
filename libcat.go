@@ -89,8 +89,22 @@ var catRules = []catRule{
 }
 
 // famille d'après un texte (nom du son, du fichier, d'un dossier) ; -1 si rien ne correspond
+// réglages de percussion de l'orgue Hammond (le petit « clic » des tirettes) : de l'orgue, pas de la batterie
+var hammondPerc = []string{"2nd perc", "3rd perc", "second perc", "third perc", "double perc", "full perc", "perc organ",
+	"organ perc", "perc on", "perc off", "perc soft", "perc fast", "perc slow", "perc norm", "b3 perc", "drawbar perc"}
+
 func catFromName(name string) int {
 	n := foldName(name)
+	for _, k := range hammondPerc {
+		if strings.Contains(n, k) {
+			return catOrgan
+		}
+	}
+	// « Oil Drum Bass », « Drum Bass » : une basse (seule « bass drum » / « grosse caisse » est une batterie)
+	if strings.Contains(n, "bass") && strings.Contains(n, "drum") && !strings.Contains(n, "bass drum") &&
+		!strings.Contains(n, "kit") && !strings.Contains(n, "drum and bass") && !strings.Contains(n, "drum n bass") {
+		return catBass
+	}
 	for _, r := range catRules {
 		for _, k := range r.keys {
 			if strings.Contains(n, k) {

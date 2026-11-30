@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	libVersion  = 6    // 5 : packs (fichier avant numéro GM) ; 6 : nom du son toujours en premier, DX = piano électrique
+	libVersion  = 7    // 6 : nom du son d'abord, DX = piano électrique ; 7 : percussion Hammond = orgue, « Drum Bass » = basse
 	libMaxFiles = 4000 // garde-fou : un dossier énorme (disque entier) ne doit pas bloquer le logiciel
 	libMaxDepth = 8
 )
