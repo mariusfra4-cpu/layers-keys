@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <thread>
 
 namespace africanloops {
 
@@ -316,9 +317,10 @@ std::vector<Stem> separateStems(const Audio& a, const std::vector<Percussion>& p
         stems[(size_t)i].audio->L.assign((size_t)n, 0.f);
         stems[(size_t)i].audio->R.assign((size_t)n, 0.f);
     }
-    std::vector<float*> outs((size_t)S);
-    std::vector<float> w0((size_t)(S * NumBands)), dw((size_t)(S * NumBands));
-    for (int c = 0; c < 2; ++c) {
+    // gauche et droite en même temps (deux cœurs) : deux fois plus rapide
+    auto channel = [&](int c) {
+        std::vector<float*> outs((size_t)S);
+        std::vector<float> w0((size_t)(S * NumBands)), dw((size_t)(S * NumBands));
         const auto bands = splitBands(c == 0 ? a.L : a.R, a.rate);
         for (int i = 0; i < S; ++i) outs[(size_t)i] = (c == 0 ? stems[(size_t)i].audio->L : stems[(size_t)i].audio->R).data();
         for (int f = 0; f * H < n; ++f) {
@@ -341,7 +343,10 @@ std::vector<Stem> separateStems(const Audio& a, const std::vector<Percussion>& p
                 }
             }
         }
-    }
+    };
+    std::thread right(channel, 1);
+    channel(0);
+    right.join();
     return stems;
 }
 

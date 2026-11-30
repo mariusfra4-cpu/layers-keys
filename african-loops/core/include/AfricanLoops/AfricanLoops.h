@@ -265,6 +265,9 @@ public:
     // À l'arrêt : la loop est prête tout de suite. En lecture : elle entre à la
     // mesure suivante.
     void load(const LoopInfo& info, const std::vector<Stem>& stems);
+    // Même loop, autres pistes (le son complet d'abord pour partir tout de suite, puis les pistes séparées) :
+    // remplacées sans couper ni recaler la lecture. Faux si la loop jouée / attendue n'est plus celle-là.
+    bool replaceStems(const LoopInfo& info, const std::vector<Stem>& stems);
     bool hasPendingLoop() const;
     void setGlobalBPM(double bpm);
     void setPresetBPM(bool on);  // vrai = tempo d'origine de la loop

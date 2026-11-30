@@ -10,6 +10,7 @@
 #include <juce_dsp/juce_dsp.h>
 
 #include <atomic>
+#include <list>
 #include <mutex>
 
 namespace ids {
@@ -156,6 +157,20 @@ private:
     void applyState(const juce::ValueTree& state);
     void editLibrary(const std::function<bool(africanloops::Library&)>& change);
     void publishLoad(std::shared_ptr<Current> c);
+    void publishStems(std::shared_ptr<Current> c);  // même loop, pistes séparées : sans couper la lecture
+    // dernières loops jouées, prêtes (pistes séparées) : les rejouer est immédiat
+    struct Cached {
+        juce::File file;
+        juce::Time modified;
+        juce::int64 size = 0;
+        std::shared_ptr<Current> c;
+        size_t bytes = 0;
+    };
+    std::mutex cacheMu;
+    std::list<Cached> cache;
+    size_t cacheBytes = 0;
+    std::shared_ptr<Current> fromCache(const juce::File& f);
+    void addToCache(const std::shared_ptr<Current>& c);
 
     std::unique_ptr<africanloops::Looper> looper;
     double rate = 44100;

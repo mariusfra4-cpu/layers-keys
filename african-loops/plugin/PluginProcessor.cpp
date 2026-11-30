@@ -588,6 +588,11 @@ void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
     loading.store(true);
     loadPool.addJob([this, file, ticket] {
         if (ticket != loadTicket.load()) return;  // une autre loop a déjà été choisie : rien à faire
+        // déjà jouée il y a peu : tout est prêt, elle part tout de suite
+        if (auto hit = fromCache(file)) {
+            publishLoad(hit);
+            return;
+        }
         auto c = std::make_shared<Current>();
         c->file = file;
         Audio a;
@@ -607,11 +612,10 @@ void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
         if (auto l = library()) {
             if (const Entry* e = l->find(toUtf8(file)); e && l->upToDate(*e)) {
                 c->info = e->info;
-                c->stems = separateWith(a, c->info);
                 cached = true;
             }
         }
-        if (!cached) c->info = separate(a, toUtf8(file), c->stems);
+        if (!cached) c->info = analyse(a, toUtf8(file));
         if (ticket != loadTicket.load()) return;
         // forme d'onde réduite (affichage)
         const int points = 1200, frames = a.frames();
@@ -622,18 +626,73 @@ void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
             c->overview[p] = std::max(c->overview[p], 0.5f * std::abs(a.L[j] + a.R[j]));
         }
         if (ticket != loadTicket.load()) return;
-        publishLoad(c);
+        // 1. elle part TOUT DE SUITE avec son complet (une seule piste)...
+        auto quick = std::make_shared<Current>(*c);
+        quick->stems = {Stem{"LOOP", std::make_shared<Audio>(a)}};
+        publishLoad(quick);
+        // 2. ...puis les percussions séparées remplacent ce son, sans coupure (leur somme est le même son)
+        c->stems = separateWith(a, c->info);
+        if (ticket != loadTicket.load()) return;
+        publishStems(c);
+        addToCache(c);
     });
 }
 
+void AfricanLoopsProcessor::publishStems(std::shared_ptr<Current> c) {
+    {
+        std::lock_guard<std::mutex> lk(stateMu);
+        if (!cur || cur->file != c->file) return;  // une autre loop a été choisie entre-temps
+        if (looper && !looper->replaceStems(c->info, c->stems)) return;
+        cur = std::move(c);
+    }
+    ++loads;  // l'interface affiche les pistes
+}
+
+std::shared_ptr<AfricanLoopsProcessor::Current> AfricanLoopsProcessor::fromCache(const juce::File& f) {
+    std::lock_guard<std::mutex> lk(cacheMu);
+    for (auto it = cache.begin(); it != cache.end(); ++it)
+        if (it->file == f) {
+            if (it->modified != f.getLastModificationTime() || it->size != f.getSize()) {  // fichier modifié
+                cacheBytes -= it->bytes;
+                cache.erase(it);
+                return nullptr;
+            }
+            cache.splice(cache.begin(), cache, it);  // la plus récente en tête
+            return cache.front().c;
+        }
+    return nullptr;
+}
+
+void AfricanLoopsProcessor::addToCache(const std::shared_ptr<Current>& c) {
+    size_t bytes = 0;
+    for (const auto& s : c->stems)
+        if (s.audio) bytes += (s.audio->L.size() + s.audio->R.size()) * sizeof(float);
+    constexpr size_t budget = 300u * 1024 * 1024;  // 300 Mo au plus pour les loops récentes
+    if (bytes > budget / 3) return;                // très longue loop : pas gardée
+    std::lock_guard<std::mutex> lk(cacheMu);
+    for (auto it = cache.begin(); it != cache.end(); ++it)
+        if (it->file == c->file) {
+            cacheBytes -= it->bytes;
+            cache.erase(it);
+            break;
+        }
+    cache.push_front({c->file, c->file.getLastModificationTime(), c->file.getSize(), c, bytes});
+    cacheBytes += bytes;
+    while (cacheBytes > budget && cache.size() > 1) {
+        cacheBytes -= cache.back().bytes;
+        cache.pop_back();
+    }
+}
+
 void AfricanLoopsProcessor::publishLoad(std::shared_ptr<Current> c) {
+    // préparation de la lecture d'abord, sans bloquer l'interface (elle lit « cur » pendant ce temps)
+    if (looper) looper->load(c->info, c->stems);
     {
         std::lock_guard<std::mutex> lk(stateMu);
         cur = std::move(c);
         loopBpm.store(cur->info.tempo.bpm);
         if (linkOn.load() && cur->info.tempo.bpm > 0) link.setTempo(cur->info.tempo.bpm);  // tout le monde prend le tempo de la loop
         error.clear();
-        if (looper) looper->load(cur->info, cur->stems);
     }
     loading.store(false);
     ++loads;

@@ -140,6 +140,8 @@ int main(int argc, char** argv) {
         // 2. charger une loop et la jouer
         proc->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
         CHECK(waitFor([&] { return !proc->isLoading() && proc->current(); }, 20000), "chargement trop long");
+        // la loop part tout de suite avec son complet, les pistes séparées arrivent juste après
+        CHECK(waitFor([&] { return proc->current() && proc->current()->stems.size() >= 3; }, 10000), "pistes séparées jamais arrivées");
         auto cur = proc->current();
         CHECK(cur && cur->stems.size() >= 3, "%d pistes", cur ? (int)cur->stems.size() : -1);
         CHECK(proc->params.getRawParameterValue(ids::presetBpm)->load() > 0.5f, "PRESET doit être allumé par défaut");
@@ -701,6 +703,27 @@ int main(int argc, char** argv) {
         ld.deleteRecursively();
         ld.getSiblingFile(ld.getFileName() + "-b").deleteRecursively();
         Licence::get().forceForTests(true);
+    }
+
+    // temps de chargement d'une loop, étape par étape (si demandé)
+    if (auto* d = std::getenv("AL_TIMING")) {
+        for (const auto& f : juce::File(d).findChildFiles(juce::File::findFiles, false, "*.mp3;*.wav")) {
+            auto t = [] { return juce::Time::getMillisecondCounterHiRes(); };
+            double t0 = t();
+            Audio a;
+            juce::String err;
+            AfricanLoopsProcessor::loadAudio(f, a, err);
+            double t1 = t();
+            auto info = analyse(a, "x.wav");
+            double t2 = t();
+            auto st = separateWith(a, info);
+            double t3 = t();
+            Looper l(48000);
+            l.load(info, st);
+            double t4 = t();
+            std::printf("%s (%.0f s) : lecture %.0f ms, analyse %.0f ms, séparation %.0f ms, préparation %.0f ms\n", f.getFileName().toRawUTF8(),
+                        a.seconds(), t1 - t0, t2 - t1, t3 - t2, t4 - t3);
+        }
     }
 
     // fichiers abîmés (si fournis) : jamais de plantage, juste « illisible » ou un son partiel

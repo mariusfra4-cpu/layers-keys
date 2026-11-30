@@ -109,6 +109,33 @@ void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems) {
     }
 }
 
+bool Looper::replaceStems(const LoopInfo& info, const std::vector<Stem>& stems) {
+    Loop l = prepare(info, stems, rate);  // hors verrou : le son continue
+    Loop old;  // libérée après le verrou (jamais de mémoire rendue pendant que le son attend)
+    std::lock_guard<std::mutex> lk(mu);
+    auto keepMixer = [](Loop& n, const Loop& o) {
+        for (int i = 0; i < kNumTracks; ++i) {
+            auto& t = n.tracks[(size_t)i];
+            const auto& s = o.tracks[(size_t)i];
+            t.gain = s.gain; t.pan = s.pan; t.mute = s.mute; t.solo = s.solo;
+        }
+    };
+    auto same = [&](const Loop& o) { return o.srcFrames == l.srcFrames && o.srcRate == l.srcRate && std::abs(o.origBPM - l.origBPM) < 1e-9; };
+    if (hasNext && same(next)) {
+        keepMixer(l, next);
+        old = std::move(next);
+        next = std::move(l);
+        return true;
+    }
+    if (!hasNext && same(cur)) {
+        keepMixer(l, cur);
+        old = std::move(cur);
+        cur = std::move(l);  // même ancre : la lecture continue exactement au même endroit
+        return true;
+    }
+    return false;
+}
+
 bool Looper::hasPendingLoop() const { return hasNext.load(); }
 
 double Looper::playBPM(const Loop& l) const {
