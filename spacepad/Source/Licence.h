@@ -28,6 +28,8 @@ public:
     static juce::String normaliseCode (const juce::String&);      // "JBS-XXXX-…" ou "" si invalide (O accepté pour 0)
     static bool verify (const std::array<juce::uint8, 32>& pub, const juce::String& code, const juce::String& key);
     static juce::String formatDemoLeft (juce::RelativeTime);
+    // clés possibles trouvées dans le texte collé (message entier, caractères invisibles, 0/O…) ; longestRun : plus long morceau lu
+    static juce::StringArray keyCandidates (const juce::String& text, int* longestRun = nullptr);
 
     // remplaçables pour les tests
     std::function<juce::String()> machineId;

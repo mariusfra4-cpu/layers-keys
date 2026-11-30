@@ -2033,6 +2033,14 @@ static void testLicence (const juce::File& tmp)
         CHECK (ok, "meme signature Ed25519 que le generateur JB Cles (exemple officiel reconnu)");
     }
     std::array<juce::uint8, 32> testPub; memcpy (testPub.data(), pub, 32);
+    {
+        // clé fabriquée par l'APK « JB Clés » (son code Java, même graine de test) : Spacepad doit l'accepter telle quelle
+        const juce::String code = "JBS-9F3A-07C1-B2E4-5D60";
+        const juce::String apkKey = "6TO7FQLB-LAWJG6ZD-K3UWXIMS-4DY25ZIA-G6IC4I2I-ZL42C56Z-FS77YM5E-H6G4ZDGM-QHK2SNUR-JA3PWE4B-WXXJHX7T-LKLJP6KI-JYUFSCQ";
+        CHECK (Licence::verify (testPub, code, apkKey), "cle de l'APK JB Cles acceptee par Spacepad");
+        CHECK (Licence::verify (testPub, code, apkKey.toLowerCase()), "cle en minuscules acceptee");
+        CHECK (! Licence::verify (testPub, "JBS-9F3A-07C1-B2E4-5D61", apkKey), "la meme cle refusee pour un autre ordinateur");
+    }
     auto makeLicence = [&] (const juce::String& machine, juce::int64* clock)
     {
         auto l = std::make_unique<Licence>();
@@ -2080,6 +2088,25 @@ static void testLicence (const juce::File& tmp)
     crypto_ed25519_sign (sig2, priv, reinterpret_cast<const juce::uint8*> (otherMsg.toRawUTF8()), otherMsg.getNumBytesAsUTF8());
     CHECK (lic->activate (b32test (sig2, 64)).isNotEmpty(), "une cle Layers Keys n'active pas Spacepad");
     CHECK (makeLicence ("mac|BBBB-2222", &clock)->activate (key).isNotEmpty(), "la cle d'un autre ordinateur est refusee");
+    {
+        // la clé comme les clients la collent vraiment
+        auto works = [&] (const juce::String& pasted)
+        {
+            for (auto& k : Licence::keyCandidates (pasted)) if (Licence::verify (testPub, code, k)) return true;
+            return false;
+        };
+        const juce::String nbsp (juce::CharPointer_UTF8 ("\xc2\xa0")), nbHyphen (juce::CharPointer_UTF8 ("\xe2\x80\x91")), zw (juce::CharPointer_UTF8 ("\xe2\x80\x8b"));
+        const auto whatsapp = juce::String (juce::CharPointer_UTF8 ("Votre cl\xc3\xa9 de licence Spacepad (pour le code ")) + code + ") :\n\n" + key
+                            + juce::String (juce::CharPointer_UTF8 ("\n\nCopiez cette cl\xc3\xa9 (ou tout ce message), ouvrez Spacepad, collez-la dans l'\xc3\xa9""cran d'activation et appuyez sur ACTIVER.\nMerci pour votre confiance !\n\xe2\x80\x94 JB Praise"));
+        CHECK (works (whatsapp), "tout le message WhatsApp colle : la cle est trouvee");
+        CHECK (works (key.replace ("-", nbHyphen).replace ("A", zw + "A") + nbsp), "tirets speciaux, caracteres invisibles, espace insecable : acceptes");
+        CHECK (works (key.replace ("O", "0").replace ("I", "1").replace ("B", "8")), "cle tapee a la main avec 0 / 1 / 8 a la place de O / I / B : acceptee");
+        CHECK (works (key.removeCharacters ("-")) && works (key.replace ("-", " ")) && works (key.replace ("-", "\n")), "sans tirets, avec des espaces ou sur plusieurs lignes : acceptee");
+        const auto shortMsg = lic->activate (key.substring (0, 95));
+        CHECK (shortMsg.contains ("85") && shortMsg.contains ("103"), "cle coupee : message clair (" << shortMsg << ")");
+        const auto otherMsgText = makeLicence ("mac|BBBB-2222", &clock)->activate (key);
+        CHECK (otherMsgText.contains ("JBS-"), "cle d'un autre code : le message montre le bon code (" << otherMsgText << ")");
+    }
     CHECK (lic->activate ("  " + key.toLowerCase() + "\n").isEmpty() && lic->status().state == Licence::State::Licensed, "la bonne cle active Spacepad (meme collee en minuscules avec des espaces)");
     CHECK (makeLicence ("mac|AAAA-1111", &clock)->status().state == Licence::State::Licensed, "licence gardee : l'application et les plugins la voient");
     // le moteur se tait tant que ce n'est pas activé

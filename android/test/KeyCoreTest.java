@@ -23,15 +23,32 @@ public class KeyCoreTest {
         boolean same = Arrays.equals(s.sign(), KeyCore.sign(seed, msg));
         System.out.println(same ? "OK  accord avec le JDK" : "ERREUR désaccord avec le JDK");
         if (!same) bad++;
-        // Spacepad : un code JBS donne la clé que Spacepad attend (calculée par la cryptographie de Spacepad elle-même)
+        // Spacepad : un code JBS (même entouré de texte WhatsApp, espaces insécables, tirets spéciaux) donne la clé que Spacepad accepte
         {
             int sp = 2;
-            String ks = KeyCore.makeKey(seed, KeyCore.normalizeCode("Code : jbs-1a2b-3c4d-5e6f-7a8b", KeyCore.CODE_PREFIX[sp]), KeyCore.MSG_PREFIXES[sp]);
-            String expected = "CGAUQ3TL-RDF6PPXN-B4FHCNSX-2N2YF3LN-YBMOLLTN-4DHZLNSK-KYTWHGTW-U2CGFMUM-V3PRBRRB-K45FDTO5-IMMO7BEP-OSKUQNIZ-ZZPEMAY";
-            boolean ok = ks.equals(expected) && KeyCore.NAMES[sp].equals("Spacepad") && KeyCore.seedIndex(sp) == 0
-                      && "JBS-1A00-3C4D-5E6F-7A8B".equals(KeyCore.normalizeCode("JBS-1AOO-3C4D-5E6F-7A8B", "JBS"));
-            System.out.println((ok ? "OK  " : "ERREUR ") + "Spacepad : code JBS, cle attendue par Spacepad, meme mot de passe que Layers Keys");
+            String code = KeyCore.normalizeCode("Mon code\u00a0: jbs\u20119f3a\u2011 07c1-b2e4-5d6O merci", KeyCore.CODE_PREFIX[sp]);
+            String ks = code == null ? "" : KeyCore.makeKey(seed, code, KeyCore.MSG_PREFIXES[sp]);
+            // clé vérifiée par le code C++ de Spacepad lui-même (spacepad/tests/Tests.cpp, graine de test 00..1f)
+            String expected = "6TO7FQLB-LAWJG6ZD-K3UWXIMS-4DY25ZIA-G6IC4I2I-ZL42C56Z-FS77YM5E-H6G4ZDGM-QHK2SNUR-JA3PWE4B-WXXJHX7T-LKLJP6KI-JYUFSCQ";
+            boolean testSeed = a[0].startsWith("000102030405");
+            boolean ok = "JBS-9F3A-07C1-B2E4-5D60".equals(code) && (!testSeed || ks.equals(expected)) && KeyCore.NAMES[sp].equals("Spacepad");
+            System.out.println((ok ? "OK  " : "ERREUR ") + "Spacepad : code JBS lu (texte WhatsApp), cle acceptee par Spacepad " + ks);
             if (!ok) bad++;
+            // contrôle de la clé publique : la graine de test n'est pas celle de Spacepad -> refusée ; calcul identique au JDK
+            boolean pubOk = !KeyCore.matchesSoftware(seed, sp) && KeyCore.matchesSoftware(seed, 1);
+            System.out.println((pubOk ? "OK  " : "ERREUR ") + "controle : une graine qui n'est pas celle de Spacepad est reperee");
+            if (!pubOk) bad++;
+            // clé publique calculée par l'APK = celle du JDK (référence)
+            final byte[] fixed = seed.clone();
+            java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("Ed25519");
+            g.initialize(java.security.spec.NamedParameterSpec.ED25519, new java.security.SecureRandom() {
+                @Override public void nextBytes(byte[] b) { System.arraycopy(fixed, 0, b, 0, b.length); }
+            });
+            byte[] der = g.generateKeyPair().getPublic().getEncoded();
+            byte[] jdkPub = Arrays.copyOfRange(der, der.length - 32, der.length);
+            boolean samePub = Arrays.equals(jdkPub, KeyCore.publicKey(seed));
+            System.out.println((samePub ? "OK  " : "ERREUR ") + "cle publique identique au JDK");
+            if (!samePub) bad++;
         }
         // normalisation
         String[] t = {"jbk-1a2b-3c4d-5e6f-7a8b", " JBK1A2B3C4D5E6F7A8B ", "Mon code : JBK-1A2B-3C4D-5E6F-7A8B merci", "JBK-ZZZZ"};

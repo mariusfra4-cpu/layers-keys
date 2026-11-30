@@ -31,21 +31,21 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** JB Générateur de clés — Layers Keys et African Loops Pro. Outil PRIVÉ de JB Praise. */
+/** JB Générateur de clés — Layers Keys, African Loops Pro et Spacepad. Outil PRIVÉ de JB Praise. */
 public class MainActivity extends Activity {
     static final int BG = 0xFF0A101B, PANEL = 0xFF131D31, GOLD = 0xFFF2B705, GOLD_HI = 0xFFFFD23A, TEXT = 0xFFEEF2FA, GREY = 0xFF8D9AB2, RED = 0xFFFF6B5E, GREEN = 0xFF54D18C;
 
     SharedPreferences prefs;
     byte[] seed;              // graine du logiciel choisi (null = verrouillé)
-    byte[][] seeds = new byte[2][];
+    byte[][] seeds = new byte[3][];
     int product = 0;          // 0 = Layers Keys, 1 = African Loops Pro
-    static final String[] SEED_KEYS = {"seed", "seedAL"};
+    static final String[] SEED_KEYS = {"seed", "seedAL", "seed"};  // Spacepad : même clé secrète que Layers Keys
     String pendingCode; // code reçu par « Partager vers… »
     int pendingProduct = -1;
 
     /** Affiche l'écran du logiciel choisi : principal s'il est déverrouillé, sinon mot de passe. */
     void showProduct() {
-        seed = seeds[KeyCore.seedIndex(product)];
+        seed = seeds[product];
         prefs.edit().putInt("product", product).apply();
         if (seed != null) showMain(); else showUnlock("");
     }
@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         prefs = getSharedPreferences("jbk", MODE_PRIVATE);
         readIncoming(getIntent());
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             String hs = prefs.getString(SEED_KEYS[i], "");
             if (hs.length() == 64) {
                 try {
@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
     void readIncoming(Intent i) {
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
             String t = i.getStringExtra(Intent.EXTRA_TEXT);
-            for (int p = 0; p < KeyCore.NAMES.length; p++) {
+            for (int p = 0; p < 3; p++) {
                 String c = KeyCore.normalizeCode(t, KeyCore.CODE_PREFIX[p]);
                 if (c != null) {
                     pendingCode = c;
@@ -175,11 +175,14 @@ public class MainActivity extends Activity {
         // choix du logiciel
         LinearLayout seg = new LinearLayout(this);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < KeyCore.NAMES.length; i++) {
+        seg.setBaselineAligned(false);  // les trois boutons bien alignés, même si un nom tient sur deux lignes
+        for (int i = 0; i < 3; i++) {
             final int p = i;
-            Button b = button(KeyCore.NAMES[i], i == product);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, -2, 1);
-            if (i > 0) bp.leftMargin = dp(8);
+            Button b = button(KeyCore.SHORT[i], i == product);
+            b.setTextSize(13);
+            b.setPadding(dp(4), 0, dp(4), 0);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(54), 1);
+            if (i > 0) bp.leftMargin = dp(6);
             seg.addView(b, bp);
             b.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
@@ -196,8 +199,8 @@ public class MainActivity extends Activity {
     void showUnlock(String error) {
         LinearLayout col = page();
         header(col);
-        col.addView(text("Entre le mot de passe de " + (KeyCore.seedIndex(product) == 0 ? "Layers Keys / Spacepad" : KeyCore.NAMES[product]) + " pour déverrouiller le générateur. Il n'est demandé qu'une fois sur ce téléphone.", 15, TEXT, false), lp(-1, -2, 28));
-        final EditText pass = edit(KeyCore.seedIndex(product) == 0 ? "Mot de passe (XXXX-XXXX-XXXX)" : "Mot de passe (XXXX-XXXX-XXXX-XXXX)", true);
+        col.addView(text("Entre le mot de passe de " + (product == 1 ? KeyCore.NAMES[1] : "Layers Keys (le même pour Spacepad)") + " pour déverrouiller le générateur. Il n'est demandé qu'une fois sur ce téléphone.", 15, TEXT, false), lp(-1, -2, 28));
+        final EditText pass = edit(product == 0 ? "Mot de passe (XXXX-XXXX-XXXX)" : "Mot de passe (XXXX-XXXX-XXXX-XXXX)", true);
         final int prod = product;
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         col.addView(pass, lp(-1, -2, 18));
@@ -219,7 +222,7 @@ public class MainActivity extends Activity {
                 err.setText("Vérification…");
                 new Thread(new Runnable() {
                     public void run() {
-                        final byte[] s = KeyCore.unlock(fromHex(KeyCore.seedIndex(prod) == 0 ? Secret.BLOB : Secret.BLOB_AL), p);
+                        final byte[] s = KeyCore.unlock(fromHex(prod == 1 ? Secret.BLOB_AL : Secret.BLOB), p);
                         runOnUiThread(new Runnable() {
                             public void run() {
                                 if (s == null) {
@@ -228,8 +231,9 @@ public class MainActivity extends Activity {
                                     err.setText("Mot de passe incorrect.");
                                     return;
                                 }
-                                seeds[KeyCore.seedIndex(prod)] = s;
-                                if (keep.isChecked()) prefs.edit().putString(SEED_KEYS[KeyCore.seedIndex(prod)], toHex(s)).apply();
+                                seeds[prod] = s;
+                                if (prod != 1) seeds[0] = seeds[2] = s;  // Layers Keys et Spacepad ensemble
+                                if (keep.isChecked()) prefs.edit().putString(SEED_KEYS[prod], toHex(s)).apply();
                                 if (prod == product) showProduct();
                             }
                         });
@@ -331,7 +335,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 if (lastKey.length() == 0) return;
                 String nm = KeyCore.NAMES[product];
-                share("Voici votre clé de licence " + nm + " :\n\n" + lastKey + "\n\nOuvrez " + nm + ", allez dans l'écran « Autoriser le logiciel », collez la clé et validez.\nMerci pour votre confiance !\n— JB Praise");
+                share("Votre clé de licence " + nm + " (pour le code " + lastCode + ") :\n\n" + lastKey + "\n\nCopiez cette clé (ou tout ce message), ouvrez " + nm + ", collez-la dans l'écran d'activation et appuyez sur ACTIVER.\nMerci pour votre confiance !\n— JB Praise");
             }
         });
         exp.setOnClickListener(new View.OnClickListener() {
@@ -341,8 +345,9 @@ public class MainActivity extends Activity {
         });
         lock.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                prefs.edit().remove(SEED_KEYS[KeyCore.seedIndex(product)]).apply();
-                seeds[KeyCore.seedIndex(product)] = null;
+                prefs.edit().remove(SEED_KEYS[product]).apply();
+                seeds[product] = null;
+                if (product != 1) seeds[0] = seeds[2] = null;
                 showProduct();
             }
         });
@@ -351,6 +356,16 @@ public class MainActivity extends Activity {
             codeEdit.setText(pendingCode);
             pendingCode = null;
             generate();
+        }
+    }
+
+    /** Version de test (mot de passe de test, jamais distribuée) : le contrôle de clé publique est sauté. */
+    static boolean isTestBuild() {
+        try {
+            Secret.class.getDeclaredField("TEST_BUILD");
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -371,6 +386,13 @@ public class MainActivity extends Activity {
         if (code == null) {
             statusView.setTextColor(RED);
             statusView.setText("Ce code n'est pas valide. Il doit ressembler à " + KeyCore.CODE_PREFIX[product] + "-1A2B-3C4D-5E6F-7A8B.");
+            resultCard.setVisibility(View.GONE);
+            return;
+        }
+        if (!isTestBuild() && !KeyCore.matchesSoftware(seed, product)) {
+            // jamais une clé qui serait refusée : le mot de passe déverrouillé ne correspond pas à ce logiciel
+            statusView.setTextColor(RED);
+            statusView.setText("Attention : le mot de passe enregistré ne correspond pas à " + KeyCore.NAMES[product] + ". Appuie sur « Verrouiller » puis entre le bon mot de passe.");
             resultCard.setVisibility(View.GONE);
             return;
         }

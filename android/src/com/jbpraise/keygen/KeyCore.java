@@ -16,10 +16,9 @@ public final class KeyCore {
     static final String MSG_PREFIX = "LayersKeys|";
     // logiciels : 0 = Layers Keys, 1 = African Loops Pro, 2 = Spacepad
     public static final String[] NAMES = {"Layers Keys", "African Loops Pro", "Spacepad"};
+    public static final String[] SHORT = {"Layers Keys", "African Loops", "Spacepad"};
     public static final String[] CODE_PREFIX = {"JBK", "JBA", "JBS"};
     public static final String[] MSG_PREFIXES = {"LayersKeys|", "AfricanLoopsPro|", "Spacepad|"};
-    /** Graine (mot de passe) utilisée par chaque logiciel : Spacepad signe avec la même graine que Layers Keys. */
-    public static int seedIndex(int product) { return product == 1 ? 1 : 0; }
 
     // ---------------------------------------------------------------- Ed25519
     private static final BigInteger TWO = BigInteger.valueOf(2);
@@ -123,7 +122,8 @@ public final class KeyCore {
     /** Code d'un logiciel (préfixe JBK ou JBA), ou null. */
     public static String normalizeCode(String s, String prefix) {
         if (s == null) return null;
-        s = s.toUpperCase().replaceAll("[\\s-]", "");
+        // WhatsApp / SMS : espaces insécables, tirets spéciaux, caractères invisibles… on ne garde que lettres et chiffres
+        s = s.toUpperCase().replaceAll("[^A-Z0-9]", "");
         // un message WhatsApp peut contenir du texte autour : on cherche le code dedans
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(prefix + "([0-9A-FO]{16})").matcher(s);
         if (!m.find()) return null;
@@ -162,6 +162,38 @@ public final class KeyCore {
             s = s.substring(8);
         }
         return out.append(s).toString();
+    }
+
+    // ---------------------------------------------------------------- contrôle : la clé marche-t-elle vraiment dans le logiciel ?
+    /** Clés publiques intégrées dans les logiciels (Layers Keys et Spacepad partagent la même). null = inconnue ici. */
+    static final String[] SOFTWARE_PUBLIC_KEY = {
+        "a79fd0bd77df4fe5cdefc366a4e085e7d356977a5568f12f0fcdef7fa394918e",   // Layers Keys
+        null,                                                                 // African Loops Pro : contrôlé par son propre logiciel
+        "a79fd0bd77df4fe5cdefc366a4e085e7d356977a5568f12f0fcdef7fa394918e"    // Spacepad (Source/Licence.cpp)
+    };
+
+    /** Clé publique Ed25519 (32 octets) correspondant à la graine. */
+    public static byte[] publicKey(byte[] seed) throws Exception {
+        byte[] h = sha512(seed);
+        byte[] ab = new byte[32];
+        System.arraycopy(h, 0, ab, 0, 32);
+        ab[0] &= (byte) 248;
+        ab[31] &= 127;
+        ab[31] |= 64;
+        return encode(mul(fromLe(ab, 0, 32), BASE));
+    }
+
+    /** true si la graine fabrique des clés que le logiciel acceptera (ou si on ne peut pas le savoir ici). */
+    public static boolean matchesSoftware(byte[] seed, int product) {
+        try {
+            String want = SOFTWARE_PUBLIC_KEY[product];
+            if (want == null) return true;
+            StringBuilder sb = new StringBuilder();
+            for (byte b : publicKey(seed)) sb.append(String.format("%02x", b & 0xff));
+            return sb.toString().equals(want);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- clé secrète protégée par mot de passe

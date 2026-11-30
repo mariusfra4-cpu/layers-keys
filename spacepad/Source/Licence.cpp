@@ -194,16 +194,58 @@ bool Licence::readLicence()
     return false;
 }
 
+// La clé dans le texte collé : seule, avec ou sans tirets, dans tout le message WhatsApp, avec des espaces insécables,
+// des tirets spéciaux, des minuscules, ou tapée à la main (0 pour O, 1 pour I, 8 pour B). Une clé fait 103 caractères.
+static constexpr int keyChars = 103;
+
+juce::StringArray Licence::keyCandidates (const juce::String& text, int* longestRun)
+{
+    juce::StringArray tokens;
+    juce::String cur;
+    for (auto ch : text.toUpperCase())
+    {
+        juce::juce_wchar m = ch;
+        if (m == '0') m = 'O'; else if (m == '1') m = 'I'; else if (m == '8') m = 'B';
+        if ((m >= 'A' && m <= 'Z') || (m >= '2' && m <= '9')) cur += juce::String::charToString (m);
+        else if (cur.isNotEmpty()) { tokens.add (cur); cur = {}; }
+    }
+    if (cur.isNotEmpty()) tokens.add (cur);
+    auto valid = [] (const juce::String& t) { return t.containsOnly ("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"); };
+    juce::StringArray out;
+    int best = 0;
+    for (int i = 0; i < tokens.size(); ++i)
+    {
+        juce::String acc;
+        for (int j = i; j < tokens.size() && valid (tokens[j]); ++j)
+        {
+            acc += tokens[j];
+            best = juce::jmax (best, acc.length());
+            if (acc.length() == keyChars) { out.addIfNotAlreadyThere (acc); break; }
+            if (acc.length() > keyChars) break;
+        }
+    }
+    if (longestRun != nullptr) *longestRun = best;
+    return out;
+}
+
 juce::String Licence::activate (const juce::String& key)
 {
     const auto c = code();
-    const auto k = normaliseKey (key);
-    if (k.isEmpty()) return L ("Collez d'abord la cl\xc3\xa9 de licence.", "Paste the licence key first.", "Pega primero la clave de licencia.");
-    if (! verify (publicKey, c, k))
-        return L ("Cette cl\xc3\xa9 n'est pas valable pour cet ordinateur. V\xc3\xa9rifiez qu'elle est compl\xc3\xa8te, ou redemandez-la avec le code affich\xc3\xa9.",
-                  "This key is not valid for this computer. Check that it is complete, or ask again with the code shown.",
-                  "Esta clave no es v\xc3\xa1lida para este ordenador. Comprueba que est\xc3\xa1 completa o vuelve a pedirla con el c\xc3\xb3""digo mostrado.");
-    const auto content = "SP1\n" + c + "\n" + formatKey (k) + "\n";
+    if (normaliseKey (key).isEmpty()) return L ("Collez d'abord la cl\xc3\xa9 de licence.", "Paste the licence key first.", "Pega primero la clave de licencia.");
+    int longest = 0;
+    juce::String good;
+    for (auto& k : keyCandidates (key, &longest)) if (verify (publicKey, c, k)) { good = k; break; }
+    if (good.isEmpty())
+    {
+        if (longest < keyChars && longest >= 40)
+            return L ("La cl\xc3\xa9 est incompl\xc3\xa8te (%n caract\xc3\xa8res sur 103). Copiez-la en entier, jusqu'au dernier groupe.",
+                      "The key is incomplete (%n of 103 characters). Copy all of it, up to the last group.",
+                      "La clave est\xc3\xa1 incompleta (%n de 103 caracteres). C\xc3\xb3pela entera.").replace ("%n", juce::String (longest));
+        return L ("Cette cl\xc3\xa9 ne correspond pas au code de cet ordinateur (%c). Dans JB Cl\xc3\xa9s, choisissez Spacepad et collez exactement ce code.",
+                  "This key does not match this computer's code (%c). In JB Keys, choose Spacepad and paste exactly this code.",
+                  "Esta clave no corresponde al c\xc3\xb3""digo de este ordenador (%c). En JB Claves, elige Spacepad y pega exactamente este c\xc3\xb3""digo.").replace ("%c", c);
+    }
+    const auto content = "SP1\n" + c + "\n" + formatKey (good) + "\n";
     bool ok = false;
     for (auto& d : dirs()) ok = writeSharedFile (d.getChildFile ("licence.dat"), content) || ok;
     if (! ok) return L ("Impossible d'enregistrer la licence sur cet ordinateur (droits d'\xc3\xa9""criture refus\xc3\xa9s).", "Could not save the licence on this computer (write access denied).", "No se pudo guardar la licencia (escritura denegada).");
