@@ -2,6 +2,7 @@
 
 #include "FxPage.h"
 #include "LicencePanel.h"
+#include "SetLive.h"
 #include "LookAndFeel.h"
 #include "PluginProcessor.h"
 
@@ -211,6 +212,9 @@ private:
     FxPage fxPage{proc};
     // licence : écran d'activation, temps de démo restant
     LicencePanel licencePanel;
+    SetLivePage setLive{proc};
+    ui::HwButton setLiveButton{"SET LIVE", ui::HwButton::Style::Amber};
+    void showSetLive(bool on);
     DemoBadge demoBadge;
     ui::HwButton activateBtn{"ACTIVER", ui::HwButton::Style::Amber};
     bool licenceOpenedByUser = false;

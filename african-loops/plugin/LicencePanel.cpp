@@ -143,5 +143,5 @@ void DemoBadge::paint(juce::Graphics& g) {
     g.fillEllipse(12 - 3, b.getCentreY() - d / 2 - 3, d + 6, d + 6);
     g.setColour(col::amber);
     g.fillEllipse(12, b.getCentreY() - d / 2, d, d);
-    ui::drawGlowText(g, TR("DÉMO") + "  -  " + Licence::formatLeft(left), b.withTrimmedLeft(26), ui::font(11.f, true), col::amber);
+    ui::drawGlowText(g, TR("DÉMO") + "  " + Licence::formatLeft(left) + "  -  " + TR("ACTIVER"), b.withTrimmedLeft(24), ui::font(10.5f, true), col::amber);
 }

@@ -315,6 +315,51 @@ int main(int argc, char** argv) {
             CHECK(audio->bad == 0, "langues : son invalide");
         }
 
+        // 5 ter ter. SET LIVE : rangées de loops, un clic = la loop part à la mesure suivante, set enregistré tout seul
+        {
+            SetLivePage* live = nullptr;
+            std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+                for (auto* ch : c.getChildren()) {
+                    if (auto* sl = dynamic_cast<SetLivePage*>(ch)) live = sl;
+                    find(*ch);
+                }
+            };
+            find(*ed);
+            CHECK(live != nullptr, "page SET LIVE absente");
+            if (live) {
+                const juce::String nm = "Test live " + juce::String(juce::Random::getSystemRandom().nextInt(1 << 20));
+                live->set() = LiveSet::starter(nm);
+                live->set().rows[0].pads[0] = dir.getChildFile("Worship/Praise Drums.wav").getFullPathName();
+                live->set().rows[0].pads[1] = dir.getChildFile("Afrobeats/Lagos Street.wav").getFullPathName();
+                live->set().rows[1].pads[0] = dir.getChildFile("coupe-decale groove.wav").getFullPathName();
+                CHECK(live->set().save(), "set live non enregistré");
+                live->setVisible(true);
+                live->toFront(false);
+                live->launch(0, 1);
+                CHECK(waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "Lagos Street.wav" && !proc->switchPending(); }, 10000),
+                      "SET LIVE : la loop cliquée ne part pas");
+                CHECK(proc->isPlaying(), "SET LIVE : la lecture ne démarre pas");
+                live->launch(1, 0);
+                waitFor([] { return false; }, 150);
+                snapshot(*ed, shots.getChildFile("16_set_live.png"));
+                live->setFillMode(true);  // REMPLIR : la bibliothèque reste visible
+                waitFor([] { return false; }, 100);
+                snapshot(*ed, shots.getChildFile("17_set_live_remplir.png"));
+                CHECK(live->getY() > 300, "REMPLIR : la page ne descend pas");
+                live->setFillMode(false);
+                CHECK(waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "coupe-decale groove.wav" && !proc->switchPending(); }, 10000),
+                      "SET LIVE : la deuxième loop ne part pas à la mesure suivante");
+                auto back = LiveSet::load(nm);
+                CHECK(back.rows.size() == 4 && back.rows[0].pads[1].endsWith("Lagos Street.wav"), "set live relu faux");
+                CHECK(LiveSet::list().contains(nm) && LiveSet::lastUsed() == nm, "set live absent de la liste");
+                live->setVisible(false);
+                live->set().file().deleteFile();
+                CHECK(audio->bad == 0, "SET LIVE : son invalide");
+            }
+            proc->loadLoopAsync(dir.getChildFile("Worship/Adoration Groove.wav"));  // la suite des tests part de cette loop
+            waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "Adoration Groove.wav" && !proc->switchPending(); }, 10000);
+        }
+
         // 5 quater. setups : enregistrer, changer tout, rappeler, renommer, supprimer
         {
             const juce::String nm = "Test setup " + juce::String(juce::Random::getSystemRandom().nextInt(1 << 20));

@@ -71,6 +71,15 @@ UTILISATION
 - ENREGISTRER SETUP (en haut à droite) : garde la loop, le tempo, le mixer et
   tous les effets sous un nom. MES SETUPS : les rappeler, les renommer, les
   supprimer. Fonctionne dans le VST3 et dans la version seule.
+- SET LIVE (en haut à gauche) : vos loops en rangées (Entrée, Louange,
+  Adoration, Sortie…). Un clic sur une case : la loop part à la prochaine
+  mesure, calée sur le tempo (Ableton et Link suivent). La case clignote tant
+  qu'elle attend sa mesure, puis devient verte.
+  ✎ REMPLIR : la bibliothèque reste visible au-dessus, glissez les loops dans
+  les cases (ou des fichiers WAV / MP3 depuis l'ordinateur). ★ MES FAVORIS :
+  une rangée avec vos loops étoilées. Clic droit : renommer, monter,
+  descendre, vider. MES SETS : un set par culte ou concert. Tout s'enregistre
+  tout seul et se retrouve dans la version seule comme dans le plugin.
 - PRO RACK FX : chaque bouton ouvre la page des effets à la place du mixer
   (« RETOUR AU MIXER » ou Échap pour revenir). Bouton allumé = effet actif.
   MASTER FX : égaliseur 4 bandes, compresseur, limiteur.

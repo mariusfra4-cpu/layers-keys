@@ -76,6 +76,8 @@ public:
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { return looper ? looper->position() : 0; }
+    // loop choisie qui attend la mesure suivante pour partir (lu sans verrou)
+    bool switchPending() const { return looper && looper->hasPendingLoop(); }
 
     // --- loops
     // Charge une loop (WAV / MP3) en arrière-plan : analyse, séparation, lecture.

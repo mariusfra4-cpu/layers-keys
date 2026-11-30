@@ -27,6 +27,11 @@ private:
 class DemoBadge : public juce::Component {
 public:
     void paint(juce::Graphics&) override;
+    std::function<void()> onClick;  // clic : écran d'activation
+    void mouseDown(const juce::MouseEvent&) override {
+        if (onClick) onClick();
+    }
+    void mouseEnter(const juce::MouseEvent&) override { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
     void setLeft(juce::int64 s) {
         if (s / 60 != left / 60) { left = s; repaint(); }
     }

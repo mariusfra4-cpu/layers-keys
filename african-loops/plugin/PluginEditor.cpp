@@ -803,6 +803,18 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         licenceOpenedByUser = true;
         updateLicence();
     };
+    face.addChildComponent(setLive);
+    setLive.onClose = [this] { showSetLive(false); };
+    setLive.onFillMode = [this](bool on) {
+        setLive.setBounds(on ? juce::Rectangle<int>(X0 + 6, 380, kW - 2 * X0 - 12, kH - 386) : juce::Rectangle<int>(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62));
+    };
+    face.addAndMakeVisible(setLiveButton);
+    setLiveButton.setTooltip(juce::String::fromUTF8("Le mode live : vos loops en rangées, un clic et elles partent à la mesure suivante"));
+    setLiveButton.onClick = [this] { showSetLive(!setLive.isVisible()); };
+    demoBadge.onClick = [this] {
+        licenceOpenedByUser = true;
+        updateLicence();
+    };
     face.addChildComponent(licencePanel);
     licencePanel.onDone = [this] {
         licenceOpenedByUser = false;
@@ -858,8 +870,10 @@ void AfricanLoopsEditor::layout() {
     warmth.setBounds(X0 + 624, 310, 50, 50);
     fxPage.setBounds(X0 + 6, 384, 782, 328);
     licencePanel.setBounds(0, 0, kW, kH);
-    demoBadge.setBounds(X0 + 40, 14, 172, 30);
-    activateBtn.setBounds(X0 + 218, 14, 84, 30);
+    setLiveButton.setBounds(X0 + 40, 14, 130, 30);
+    demoBadge.setBounds(X0 + 178, 14, 196, 30);
+    activateBtn.setBounds(0, 0, 0, 0);  // remplacé par un clic sur le badge DÉMO
+    if (!setLive.isFillMode()) setLive.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
     setupSave.setBounds(kW - X0 - 330, 17, 150, 26);
     setupList.setBounds(kW - X0 - 172, 17, 110, 26);
     settings.setBounds(kW - X0 - 56, 17, 32, 26);
@@ -935,6 +949,17 @@ void AfricanLoopsEditor::languageChanged() {
         for (auto* ch : c.getChildren()) all(*ch);
     };
     all(*this);
+}
+
+void AfricanLoopsEditor::showSetLive(bool on) {
+    setLive.setVisible(on);
+    setLiveButton.setToggleState(on, juce::dontSendNotification);
+    if (!on && setLive.isFillMode()) setLive.setFillMode(false);
+    if (on) {
+        closeFx();
+        setLive.toFront(false);
+        if (licencePanel.isVisible()) licencePanel.toFront(false);
+    }
 }
 
 void AfricanLoopsEditor::openFx(FxPage::Tab t) {
@@ -1021,7 +1046,7 @@ void AfricanLoopsEditor::updateLicence() {
     const bool demo = st.state == Licence::State::Demo, locked = st.state == Licence::State::Locked;
     demoBadge.setVisible(demo);
     if (demo) demoBadge.setLeft(st.demoLeftSeconds);
-    activateBtn.setVisible(demo);
+    activateBtn.setVisible(false);
     const bool show = locked || (licenceOpenedByUser && st.state != Licence::State::Licensed);
     if (show) {
         licencePanel.refresh(st);
@@ -1098,6 +1123,10 @@ void AfricanLoopsEditor::timerCallback() {
 }
 
 bool AfricanLoopsEditor::keyPressed(const juce::KeyPress& k) {
+    if (k == juce::KeyPress::escapeKey && setLive.isVisible()) {
+        showSetLive(false);
+        return true;
+    }
     if (k == juce::KeyPress::escapeKey && fxPage.isVisible()) {
         closeFx();
         return true;
@@ -1202,7 +1231,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     g.drawLine(panel.getX(), 58, panel.getRight(), 58);
     g.setColour(juce::Colour(0xff3a3936));
     g.drawLine(panel.getX(), 59, panel.getRight(), 59);
-    for (float vx : {X0 + 60.f}) {  // à droite : les boutons des setups
+    for (float vx : std::initializer_list<float>{}) {  // grilles d'aération retirées : bouton SET LIVE à gauche, setups à droite
         for (int i = 0; i < 22; ++i) {
             auto r = juce::Rectangle<float>(vx + i * 9, 18, 4, 22);
             g.setColour(juce::Colour(0xff444444));
@@ -1307,7 +1336,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
 }
 
 void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
-    if (ed.licencePanel.isVisible()) return;  // l'écran d'activation est par-dessus tout
+    if (ed.licencePanel.isVisible() || (ed.setLive.isVisible() && !ed.setLive.isFillMode())) return;  // écran d'activation ou SET LIVE par-dessus tout
     // vumètres de sortie
     auto mr = juce::Rectangle<float>(X0 + 830.f, 92, 300, 280);
     float l, r;
@@ -1334,6 +1363,7 @@ void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
     g.drawText("BPM", in.withTrimmedTop(38).withHeight(11), juce::Justification::left);
     ui::drawGlowText(g, bpmText(ed.proc.displayedBPM()), in.withTrimmedTop(50).withHeight(20), ui::font(15.f, true),
                      col::amber, juce::Justification::left);
+    if (ed.setLive.isVisible()) return;  // SET LIVE en mode REMPLIR : il couvre le bouton Master
     // écran au centre du bouton Master
     auto mb = ed.master.getBounds().toFloat();
     auto c = mb.getCentre();

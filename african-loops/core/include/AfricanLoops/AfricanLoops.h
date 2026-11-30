@@ -335,7 +335,7 @@ private:
     mutable std::mutex mu;
     int rate;
     Loop cur, next, prev;      // prev : l'ancienne loop pendant le fondu enchaîné
-    bool hasNext = false;
+    std::atomic<bool> hasNext{false};  // lu sans verrou par l'interface (loop en attente de la mesure suivante)
     double prevAnchor = 0;
     long long xfadeLen = 0, xfadeLeft = 0;  // fondu enchaîné en cours (échantillons)
     double crossfadeSec = 0;

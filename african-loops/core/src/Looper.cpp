@@ -105,7 +105,7 @@ void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems) {
     }
 }
 
-bool Looper::hasPendingLoop() const { std::lock_guard<std::mutex> lk(mu); return hasNext; }
+bool Looper::hasPendingLoop() const { return hasNext.load(); }
 
 double Looper::playBPM(const Loop& l) const {
     double base = (preset && l.origBPM > 0) ? l.origBPM : global;
