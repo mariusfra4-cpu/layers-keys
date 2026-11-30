@@ -4,25 +4,10 @@
 // Les sets sont enregistrés tout seuls, dans un dossier commun à la version seule et au plugin.
 
 #include "LookAndFeel.h"
+#include "LiveSet.h"
 #include "PluginProcessor.h"
 
-struct LiveSet {
-    static constexpr int kPads = 8;  // cases par rangée
-    struct Row {
-        juce::String name;
-        std::array<juce::String, kPads> pads;  // chemins complets des loops ("" = case vide)
-    };
-    juce::String name;
-    std::vector<Row> rows;
 
-    static juce::File folder();  // …/African Loops/Sets (commun à la version seule et au plugin)
-    static juce::StringArray list();
-    static LiveSet load(const juce::String& name);
-    static juce::String lastUsed();
-    bool save() const;  // et le note comme dernier set utilisé
-    juce::File file() const { return folder().getChildFile(juce::File::createLegalFileName(name) + ".alset"); }
-    static LiveSet starter(const juce::String& name);  // set neuf : quelques rangées vides
-};
 
 class SetLivePage : public juce::Component,
                     public juce::DragAndDropTarget,
@@ -52,7 +37,7 @@ public:
     void filesDropped(const juce::StringArray& files, int x, int y) override;
 
     // pour les tests
-    LiveSet& set() { return current; }
+    LiveSet& set() { return proc.liveSet(); }
     void launch(int row, int pad);
     void openSet(const juce::String& name);
     void addFavoritesRow();
@@ -84,7 +69,7 @@ private:
     juce::String padStyle(const juce::String& path) const;
 
     AfricanLoopsProcessor& proc;
-    LiveSet current;
+    LiveSet& current;  // le set est gardé par le moteur du plugin (il marche aussi fenêtre fermée)
     int scroll = 0;
     Cell hover, dropTarget;
     juce::String queued;  // loop cliquée qui attend la mesure suivante

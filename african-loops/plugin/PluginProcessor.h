@@ -2,6 +2,7 @@
 
 #include "Effects.h"
 #include "LinkSync.h"
+#include "LiveSet.h"
 
 #include <AfricanLoops/AfricanLoops.h>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -16,6 +17,8 @@ inline const juce::String master{"master"}, masterPan{"masterPan"}, masterMute{"
 inline const juce::String lp{"lp"}, hp{"hp"}, warmth{"warmth"};
 inline const juce::String bpm{"bpm"}, presetBpm{"presetBpm"}, syncHost{"syncHost"}, link{"link"};
 inline const juce::String masterFx{"masterFx"}, sendFx{"sendFx"}, modFx{"modFx"}, fade{"fade"};
+// SET LIVE : case lancée (0 = aucune ; rangée × 8 + case + 1). Automatisable : Ableton enregistre les changements de loop.
+inline const juce::String liveSlot{"liveSlot"};
 inline const juce::String metronome{"metronome"}, signature{"signature"}, feel{"feel"}, mono{"mono"};
 // égaliseur, dynamique, réverbération, modulation, écho, fondus
 inline const juce::String eqLow{"eqLow"}, eqLowFreq{"eqLowFreq"}, eqLowMid{"eqLowMid"}, eqHighMid{"eqHighMid"}, eqHigh{"eqHigh"};
@@ -38,7 +41,10 @@ inline juce::String solo(int i) { return "solo" + juce::String(i + 1); }
 }  // namespace ids
 
 // Le « cerveau » du plugin : lecture, réglages, analyse des loops, effets.
-class AfricanLoopsProcessor : public juce::AudioProcessor, private juce::Timer {
+class AfricanLoopsProcessor : public juce::AudioProcessor,
+                              private juce::Timer,
+                              private juce::AudioProcessorValueTreeState::Listener,
+                              private juce::AsyncUpdater {
 public:
     AfricanLoopsProcessor();
     ~AfricanLoopsProcessor() override;
@@ -76,6 +82,14 @@ public:
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { return looper ? looper->position() : 0; }
+    // --- SET LIVE (fil de l'interface)
+    LiveSet& liveSet() { return live; }
+    // clic sur une case : passe par le réglage « liveSlot » pour qu'Ableton l'enregistre (automation)
+    void requestLiveSlot(int row, int pad);
+    void launchLiveSlot(int slot);  // 1.. : lance la loop de cette case (à la mesure suivante en lecture)
+    static constexpr int kLiveSlots = 128;
+    static constexpr int kFirstNote = 36;  // do 1 (C1) = rangée 1, case 1 ; les notes suivantes : cases suivantes
+
     // loop choisie qui attend la mesure suivante pour partir (lu sans verrou)
     bool switchPending() const { return looper && looper->hasPendingLoop(); }
 
@@ -168,6 +182,11 @@ private:
                                   .withDesiredThreadPriority(juce::Thread::Priority::low)};
     // Ableton Link : activé depuis la minuterie (jamais depuis le fil audio)
     void timerCallback() override;
+    void parameterChanged(const juce::String& id, float v) override;
+    void handleAsyncUpdate() override;
+    LiveSet live;
+    std::atomic<int> slotToLaunch{0};  // case demandée (automation, note MIDI), lancée par le fil de l'interface
+    int launchedSlot = 0;
     int licenceTicks = 0;
     LinkSync link;
     std::atomic<bool> linkOn{false}, linkPush{false};

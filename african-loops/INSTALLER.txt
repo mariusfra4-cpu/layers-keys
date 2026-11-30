@@ -59,8 +59,20 @@ UTILISATION
   (temps 1, 2, 3) ; 6/8 lui donne un balancement ternaire.
 - En pleine lecture, la loop choisie entre à la PROCHAINE MESURE, sur le
   temps 1 : jamais de décalage.
-- DANS ABLETON (plugin VST3 / AU) : le plugin suit toujours le Play / Stop et
-  les mesures d'Ableton, même fenêtre du plugin fermée.
+- DANS ABLETON (plugin VST3 / AU) : le plugin suit toujours le Play / Stop
+  (barre d'espace comprise) et les mesures d'Ableton, même fenêtre du plugin
+  fermée.
+  ENREGISTRER DANS ABLETON :
+  * Le son : créez une piste audio, mettez son entrée sur la piste d'African
+    Loops Pro (« Audio From » > la piste du plugin), armez-la et enregistrez.
+    Tout ce que vous entendez est enregistré, changements de loop compris.
+  * Les changements de loop du SET LIVE : chaque clic sur une case est une
+    automation « Set Live » qu'Ableton enregistre (bouton « Automation Arm »
+    allumé, puis enregistrement). À la relecture, les loops changent toutes
+    seules, aux mêmes mesures.
+  * Avec un clavier MIDI, une pédale ou un clip MIDI : la note do 1 (C1) lance
+    la case 1 de la rangée 1, les notes suivantes les cases suivantes (8 par
+    rangée). Ces notes s'enregistrent dans un clip MIDI comme d'habitude.
   PRESET allumé : à chaque loop choisie, Ableton prend son tempo. Pour cela,
   activez une fois le bouton « Link » en haut à gauche d'Ableton (le message
   en bas à droite du plugin le rappelle tant que ce n'est pas fait).

@@ -840,7 +840,21 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     constrainer.setSizeLimits(kW / 2, kH / 2, kW * 2, kH * 2);
     setConstrainer(&constrainer);
     setResizable(true, true);
-    setWantsKeyboardFocus(true);
+    setWantsKeyboardFocus(!proc.isInHost());
+    if (proc.isInHost()) {
+        // dans Ableton : la barre d'espace et les raccourcis restent à Ableton (Play / Stop / enregistrement) ;
+        // seules les cases de texte (recherche, noms) prennent le clavier quand on clique dedans
+        std::function<void(juce::Component&)> noFocus = [&](juce::Component& c) {
+            for (auto* ch : c.getChildren()) {
+                if (dynamic_cast<juce::TextEditor*>(ch) == nullptr) {
+                    ch->setMouseClickGrabsKeyboardFocus(false);
+                    ch->setWantsKeyboardFocus(false);
+                }
+                noFocus(*ch);
+            }
+        };
+        noFocus(*this);
+    }
     setSize(kW, kH);
     layout();
     startTimerHz(30);
@@ -1132,6 +1146,7 @@ bool AfricanLoopsEditor::keyPressed(const juce::KeyPress& k) {
         return true;
     }
     if (k == juce::KeyPress::spaceKey) {
+        if (proc.isInHost()) return false;  // Ableton : c'est son Play (le plugin suit)
         proc.setPlaying(!proc.isPlaying());
         return true;
     }

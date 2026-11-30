@@ -94,7 +94,7 @@ juce::Colour rowColour(int i) {
 }
 }  // namespace
 
-SetLivePage::SetLivePage(AfricanLoopsProcessor& p) : proc(p) {
+SetLivePage::SetLivePage(AfricanLoopsProcessor& p) : proc(p), current(p.liveSet()) {
     setOpaque(true);
     for (auto* b : {&setsButton, &addRow, &favorites, &stopButton, &playButton, &close, &fill}) addAndMakeVisible(b);
     fill.setTooltip(juce::String::fromUTF8("Remplir le set : la bibliothèque reste visible au-dessus, glissez les loops dans les cases"));
@@ -114,11 +114,6 @@ SetLivePage::SetLivePage(AfricanLoopsProcessor& p) : proc(p) {
     close.onClick = [this] {
         if (onClose) onClose();
     };
-    auto last = LiveSet::lastUsed();
-    if (last.isNotEmpty() && LiveSet::folder().getChildFile(juce::File::createLegalFileName(last) + ".alset").existsAsFile())
-        current = LiveSet::load(last);
-    else
-        current = LiveSet::starter(TR("Mon set live"));
     startTimerHz(15);
 }
 
@@ -206,10 +201,8 @@ void SetLivePage::launch(int row, int pad) {
     const auto path = current.rows[(size_t)row].pads[(size_t)pad];
     juce::File f(path);
     if (path.isEmpty() || !f.existsAsFile()) return;
-    auto c = proc.current();
-    if (!(c && c->file == f)) proc.loadLoopAsync(f);  // en lecture : part à la mesure suivante
+    proc.requestLiveSlot(row, pad);  // enregistré par Ableton (automation « Set Live »)
     queued = path;
-    if (!proc.isPlaying()) proc.setPlaying(true);
     repaint();
 }
 

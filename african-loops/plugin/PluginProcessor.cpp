@@ -44,6 +44,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APB>(PID{ids::sendFx, 1}, "Send FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::modFx, 1}, "Mod FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::fade, 1}, "Fade", false));
+    p.push_back(std::make_unique<juce::AudioParameterInt>(PID{ids::liveSlot, 1}, "Set Live", 0, AfricanLoopsProcessor::kLiveSlots, 0));
     p.push_back(std::make_unique<APB>(PID{ids::metronome, 1}, "Metronome", false));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
     p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"STANDARD", "DOUBLE", "HALF"}, 0));
@@ -149,6 +150,13 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     raw.echo = r(ids::echo); raw.echoDiv = r(ids::echoDiv); raw.echoFb = r(ids::echoFb); raw.echoMix = r(ids::echoMix);
     raw.echoPing = r(ids::echoPing); raw.echoLowCut = r(ids::echoLowCut);
     raw.fadeIn = r(ids::fadeIn); raw.fadeOut = r(ids::fadeOut); raw.xfade = r(ids::xfade); raw.xfadeLen = r(ids::xfadeLen);
+    params.addParameterListener(ids::liveSlot, this);
+    {
+        const auto last = LiveSet::lastUsed();
+        live = last.isNotEmpty() && LiveSet::folder().getChildFile(juce::File::createLegalFileName(last) + ".alset").existsAsFile()
+                   ? LiveSet::load(last)
+                   : LiveSet::starter(juce::String::fromUTF8("Mon set live"));
+    }
     Licence::get();  // lit la licence dès le chargement
     startTimerHz(5);
 }
@@ -192,6 +200,8 @@ void AfricanLoopsProcessor::timerCallback() {
 }
 
 AfricanLoopsProcessor::~AfricanLoopsProcessor() {
+    params.removeParameterListener(ids::liveSlot, this);
+    cancelPendingUpdate();
     stopTimer();
     ++loadTicket;  // les chargements en attente s'arrêtent tout de suite
     loadPool.removeAllJobs(true, 10000);
@@ -230,6 +240,17 @@ void AfricanLoopsProcessor::setPlaying(bool on) { wantPlay.store(on); }
 
 void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
+    // notes MIDI (clavier, pédale, clip MIDI enregistré dans Ableton) : lancent les cases du SET LIVE
+    for (const auto m : midi) {
+        const auto msg = m.getMessage();
+        if (msg.isNoteOn()) {
+            const int slot = msg.getNoteNumber() - kFirstNote + 1;
+            if (slot >= 1 && slot <= kLiveSlots) {
+                slotToLaunch.store(slot);
+                triggerAsyncUpdate();
+            }
+        }
+    }
     midi.clear();
     const int n = buffer.getNumSamples();
     buffer.clear();
@@ -248,7 +269,9 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
             if (auto q = pos->getPpqPosition()) hostPpq = *q;
         }
     const bool standalone = wrapperType == wrapperType_Standalone;
-    const bool sync = raw.syncHost->load() > 0.5f && !standalone && hostBpm >= 20;
+    // dans un logiciel hôte (Ableton…) : toujours calé sur son Play / Stop, ses mesures et son tempo
+    // (comme Loop Elements) ; le bouton HOST ne sert plus que dans les vieux projets
+    const bool sync = !standalone && hostBpm >= 20;
     hostSynced.store(sync);
 
     MixSettings s;
@@ -899,3 +922,42 @@ juce::Array<AfricanLoopsProcessor::SetupInfo> AfricanLoopsProcessor::setups() co
 juce::AudioProcessorEditor* AfricanLoopsProcessor::createEditor() { return new AfricanLoopsEditor(*this); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new AfricanLoopsProcessor(); }
+
+// ====================================================================== SET LIVE
+
+void AfricanLoopsProcessor::requestLiveSlot(int row, int pad) {
+    const int slot = row * LiveSet::kPads + pad + 1;
+    if (slot < 1 || slot > kLiveSlots) return;
+    auto* prm = params.getParameter(ids::liveSlot);
+    // geste complet : Ableton enregistre le changement (automation) pendant l'enregistrement
+    prm->beginChangeGesture();
+    prm->setValueNotifyingHost(prm->convertTo0to1((float)slot));
+    prm->endChangeGesture();
+    cancelPendingUpdate();  // déjà lancée ici : pas une deuxième fois
+    slotToLaunch.store(0);
+    launchLiveSlot(slot);  // même si la valeur n'a pas changé (relancer la même case)
+}
+
+void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
+    if (id != ids::liveSlot) return;
+    const int slot = juce::roundToInt(v);
+    if (slot <= 0) return;
+    slotToLaunch.store(slot);
+    triggerAsyncUpdate();  // l'automation d'Ableton arrive sur le fil audio : on lance depuis l'interface
+}
+
+void AfricanLoopsProcessor::handleAsyncUpdate() {
+    const int slot = slotToLaunch.exchange(0);
+    if (slot > 0) launchLiveSlot(slot);
+}
+
+void AfricanLoopsProcessor::launchLiveSlot(int slot) {
+    const int row = (slot - 1) / LiveSet::kPads, pad = (slot - 1) % LiveSet::kPads;
+    if (row < 0 || row >= (int)live.rows.size()) return;
+    const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
+    if (!f.existsAsFile()) return;
+    launchedSlot = slot;
+    auto c = current();
+    if (!(c && c->file == f)) loadLoopAsync(f);  // en lecture : part à la mesure suivante
+    if (!isPlaying() && !isHostSynced()) setPlaying(true);  // dans Ableton, c'est son Play qui décide
+}

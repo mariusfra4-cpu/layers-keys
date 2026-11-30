@@ -561,6 +561,36 @@ int main(int argc, char** argv) {
         } else {
             std::printf("Link (Ableton simulé) : pas de réseau local ici\n");
         }
+        // HOST éteint (vieux projet) : le Play d'Ableton reste suivi
+        setParam(*p, ids::syncHost, 0);
+        host.playing = false;
+        run(30);
+        host.playing = true;
+        CHECK(run(100) > 0.01f, "HOST éteint : le Play d'Ableton n'est pas suivi");
+        // SET LIVE dans Ableton : automation enregistrée et notes MIDI lancent les cases, fenêtre fermée
+        {
+            auto& ls = p->liveSet();
+            ls = LiveSet::starter("Test Ableton");
+            ls.rows[0].pads[0] = dir.getChildFile("Afrobeats/Lagos Street.wav").getFullPathName();
+            ls.rows[0].pads[1] = dir.getChildFile("coupe-decale groove.wav").getFullPathName();
+            ls.rows[1].pads[0] = dir.getChildFile("Worship/Adoration Groove.wav").getFullPathName();
+            // relecture de l'automation par Ableton : le réglage « Set Live » passe à la case 2
+            auto* prm = p->params.getParameter(ids::liveSlot);
+            prm->setValueNotifyingHost(prm->convertTo0to1(2.f));
+            CHECK(waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == "coupe-decale groove.wav" && !p->switchPending(); }, 10000),
+                  "automation Set Live : la loop de la case 2 ne part pas");
+            // note MIDI : do 1 + 8 = rangée 2, case 1
+            juce::MidiBuffer notes;
+            notes.addEvent(juce::MidiMessage::noteOn(1, AfricanLoopsProcessor::kFirstNote + LiveSet::kPads, (juce::uint8)100), 0);
+            p->processBlock(buf, notes);
+            CHECK(waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == "Adoration Groove.wav" && !p->switchPending(); }, 10000),
+                  "note MIDI : la case de la rangée 2 ne part pas");
+            // clic dans le SET LIVE : enregistré par Ableton (le réglage change, avec un geste)
+            p->requestLiveSlot(0, 0);
+            CHECK(juce::roundToInt(prm->convertFrom0to1(prm->getValue())) == 1, "clic Set Live : Ableton ne peut pas l'enregistrer");
+            CHECK(waitFor([&] { run(4); return p->current() && p->current()->file.getFileName() == "Lagos Street.wav" && !p->switchPending(); }, 10000),
+                  "clic Set Live : la loop ne part pas");
+        }
         host.bpm = 72;  // Ableton a pris le tempo
         run(20);
         CHECK(std::abs(p->displayedBPM() - 72) < 0.01, "tempo d'Ableton non suivi : %.2f", p->displayedBPM());
