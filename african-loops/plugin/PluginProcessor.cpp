@@ -204,6 +204,8 @@ void AfricanLoopsProcessor::timerCallback() {
 }
 
 AfricanLoopsProcessor::~AfricanLoopsProcessor() {
+    stopRecording();
+    recThread.stopThread(2000);
     params.removeParameterListener(ids::liveSlot, this);
     params.removeParameterListener(ids::loopChoice, this);
     cancelPendingUpdate();
@@ -464,6 +466,15 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         buffer.copyFrom(1, 0, R, n);
     } else if (buffer.getNumChannels() == 1) {
         for (int i = 0; i < n; ++i) buffer.getWritePointer(0)[i] = 0.5f * (L[i] + R[i]);
+    }
+    // REC : seulement pendant la lecture (le fichier commence pile au premier temps joué)
+    if (looperPlaying && recActive.load() != nullptr) {
+        const juce::GenericScopedTryLock<juce::CriticalSection> lk(recLock);  // jamais d'attente sur le fil audio
+        if (lk.isLocked())
+            if (auto* w = recActive.load()) {
+                const float* chans[2] = {L, R};
+                w->write(chans, n);
+            }
     }
 }
 
@@ -1096,4 +1107,56 @@ void AfricanLoopsProcessor::launchLiveSlot(int slot) {
     auto c = current();
     if (!(c && c->file == f)) loadLoopAsync(f);  // en lecture : part à la mesure suivante
     if (!isPlaying() && !isHostSynced()) setPlaying(true);  // dans Ableton, c'est son Play qui décide
+}
+
+// ====================================================================== REC
+
+juce::File AfricanLoopsProcessor::recordingsFolder() {
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("African Loops").getChildFile("Enregistrements");
+}
+
+juce::File AfricanLoopsProcessor::lastRecording() const {
+    std::lock_guard<std::mutex> lk(recMu);
+    return recLast;
+}
+
+void AfricanLoopsProcessor::startRecording() {
+    if (recArmed.load()) return;
+    auto dir = recordingsFolder();
+    dir.createDirectory();
+    const auto bpmTxt = juce::String((int)std::lround(displayedBPM()));
+    auto f = dir.getNonexistentChildFile("Enregistrement " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %Hh%M") + " - " + bpmTxt + " BPM",
+                                         ".wav", false);
+    std::unique_ptr<juce::FileOutputStream> out(f.createOutputStream());
+    if (!out) return;
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> w(wav.createWriterFor(out.get(), rate > 0 ? rate : 44100.0, 2, 24, {}, 0));
+    if (!w) return;
+    out.release();  // le writer possède maintenant le flux
+    recThread.startThread();
+    auto tw = std::make_unique<juce::AudioFormatWriter::ThreadedWriter>(w.release(), recThread, 65536);
+    {
+        const juce::ScopedLock sl(recLock);
+        recWriter = std::move(tw);
+        recActive.store(recWriter.get());
+    }
+    {
+        std::lock_guard<std::mutex> lk(recMu);
+        recFile = f;
+    }
+    recArmed.store(true);
+}
+
+void AfricanLoopsProcessor::stopRecording() {
+    if (!recArmed.exchange(false)) return;
+    std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> done;
+    {
+        const juce::ScopedLock sl(recLock);
+        recActive.store(nullptr);
+        done = std::move(recWriter);
+    }
+    done.reset();  // écrit la fin du fichier et le ferme
+    std::lock_guard<std::mutex> lk(recMu);
+    if (recFile.getSize() > 100) recLast = recFile;
+    else recFile.deleteFile();  // rien joué : pas de fichier vide
 }

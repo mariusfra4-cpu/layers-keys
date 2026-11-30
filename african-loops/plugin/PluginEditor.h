@@ -230,6 +230,27 @@ private:
         mono{"MONO", ui::HwButton::Style::Plain};
     SignatureTable signature;
     ui::HwButton stop{"STOP", ui::HwButton::Style::Plain}, play{"", ui::HwButton::Style::Play};
+    // ● REC : clic = enregistrer / arrêter ; glisser le bouton = déposer le dernier enregistrement dans Ableton
+    struct RecButton : ui::HwButton {
+        AfricanLoopsProcessor& proc;
+        bool dragged = false;
+        explicit RecButton(AfricanLoopsProcessor& p) : ui::HwButton(juce::String::fromUTF8("● REC"), ui::HwButton::Style::Mute), proc(p) {}
+        void mouseDown(const juce::MouseEvent& e) override {
+            dragged = false;
+            ui::HwButton::mouseDown(e);
+        }
+        void mouseDrag(const juce::MouseEvent& e) override {
+            if (dragged || e.getDistanceFromDragStart() < 8 || proc.isRecording()) return;
+            const auto f = proc.lastRecording();
+            if (!f.existsAsFile()) return;
+            dragged = true;
+            juce::DragAndDropContainer::performExternalDragDropOfFiles({f.getFullPathName()}, false, this);
+        }
+        void mouseUp(const juce::MouseEvent& e) override {
+            if (dragged) { dragged = false; setState(buttonNormal); return; }
+            ui::HwButton::mouseUp(e);
+        }
+    } rec{proc};
     ui::HwButton setupSave{"ENREGISTRER SETUP", ui::HwButton::Style::Plain},
         setupList{juce::String::fromUTF8("MES SETUPS  ▾"), ui::HwButton::Style::Plain};
     // ⚙ : paramètres (langue)

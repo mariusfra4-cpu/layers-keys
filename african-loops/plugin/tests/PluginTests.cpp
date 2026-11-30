@@ -378,6 +378,23 @@ int main(int argc, char** argv) {
             waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "Adoration Groove.wav" && !proc->switchPending(); }, 10000);
         }
 
+        // REC : ce que joue le plugin, dans un WAV, puis prêt à glisser
+        {
+            proc->startRecording();
+            CHECK(proc->isRecording(), "REC ne démarre pas");
+            waitFor([] { return false; }, 1200);
+            proc->stopRecording();
+            const auto f = proc->lastRecording();
+            Audio back;
+            std::string err;
+            CHECK(f.existsAsFile() && loadWAV(f.getFullPathName().toStdString(), back, err) && back.seconds() > 0.5,
+                  "REC : fichier absent ou vide (%s)", f.getFullPathName().toRawUTF8());
+            double e = 0;
+            for (float v : back.L) e += v * v;
+            CHECK(e > 1, "REC : l'enregistrement est silencieux");
+            f.deleteFile();
+        }
+
         // 5 quater. setups : enregistrer, changer tout, rappeler, renommer, supprimer
         {
             const juce::String nm = "Test setup " + juce::String(juce::Random::getSystemRandom().nextInt(1 << 20));

@@ -94,6 +94,14 @@ public:
     static constexpr int kMaxProjectLoops = 1000;
     juce::StringArray projectLoops() const;
 
+    // --- REC : enregistre ce que joue le plugin dans un WAV (Documents/African Loops/Enregistrements).
+    // À l'arrêt, l'enregistrement commence pile au premier temps de la lecture (calé sur les mesures).
+    void startRecording();
+    void stopRecording();
+    bool isRecording() const { return recArmed.load(); }
+    juce::File lastRecording() const;
+    static juce::File recordingsFolder();
+
     // --- SET LIVE (fil de l'interface)
     LiveSet& liveSet() { return live; }
     // clic sur une case : passe par le réglage « liveSlot » pour qu'Ableton l'enregistre (automation)
@@ -211,6 +219,13 @@ private:
     void parameterChanged(const juce::String& id, float v) override;
     void handleAsyncUpdate() override;
     LiveSet live;
+    juce::TimeSliceThread recThread{"AL rec"};
+    std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> recWriter;
+    std::atomic<juce::AudioFormatWriter::ThreadedWriter*> recActive{nullptr};
+    juce::CriticalSection recLock;
+    std::atomic<bool> recArmed{false};
+    juce::File recFile, recLast;
+    mutable std::mutex recMu;
     mutable std::mutex tableMu;
     juce::StringArray loopTable;      // loops utilisées dans ce projet (n° = position + 1), gardées avec le projet
     std::atomic<int> loopToLoad{0};   // n° demandé par l'automation, chargé par le fil de l'interface

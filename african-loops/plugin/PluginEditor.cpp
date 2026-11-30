@@ -751,7 +751,7 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
             noise.setPixelAt(x, y, juce::Colours::white.withAlpha((float)rnd.nextInt(24) / 255.f));
 
     for (auto* c : std::initializer_list<juce::Component*>{&browser, &bpm, &presetBpm, &hostSync, &linkButton, &lp, &hp, &warmth, &masterFx,
-                                                            &sendFx, &modFx, &fade, &master, &masterPan, &metronome, &setupSave, &setupList, &settings,
+                                                            &sendFx, &modFx, &fade, &master, &masterPan, &metronome, &setupSave, &setupList, &settings, &rec,
                                                             &masterMute, &mono, &signature, &stop, &play})
         face.addAndMakeVisible(c);
     for (int i = 0; i < kNumTracks; ++i) {
@@ -823,6 +823,12 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     licencePanel.onDone = [this] {
         licenceOpenedByUser = false;
         updateLicence();
+    };
+    rec.setTooltip(juce::String::fromUTF8("Enregistrer ce que joue le plugin (calé sur les mesures). Glissez ce bouton vers votre logiciel pour déposer le dernier enregistrement"));
+    rec.onClick = [this] {
+        if (proc.isRecording()) proc.stopRecording();
+        else proc.startRecording();
+        rec.setToggleState(proc.isRecording(), juce::dontSendNotification);
     };
     setupSave.setTooltip(juce::String::fromUTF8("Enregistrer tout : la loop, le tempo, le mixer et les effets"));
     setupSave.onClick = [this] { saveSetupDialog(); };
@@ -906,7 +912,8 @@ void AfricanLoopsEditor::layout() {
     masterMute.setBounds(X0 + 1039, 506, 34, 22);
     mono.setBounds(X0 + 796, 574, 92, 18);
     signature.setBounds(X0 + 796, 596, 322, 72);
-    stop.setBounds(X0 + 796, 676, 156, 34);
+    stop.setBounds(X0 + 796, 676, 100, 34);
+    rec.setBounds(X0 + 902, 676, 54, 34);
     play.setBounds(X0 + 962, 676, 156, 34);
 }
 
@@ -1079,6 +1086,7 @@ void AfricanLoopsEditor::updateLicence() {
 
 void AfricanLoopsEditor::timerCallback() {
     if (shownLang != lang::current()) languageChanged();  // changée dans une autre fenêtre du plugin
+    rec.setToggleState(proc.isRecording(), juce::dontSendNotification);
     if (--licenceTicks <= 0) {  // toutes les 2 secondes
         licenceTicks = 60;
         updateLicence();

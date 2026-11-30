@@ -66,10 +66,15 @@ UTILISATION
   * Le son : créez une piste audio, mettez son entrée sur la piste d'African
     Loops Pro (« Audio From » > la piste du plugin), armez-la et enregistrez.
     Tout ce que vous entendez est enregistré, changements de loop compris.
-  * Les changements de loop du SET LIVE : chaque clic sur une case est une
-    automation « Set Live » qu'Ableton enregistre (bouton « Automation Arm »
-    allumé, puis enregistrement). À la relecture, les loops changent toutes
-    seules, aux mêmes mesures.
+  * Les changements de loop : chaque loop choisie (bibliothèque, flèches,
+    fichier, SET LIVE) est notée dans l'automation « Loop » du plugin.
+    Ableton : bouton « Automation Arm » allumé, puis enregistrement. Logic :
+    automation en mode « Latch » ou « Touch ». À la relecture, chaque loop
+    revient toute seule à sa place, même projet fermé puis rouvert.
+  * ● REC (à côté de STOP) : enregistre ce que joue le plugin dans un WAV
+    (Documents / African Loops / Enregistrements), calé sur les mesures.
+    Glissez ensuite le bouton REC vers une piste d'Ableton pour y déposer
+    le dernier enregistrement.
   * Avec un clavier MIDI, une pédale ou un clip MIDI : la note do 1 (C1) lance
     la case 1 de la rangée 1, les notes suivantes les cases suivantes (8 par
     rangée). Ces notes s'enregistrent dans un clip MIDI comme d'habitude.
