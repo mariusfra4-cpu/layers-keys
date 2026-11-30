@@ -500,6 +500,49 @@ static void testBounceAndMetronome() {
     CHECK(energy(o, 0, 600) > energy(o, kRate / 2, kRate / 2 + 600), "le 1er temps n'est pas accentué");
 }
 
+static void testCountIn() {
+    current = "décompte aux baguettes coupé";
+    const double bpm = 100, beat = 60.0 / bpm;
+    Audio groove = synthLoop(bpm, 2, 0);
+    // 4 coups de baguettes (clics aigus, très courts), un par temps, puis le beat
+    const int lead = (int)std::lround(4 * beat * kRate);
+    Audio a;
+    a.rate = kRate;
+    a.L.assign((size_t)lead, 0.f);
+    for (int k = 0; k < 4; ++k) {
+        const int at = (int)std::lround(k * beat * kRate);
+        for (int i = 0; i < 1500; ++i)
+            a.L[(size_t)(at + i)] = 0.6f * (float)std::sin(2 * kPi * 3200.0 * i / kRate) * (float)std::exp(-i / 180.0);
+    }
+    a.L.insert(a.L.end(), groove.L.begin(), groove.L.end());
+    a.R = a.L;
+    const int c = countInLength(a);
+    CHECK(std::abs(c - lead) < kRate / 50, "décompte : coupe à %d au lieu de %d", c, lead);
+    Audio b = a;
+    prepareLoop(b, false);
+    CHECK(std::abs(b.frames() - groove.frames()) < kRate / 50, "décompte non coupé (%d au lieu de %d)", b.frames(), groove.frames());
+    auto info = analyse(b, "x.wav");
+    CHECK(std::abs(info.tempo.bpm - bpm) < 0.5 && info.tempo.beats == 8, "après la coupe : %.2f BPM, %d temps", info.tempo.bpm, info.tempo.beats);
+    // une loop normale n'est pas touchée
+    CHECK(countInLength(groove) == 0, "loop sans décompte coupée");
+    // intro au charleston (rapide, pas isolée) : pas un décompte
+    Audio h = groove;
+    std::vector<float> intro((size_t)lead, 0.f);
+    for (int k = 0; k < 8; ++k) {
+        const int at = (int)std::lround(k * beat / 2 * kRate);
+        for (int i = 0; i < 2500; ++i) intro[(size_t)(at + i)] = 0.4f * (float)std::sin(2 * kPi * 7000.0 * i / kRate) * (float)std::exp(-i / 900.0);
+    }
+    h.L.insert(h.L.begin(), intro.begin(), intro.end());
+    h.R = h.L;
+    CHECK(countInLength(h) == 0, "intro au charleston prise pour un décompte");
+    // réglage éteint : rien n'est coupé
+    setTrimCountIn(false);
+    Audio d = a;
+    prepareLoop(d, false);
+    CHECK(d.frames() == a.frames(), "décompte coupé alors que le réglage est éteint");
+    setTrimCountIn(true);
+}
+
 static void testSwitchOnNextBar() {
     current = "loop suivante : entre à la prochaine mesure";
     Audio a = synthLoop(96, 2, 0), b = synthLoop(96, 1, 0);
@@ -890,6 +933,7 @@ int main() {
     testTracksAndCrossfade();
     testPrecision();
     testSeamlessFiles();
+    testCountIn();
     testSwitchOnNextBar();
     testMeters();
     testHostClock();

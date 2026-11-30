@@ -1,3 +1,4 @@
+#include <atomic>
 #include "Internal.h"
 
 #include <algorithm>
@@ -295,6 +296,98 @@ bool loadWAV(const std::string& path, Audio& out, std::string& err) {
     return true;
 }
 
+namespace {
+std::atomic<bool> gTrimCountIn{true};
+}
+void setTrimCountIn(bool on) { gTrimCountIn.store(on); }
+bool trimCountIn() { return gTrimCountIn.load(); }
+
+int countInLength(const Audio& a) {
+    const int n = a.frames(), sr = a.rate;
+    if (n < sr * 2 || sr <= 0) return 0;
+    // enveloppes par pas de 5 ms : niveau total, et graves (< ~150 Hz, filtre simple)
+    const int hop = std::max(1, sr / 200);
+    const int frames = n / hop;
+    std::vector<float> lev((size_t)frames, 0.f), low((size_t)frames, 0.f);
+    const float k = 1.f - std::exp(-2.f * 3.14159265f * 150.f / (float)sr);
+    float lp = 0;
+    for (int f = 0; f < frames; ++f) {
+        double e = 0, el = 0;
+        for (int i = f * hop; i < (f + 1) * hop; ++i) {
+            const float m = 0.5f * (a.L[(size_t)i] + a.R[(size_t)i]);
+            lp += k * (m - lp);
+            e += (double)m * m;
+            el += (double)lp * lp;
+        }
+        lev[(size_t)f] = (float)std::sqrt(e / hop);
+        low[(size_t)f] = (float)std::sqrt(el / hop);
+    }
+    float peak = 0;
+    for (float v : lev) peak = std::max(peak, v);
+    if (peak < 1e-4f) return 0;
+    // graves du groove : niveau fort (90e centile) sur toute la loop (les coups de grosse caisse, la basse)
+    std::vector<float> sorted(low);
+    const size_t p90 = sorted.size() * 9 / 10;
+    std::nth_element(sorted.begin(), sorted.begin() + (long)p90, sorted.end());
+    const float lowRef = std::max(1e-6f, sorted[p90]);
+    // début du groove : premiers graves francs ; on cherche dans les 6 premières secondes
+    const int maxF = std::min(frames, sr * 6 / hop);
+    int groove = -1;
+    for (int f = 0; f < maxF; ++f)
+        if (low[(size_t)f] > 0.3f * lowRef) { groove = f; break; }
+    if (groove < 0 || groove * hop < sr * 3 / 10) return 0;  // le groove commence tout de suite : pas de décompte
+    // les coups avant le groove : courts, isolés (presque silence entre eux), sans graves
+    std::vector<int> hits;
+    bool inHit = false;
+    float lowIn = 0;
+    for (int f = 0; f < groove; ++f) {
+        const float v = lev[(size_t)f];
+        lowIn = std::max(lowIn, low[(size_t)f]);
+        if (!inHit && v > 0.12f * peak) {
+            hits.push_back(f);
+            inHit = true;
+        } else if (inHit && v < 0.05f * peak) {
+            inHit = false;
+        }
+    }
+    if (hits.size() < 2 || hits.size() > 8) return 0;
+    if (lowIn > 0.15f * lowRef) return 0;  // des graves avant : c'est déjà le morceau (intro), pas un décompte
+    // coups réguliers, espacés d'un temps (40 à 240 BPM)
+    std::vector<int> gaps;
+    for (size_t i = 1; i < hits.size(); ++i) gaps.push_back(hits[i] - hits[i - 1]);
+    double mean = 0;
+    for (int g : gaps) mean += g;
+    mean /= (double)gaps.size();
+    const double sec = mean * hop / sr;
+    if (sec < 0.25 || sec > 1.5) return 0;
+    for (int g : gaps)
+        if (std::abs(g - mean) > 0.15 * mean) return 0;
+    // entre les coups : presque le silence (des baguettes, pas un charleston qui joue)
+    for (size_t i = 0; i + 1 < hits.size(); ++i) {
+        const int quietFrom = hits[i] + (int)(0.6 * mean), quietTo = hits[i + 1] - 2;
+        for (int f = quietFrom; f < quietTo; ++f)
+            if (lev[(size_t)f] > 0.08f * peak) return 0;
+    }
+    // le groove tombe sur le temps qui suit le dernier coup
+    const double expected = hits.back() + mean;
+    if (std::abs(groove - expected) > 0.3 * mean) return 0;
+    // coupe juste avant l'attaque du premier temps (début de la montée du son)
+    int start = (int)std::lround(expected);
+    for (int f = std::max(0, (int)(expected - 0.25 * mean)); f < std::min(frames, (int)(expected + 0.25 * mean)); ++f)
+        if (lev[(size_t)f] > 0.12f * peak) { start = f; break; }
+    const int cut = std::max(0, start * hop - hop);
+    // dernier contrôle : les coups tombent sur les TEMPS du groove (un charleston en croches, non)
+    Audio rest;
+    rest.rate = a.rate;
+    rest.L.assign(a.L.begin() + cut, a.L.end());
+    rest.R.assign(a.R.begin() + cut, a.R.end());
+    const auto info = analyse(rest, "");
+    if (info.tempo.bpm <= 0) return 0;
+    const double beatSec = 60.0 / info.tempo.bpm;
+    if (std::abs(sec - beatSec) > 0.1 * beatSec && std::abs(sec - 2 * beatSec) > 0.1 * beatSec) return 0;
+    return cut;
+}
+
 void prepareLoop(Audio& a, bool fromMp3) {
     const int n = a.frames();
     if (n == 0) return;
@@ -307,6 +400,9 @@ void prepareLoop(Audio& a, bool fromMp3) {
         (a.loopStart > 0 || a.loopEnd < n))
         crop(a.loopStart, a.loopEnd);
     a.loopStart = a.loopEnd = 0;
+    // décompte aux baguettes avant le beat : coupé, la boucle commence sur le vrai premier temps
+    if (trimCountIn())
+        if (const int c = countInLength(a); c > 0 && c < a.frames() - a.rate) crop(c, a.frames());
     if (!fromMp3) return;
     // silence de l'encodeur MP3 : au plus ~60 ms au début et à la fin, presque nul
     const int maxPad = std::min(a.frames() / 4, a.rate * 60 / 1000);

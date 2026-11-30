@@ -93,6 +93,9 @@ public:
     void chooseLoop(const juce::File& f);
     static constexpr int kMaxProjectLoops = 1000;
     juce::StringArray projectLoops() const;
+    // couper le décompte aux baguettes au début des beats (gardé sur l'ordinateur) ; change = nouvelle analyse
+    void setCountInTrim(bool on);
+    static bool countInTrimSaved();
 
     // --- REC : enregistre ce que joue le plugin dans un WAV (Documents/African Loops/Enregistrements).
     // À l'arrêt, l'enregistrement commence pile au premier temps de la lecture (calé sur les mesures).

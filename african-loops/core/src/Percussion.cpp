@@ -358,6 +358,9 @@ LoopInfo analyseLoop(const Audio& a, const std::string& filename, detail::Analys
     LoopInfo info;
     info.hits = detail::detectHits(an);
     info.tempo = detail::detectTempo(a, an, info.hits, filename);
+    // un temps en trop à la fin (cymbale, résonance) : la boucle s'arrête sur une mesure entière
+    // (17 temps → 16 ; jamais en 3/4 ou 6/8 : 9, 12, 15… restent tels quels)
+    if (info.tempo.beats >= 8 && info.tempo.beats % 4 == 1 && info.tempo.beats % 3 != 0) info.tempo.beats -= 1;
     info.seconds = a.seconds();
     info.rate = a.rate;
     info.percussions = detail::summarize(info.hits);

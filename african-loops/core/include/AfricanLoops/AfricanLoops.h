@@ -54,7 +54,14 @@ bool isAudioFile(const std::string& path);  // .wav / .wave / .mp3
 // Prépare le son pour une boucle parfaite : garde seulement la zone de boucle
 // écrite dans le fichier, et pour un MP3 retire le petit silence que l'encodeur
 // ajoute toujours au début et à la fin (sinon on entend un trou à chaque tour).
+// Coupe aussi le décompte aux baguettes (« tac, tac, tac, tac ») au début d'un beat, si activé.
 void prepareLoop(Audio& a, bool fromMp3);
+// Décompte aux baguettes au début : quelques coups secs, réguliers, isolés, sans graves, puis le groove.
+// Renvoie l'échantillon où commence le vrai premier temps (0 = pas de décompte).
+int countInLength(const Audio& a);
+// Couper le décompte (oui par défaut). Réglage commun à tout le logiciel.
+void setTrimCountIn(bool on);
+bool trimCountIn();
 // Tempo écrit dans l'étiquette d'un MP3 (ID3, champ « TBPM »). 0 = absent.
 double readMp3Bpm(const std::vector<uint8_t>& fileStart);
 

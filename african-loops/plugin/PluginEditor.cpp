@@ -955,9 +955,16 @@ void AfricanLoopsEditor::settingsMenu() {
     juce::PopupMenu m;
     m.addSectionHeader(TR("LANGUE"));
     for (int l = 0; l < lang::Count; ++l) m.addItem(1 + l, lang::nativeName((lang::Id)l), true, l == lang::current());
+    m.addSeparator();
+    m.addSectionHeader(TR("LOOPS"));
+    m.addItem(50, TR("Couper le décompte des baguettes au début des beats"), true, africanloops::trimCountIn());
     juce::Component::SafePointer<AfricanLoopsEditor> safe(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&settings), [safe](int r) {
         if (!safe || r <= 0) return;
+        if (r == 50) {
+            safe->proc.setCountInTrim(!africanloops::trimCountIn());
+            return;
+        }
         lang::set((lang::Id)(r - 1));
         safe->languageChanged();
     });

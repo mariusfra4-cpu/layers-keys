@@ -20,7 +20,7 @@ namespace africanloops {
 
 const char* const kUncategorized = "Non classés";
 const char* const kIndexFile = ".africanloops-index.json";
-constexpr int kIndexVersion = 5;  // 5 : styles reconnus dans tous les dossiers  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
+constexpr int kIndexVersion = 6;  // 6 : décompte aux baguettes coupé  // 5 : styles reconnus dans tous les dossiers  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
 
 // ---------------------------------------------------------------- styles
 
@@ -349,7 +349,7 @@ fs::path fromUtf8(const std::string& s) { return detail::pathFromUtf8(s); }
 
 bool Library::save() const {
     std::ostringstream o;
-    o << "{\n \"version\": " << kIndexVersion << ",\n \"root\": " << q(root) << ",\n \"styles\": [";
+    o << "{\n \"version\": " << kIndexVersion << ",\n \"countIn\": " << (trimCountIn() ? "true" : "false") << ",\n \"root\": " << q(root) << ",\n \"styles\": [";
     for (size_t k = 0; k < styles.size(); ++k) o << (k ? ", " : "") << q(styles[k]);
     o << "],\n \"entries\": [";
     for (size_t i = 0; i < entries.size(); ++i) {
@@ -438,7 +438,8 @@ bool Library::loadIndex(const std::string& root, Library& out) {
         }
         const int ver = (int)j["version"].num();
         // index d'une ancienne version : la loop sera analysée à nouveau (avant la 4 : tempo à recalculer)
-        if (ver < 4) e.size = -1;
+        // avant la 6 (décompte aux baguettes) ou réglage du décompte changé : la loop sera analysée à nouveau
+        if (ver < 6 || j["countIn"].flag() != trimCountIn()) e.size = -1;
         // avant la 5, le style manuel n'était pas noté : un style différent du nom du premier dossier
         // (l'ancien classement) avait été choisi à la main
         if (ver < 5 && !e.manualStyle) {

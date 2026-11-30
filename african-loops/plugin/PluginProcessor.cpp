@@ -161,6 +161,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
                    ? LiveSet::load(last)
                    : LiveSet::starter(juce::String::fromUTF8("Mon set live"));
     }
+    africanloops::setTrimCountIn(countInTrimSaved());
     Licence::get();  // lit la licence dès le chargement
     startTimerHz(5);
 }
@@ -1159,4 +1160,27 @@ void AfricanLoopsProcessor::stopRecording() {
     std::lock_guard<std::mutex> lk(recMu);
     if (recFile.getSize() > 100) recLast = recFile;
     else recFile.deleteFile();  // rien joué : pas de fichier vide
+}
+
+// ====================================================================== décompte aux baguettes
+
+static juce::File countInFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("decompte.txt");
+}
+
+bool AfricanLoopsProcessor::countInTrimSaved() { return countInFile().loadFileAsString().trim() != "0"; }
+
+void AfricanLoopsProcessor::setCountInTrim(bool on) {
+    if (on == africanloops::trimCountIn()) return;
+    countInFile().getParentDirectory().createDirectory();
+    countInFile().replaceWithText(on ? "1" : "0");
+    africanloops::setTrimCountIn(on);
+    {
+        std::lock_guard<std::mutex> lk(cacheMu);  // loops préparées avec l'ancien réglage
+        cache.clear();
+        cacheBytes = 0;
+    }
+    if (auto c = current()) loadLoopAsync(c->file);
+    const auto dir = libraryFolder();
+    if (dir.isDirectory()) scanFolderAsync(dir, true);  // nouvelle analyse (l'index note le réglage)
 }
