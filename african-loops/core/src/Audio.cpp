@@ -299,8 +299,11 @@ bool loadWAV(const std::string& path, Audio& out, std::string& err) {
 namespace {
 std::atomic<bool> gTrimCountIn{true};
 }
+thread_local int tKeepCountIn = 0;
 void setTrimCountIn(bool on) { gTrimCountIn.store(on); }
 bool trimCountIn() { return gTrimCountIn.load(); }
+KeepCountIn::KeepCountIn() { ++tKeepCountIn; }
+KeepCountIn::~KeepCountIn() { --tKeepCountIn; }
 
 int countInLength(const Audio& a) {
     const int n = a.frames(), sr = a.rate;
@@ -401,7 +404,7 @@ void prepareLoop(Audio& a, bool fromMp3) {
         crop(a.loopStart, a.loopEnd);
     a.loopStart = a.loopEnd = 0;
     // décompte aux baguettes avant le beat : coupé, la boucle commence sur le vrai premier temps
-    if (trimCountIn())
+    if (trimCountIn() && tKeepCountIn == 0)
         if (const int c = countInLength(a); c > 0 && c < a.frames() - a.rate) crop(c, a.frames());
     if (!fromMp3) return;
     // silence de l'encodeur MP3 : au plus ~60 ms au début et à la fin, presque nul

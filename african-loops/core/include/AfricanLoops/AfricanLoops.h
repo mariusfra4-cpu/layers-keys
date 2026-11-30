@@ -62,6 +62,11 @@ int countInLength(const Audio& a);
 // Couper le décompte (oui par défaut). Réglage commun à tout le logiciel.
 void setTrimCountIn(bool on);
 bool trimCountIn();
+// Pendant sa durée, sur ce fil : le son est lu tel quel, décompte compris (éditeur de loop).
+struct KeepCountIn {
+    KeepCountIn();
+    ~KeepCountIn();
+};
 // Tempo écrit dans l'étiquette d'un MP3 (ID3, champ « TBPM »). 0 = absent.
 double readMp3Bpm(const std::vector<uint8_t>& fileStart);
 

@@ -3,6 +3,7 @@
 #include "FxPage.h"
 #include "LicencePanel.h"
 #include "SetLive.h"
+#include "Settings.h"
 #include "LookAndFeel.h"
 #include "PluginProcessor.h"
 
@@ -265,6 +266,9 @@ private:
     // licence : écran d'activation, temps de démo restant
     LicencePanel licencePanel;
     SetLivePage setLive{proc};
+    SettingsPage settingsPage{proc};
+    LoopEditorPage loopEditor{proc};
+    void showPage(juce::Component* page);  // PARAMÈTRES ou MODIFIER UNE LOOP par-dessus la façade (nullptr : fermer)
     ui::HwButton setLiveButton{"SET LIVE", ui::HwButton::Style::Amber};
     void showSetLive(bool on);
     DemoBadge demoBadge;

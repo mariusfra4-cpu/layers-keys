@@ -835,7 +835,19 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     setupList.setTooltip(juce::String::fromUTF8("Rappeler un setup enregistré"));
     setupList.onClick = [this] { setupsMenu(); };
     settings.setTooltip(juce::String::fromUTF8("Ouvrir les paramètres (langue)"));
-    settings.onClick = [this] { settingsMenu(); };
+    settings.onClick = [this] { showPage(settingsPage.isVisible() ? nullptr : &settingsPage); };
+    face.addChildComponent(settingsPage);
+    face.addChildComponent(loopEditor);
+    settingsPage.onClose = [this] { showPage(nullptr); };
+    settingsPage.onEditLoops = [this] { showPage(&loopEditor); };
+    settingsPage.onLicence = [this] {
+        showPage(nullptr);
+        licenceOpenedByUser = true;
+        updateLicence();
+    };
+    settingsPage.onChooseFolder = [this] { browser.chooseFolder(); };
+    settingsPage.onLanguage = [this] { languageChanged(); };
+    loopEditor.onClose = [this] { showPage(nullptr); };
     lp.setTooltip(juce::String::fromUTF8("Filtre passe-bas : enlève les aigus"));
     hp.setTooltip(juce::String::fromUTF8("Filtre passe-haut : enlève les graves"));
     warmth.setTooltip(juce::String::fromUTF8("Chaleur : saturation douce"));
@@ -894,6 +906,8 @@ void AfricanLoopsEditor::layout() {
     warmth.setBounds(X0 + 624, 310, 50, 50);
     fxPage.setBounds(X0 + 6, 384, 782, 328);
     licencePanel.setBounds(0, 0, kW, kH);
+    settingsPage.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
+    loopEditor.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
     setLiveButton.setBounds(X0 + 40, 14, 130, 30);
     demoBadge.setBounds(X0 + 178, 14, 196, 30);
     activateBtn.setBounds(0, 0, 0, 0);  // remplacé par un clic sur le badge DÉMO
@@ -983,12 +997,25 @@ void AfricanLoopsEditor::languageChanged() {
     all(*this);
 }
 
+void AfricanLoopsEditor::showPage(juce::Component* page) {
+    for (auto* c : std::initializer_list<juce::Component*>{&settingsPage, &loopEditor}) c->setVisible(c == page);
+    if (page) {
+        showSetLive(false);
+        closeFx();
+        page->toFront(false);
+        if (licencePanel.isVisible()) licencePanel.toFront(false);
+    }
+    settings.setToggleState(page != nullptr, juce::dontSendNotification);
+}
+
 void AfricanLoopsEditor::showSetLive(bool on) {
     setLive.setVisible(on);
     setLiveButton.setToggleState(on, juce::dontSendNotification);
     if (!on && setLive.isFillMode()) setLive.setFillMode(false);
     if (on) {
         closeFx();
+        settingsPage.setVisible(false);
+        loopEditor.setVisible(false);
         setLive.toFront(false);
         if (licencePanel.isVisible()) licencePanel.toFront(false);
     }
@@ -1156,6 +1183,10 @@ void AfricanLoopsEditor::timerCallback() {
 }
 
 bool AfricanLoopsEditor::keyPressed(const juce::KeyPress& k) {
+    if (k == juce::KeyPress::escapeKey && (settingsPage.isVisible() || loopEditor.isVisible())) {
+        showPage(nullptr);
+        return true;
+    }
     if (k == juce::KeyPress::escapeKey && setLive.isVisible()) {
         showSetLive(false);
         return true;
@@ -1370,7 +1401,8 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
 }
 
 void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
-    if (ed.licencePanel.isVisible() || (ed.setLive.isVisible() && !ed.setLive.isFillMode())) return;  // écran d'activation ou SET LIVE par-dessus tout
+    if (ed.licencePanel.isVisible() || (ed.setLive.isVisible() && !ed.setLive.isFillMode()) || ed.settingsPage.isVisible() || ed.loopEditor.isVisible())
+        return;  // écran d'activation ou SET LIVE par-dessus tout
     // vumètres de sortie
     auto mr = juce::Rectangle<float>(X0 + 830.f, 92, 300, 280);
     float l, r;

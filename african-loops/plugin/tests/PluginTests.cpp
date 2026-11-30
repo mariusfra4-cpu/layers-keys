@@ -395,6 +395,67 @@ int main(int argc, char** argv) {
             f.deleteFile();
         }
 
+        // PARAMÈTRES et MODIFIER UNE LOOP
+        {
+            SettingsPage* sp = nullptr;
+            LoopEditorPage* le = nullptr;
+            std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+                for (auto* ch : c.getChildren()) {
+                    if (auto* x = dynamic_cast<SettingsPage*>(ch)) sp = x;
+                    if (auto* x = dynamic_cast<LoopEditorPage*>(ch)) le = x;
+                    find(*ch);
+                }
+            };
+            find(*ed);
+            CHECK(sp && le, "pages PARAMÈTRES / MODIFIER UNE LOOP absentes");
+            if (sp && le) {
+                sp->setVisible(true);
+                sp->toFront(false);
+                sp->showSection(1);
+                waitFor([] { return false; }, 150);
+                snapshot(*ed, shots.getChildFile("18_parametres.png"));
+                sp->setVisible(false);
+                // une loop avec un décompte aux baguettes (4 coups), puis le beat à 96 BPM
+                Audio g;
+                std::string err;
+                const auto src = dir.getChildFile("Worship/Praise Drums.wav");  // 72 BPM, 4 mesures
+                CHECK(loadWAV(src.getFullPathName().toStdString(), g, err), "lecture : %s", err.c_str());
+                const double beat = 60.0 / 72;
+                const int lead = (int)std::lround(4 * beat * g.rate);
+                Audio a;
+                a.rate = g.rate;
+                a.L.assign((size_t)lead, 0.f);
+                for (int k = 0; k < 4; ++k)
+                    for (int i = 0; i < 1500; ++i)
+                        a.L[(size_t)((int)std::lround(k * beat * g.rate) + i)] =
+                            0.6f * (float)std::sin(2 * 3.14159265 * 3200.0 * i / g.rate) * (float)std::exp(-i / 180.0);
+                a.L.insert(a.L.end(), g.L.begin(), g.L.end());
+                a.R = a.L;
+                auto f = dir.getChildFile("Worship/Avec Decompte.wav");
+                auto bytes = encodeWAV(a, 0, 0);
+                f.replaceWithData(bytes.data(), bytes.size());
+                le->setVisible(true);
+                le->toFront(false);
+                CHECK(le->open(f), "éditeur : la loop ne s'ouvre pas");
+                CHECK(std::abs(le->startSeconds() - 4 * beat) < 0.03, "éditeur : début proposé à %.3f s au lieu de %.3f", le->startSeconds(), 4 * beat);
+                CHECK(std::abs(le->tempo() - 72) < 0.2, "éditeur : tempo proposé %.2f", le->tempo());
+                CHECK(le->lengthBars() == 4, "éditeur : %d mesures", le->lengthBars());
+                waitFor([] { return false; }, 150);
+                snapshot(*ed, shots.getChildFile("19_modifier_loop.png"));
+                juce::File copy;
+                CHECK(le->save(true, &copy) && copy.existsAsFile(), "éditeur : copie non enregistrée");
+                Audio back;
+                CHECK(loadWAV(copy.getFullPathName().toStdString(), back, err), "copie illisible");
+                CHECK(back.metaBPM == 72 && std::abs(back.seconds() - 16 * beat) < 0.01, "copie : %.2f BPM, %.3f s", back.metaBPM, back.seconds());
+                le->setVisible(false);
+                copy.deleteFile();
+                f.deleteFile();
+            }
+            proc->loadLoopAsync(dir.getChildFile("Worship/Adoration Groove.wav"));  // la suite des tests part de cette loop
+            waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "Adoration Groove.wav" && !proc->switchPending(); }, 10000);
+            waitFor([&] { return !proc->isScanning(); }, 20000);
+        }
+
         // 5 quater. setups : enregistrer, changer tout, rappeler, renommer, supprimer
         {
             const juce::String nm = "Test setup " + juce::String(juce::Random::getSystemRandom().nextInt(1 << 20));
