@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# une nouvelle version annule la fabrication d'une plus ancienne (elle ne peut plus l'écraser)
+concurrency:
+  group: african-loops-mac-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   mac:
     runs-on: macos-latest

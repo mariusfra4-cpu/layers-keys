@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# une nouvelle version annule la fabrication d'une plus ancienne (elle ne peut plus l'écraser)
+concurrency:
+  group: african-loops-win-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   linux:
