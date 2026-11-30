@@ -178,6 +178,13 @@ FxPage::FxPage(AfricanLoopsProcessor& p) : proc(p) {
     knob(fadeOut, "Sortie", Fade);
     toggle(xfade, "ACTIF", Fade);
     knob(xfadeLen, TR("Durée"), Fade);
+    {
+        // passage d'une loop à l'autre : à la mesure, au temps (rapide), direct
+        auto* q = new ChoiceRow(p, switchQ, {"MESURE", "TEMPS", "DIRECT"});
+        owned.emplace_back(q);
+        items.push_back({q, Fade});
+        addChildComponent(q);
+    }
 
     show(Master);
 }
@@ -290,6 +297,7 @@ void FxPage::layout() {
             at(2, 104, 184, 84, 90);
             at(3, 690, 40, 80, 20);
             at(4, 400, 150, 84, 90);
+            at(5, 500, 262, 270, 26);
             break;
     }
 }
@@ -368,8 +376,9 @@ void FxPage::paint(juce::Graphics& g) {
             g.setColour(col::lcdText);
             g.setFont(ui::font(11.5f));
             g.drawFittedText(TR("Quand vous choisissez une autre loop pendant la lecture, l'ancienne "
-                                                    "s'efface pendant que la nouvelle monte, à partir de la mesure suivante."),
+                                                    "s'efface pendant que la nouvelle monte, au moment choisi dans PASSAGE."),
                              juce::Rectangle<int>(400, 70, 370, 60), juce::Justification::topLeft, 4);
+            title("PASSAGE", 400, 268, 96);
             break;
     }
 }

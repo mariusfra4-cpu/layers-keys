@@ -4,6 +4,7 @@
 // Les sets sont enregistrés tout seuls, dans un dossier commun à la version seule et au plugin.
 
 #include "LookAndFeel.h"
+#include "FxPage.h"
 #include "LiveSet.h"
 #include "PluginProcessor.h"
 
@@ -82,4 +83,5 @@ private:
         playButton{"", ui::HwButton::Style::Play},
         close{juce::String::fromUTF8("✕  RETOUR"), ui::HwButton::Style::Plain},
         fill{juce::String::fromUTF8("✎ REMPLIR"), ui::HwButton::Style::Amber};
+    ChoiceRow passage{proc, ids::switchQ, {"MESURE", "TEMPS", "DIRECT"}};
 };

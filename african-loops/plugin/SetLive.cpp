@@ -97,6 +97,7 @@ juce::Colour rowColour(int i) {
 SetLivePage::SetLivePage(AfricanLoopsProcessor& p) : proc(p), current(p.liveSet()) {
     setOpaque(true);
     for (auto* b : {&setsButton, &addRow, &favorites, &stopButton, &playButton, &close, &fill}) addAndMakeVisible(b);
+    addAndMakeVisible(passage);
     fill.setTooltip(juce::String::fromUTF8("Remplir le set : la bibliothèque reste visible au-dessus, glissez les loops dans les cases"));
     fill.onClick = [this] { setFillMode(!fillMode); };
     setsButton.onClick = [this] { setsMenu(); };
@@ -138,6 +139,7 @@ void SetLivePage::setFillMode(bool on) {
     fill.setToggleState(on, juce::dontSendNotification);
     stopButton.setVisible(!on);
     playButton.setVisible(!on);
+    passage.setVisible(!on);
     scroll = 0;
     if (onFillMode) onFillMode(on);
     resized();
@@ -180,6 +182,8 @@ void SetLivePage::resized() {
     playButton.setBounds(t2.removeFromRight(90));
     t2.removeFromRight(8);
     stopButton.setBounds(t2.removeFromRight(130));
+    t2.removeFromRight(10);
+    passage.setBounds(t2.removeFromRight(220).withSizeKeepingCentre(220, 30));
 }
 
 juce::String SetLivePage::padTitle(const juce::String& path) const { return juce::File(path).getFileNameWithoutExtension(); }
@@ -268,7 +272,7 @@ void SetLivePage::paint(juce::Graphics& g) {
         return;
     }
     // bandeau : loop en cours, tempo, temps de la mesure
-    auto info = juce::Rectangle<float>(14, 56, b.getWidth() - 28 - 240, 44);
+    auto info = juce::Rectangle<float>(14, 56, b.getWidth() - 28 - 240 - 230, 44);
     ui::drawLcd(g, info, 6);
     auto c = proc.current();
     const double bpm = proc.displayedBPM();
@@ -296,7 +300,7 @@ void SetLivePage::paint(juce::Graphics& g) {
     paintGrid(g);
     g.setColour(juce::Colour(0xff8a8073));
     g.setFont(ui::font(10.5f));
-    g.drawText(TR("Clic : la loop part à la prochaine mesure, calée sur le tempo. Clic droit : options. Glissez des loops depuis la bibliothèque."),
+    g.drawText(TR("Clic : la loop part au moment choisi (PASSAGE : mesure, temps ou direct), calée sur le tempo. Clic droit : options."),
                getLocalBounds().withTop(getHeight() - 22).reduced(14, 0), juce::Justification::centredLeft, true);
 }
 

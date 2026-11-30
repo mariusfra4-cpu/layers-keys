@@ -19,6 +19,8 @@ inline const juce::String bpm{"bpm"}, presetBpm{"presetBpm"}, syncHost{"syncHost
 inline const juce::String masterFx{"masterFx"}, sendFx{"sendFx"}, modFx{"modFx"}, fade{"fade"};
 // SET LIVE : case lancée (0 = aucune ; rangée × 8 + case + 1). Automatisable : Ableton enregistre les changements de loop.
 inline const juce::String liveSlot{"liveSlot"};
+// passage d'une loop à l'autre en lecture : 0 à la mesure, 1 au temps, 2 direct
+inline const juce::String switchQ{"switchQ"};
 inline const juce::String metronome{"metronome"}, signature{"signature"}, feel{"feel"}, mono{"mono"};
 // égaliseur, dynamique, réverbération, modulation, écho, fondus
 inline const juce::String eqLow{"eqLow"}, eqLowFreq{"eqLowFreq"}, eqLowMid{"eqLowMid"}, eqHighMid{"eqHighMid"}, eqHigh{"eqHigh"};
@@ -165,7 +167,7 @@ private:
         std::atomic<float>*master, *masterPan, *masterMute, *lp, *hp, *warmth, *bpm, *presetBpm, *syncHost, *link, *masterFx,
             *sendFx, *modFx, *fade, *metronome, *signature, *feel, *mono;
         std::array<std::atomic<float>*, africanloops::kNumTracks> gain, pan, mute, solo, send, tLow, tMid, tHigh;
-        std::atomic<float>*eqLow, *eqLowFreq, *eqLowMid, *eqHighMid, *eqHigh, *compThr, *compRatio, *compAtk, *compRel,
+        std::atomic<float>*switchQ, *eqLow, *eqLowFreq, *eqLowMid, *eqHighMid, *eqHigh, *compThr, *compRatio, *compAtk, *compRel,
             *makeup, *ceiling, *revSize, *revDamp, *revWidth, *revPre, *revLowCut, *revHighCut, *revLevel, *modType, *modRate,
             *modDepth, *modFb, *modMix, *echo, *echoDiv, *echoFb, *echoMix, *echoPing, *echoLowCut, *fadeIn, *fadeOut, *xfade,
             *xfadeLen;

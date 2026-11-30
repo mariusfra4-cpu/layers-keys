@@ -508,6 +508,7 @@ static void testSwitchOnNextBar() {
     std::vector<Stem> sa, sb;
     auto ia = separate(a, "a.wav", sa), ib = separate(b, "b.wav", sb);
     Looper l(kRate);
+    l.setSwitchQuantize(0);  // à la mesure
     l.load(ia, sa);
     l.setGlobalBPM(96);
     l.play();
@@ -527,7 +528,30 @@ static void testSwitchOnNextBar() {
     const int at8 = (int)std::lround(beat * 8) - (int)L.size() - (int)L2.size();
     double diff = 0;
     for (int i = 0; i < 2000; ++i) diff = std::max(diff, (double)std::abs(L3[(size_t)(at8 + i)] - b.L[(size_t)i]));
+    // (premières 15 ms : court fondu anti-trou, on compare juste après)
+    diff = 0;
+    for (int i = 900; i < 3000; ++i) diff = std::max(diff, (double)std::abs(L3[(size_t)(at8 + i)] - b.L[(size_t)i]));
     CHECK(diff < 2e-3, "la nouvelle loop ne démarre pas sur le temps 1 de la mesure (écart %g)", diff);
+
+    // au temps (par défaut) : la loop entre au prochain temps, à la même place dans la mesure, sans trou
+    {
+        Looper q(kRate);
+        q.load(ia, sa);
+        q.setGlobalBPM(96);
+        q.play();
+        std::vector<float> A((size_t)(beat * 5.25)), A2(A.size());
+        q.render(A.data(), A2.data(), (int)A.size());
+        q.load(ib, sb);
+        std::vector<float> B((size_t)(beat * 1.5)), B2(B.size());  // de 5,25 à 6,75 temps
+        q.render(B.data(), B2.data(), (int)B.size());
+        CHECK(!q.hasPendingLoop(), "au temps : la loop n'est pas entrée au temps suivant");
+        // au temps 6 elle joue son 3e temps (la mesure a commencé au temps 4)
+        const int at6 = (int)std::lround(beat * 6) - (int)A.size();
+        double dq = 0;
+        for (int i = 900; i < 3000; ++i)
+            dq = std::max(dq, (double)std::abs(B[(size_t)(at6 + i)] - b.L[(size_t)(std::lround(beat * 2) + i)]));
+        CHECK(dq < 2e-3, "au temps : la loop ne reprend pas à la même place dans la mesure (écart %g)", dq);
+    }
     // à l'arrêt : tout de suite, depuis le début
     l.stop();
     l.load(ia, sa);
@@ -801,6 +825,7 @@ static void testTracksAndCrossfade() {
     l.load(info, st);
     s.metronome = false;
     s.crossfade = 0.2;  // 200 ms
+    s.switchQuantize = 0;  // à la mesure
     const int beat = 27000;
     std::vector<float> o((size_t)beat * 2), o2(o.size());
     l.process(s, o.data(), o2.data(), (int)o.size());  // 2 temps

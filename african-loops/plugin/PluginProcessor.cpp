@@ -45,6 +45,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APB>(PID{ids::modFx, 1}, "Mod FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::fade, 1}, "Fade", false));
     p.push_back(std::make_unique<juce::AudioParameterInt>(PID{ids::liveSlot, 1}, "Set Live", 0, AfricanLoopsProcessor::kLiveSlots, 0));
+    p.push_back(std::make_unique<APC>(PID{ids::switchQ, 1}, "Passage", juce::StringArray{"Mesure", "Temps", "Direct"}, 1));
     p.push_back(std::make_unique<APB>(PID{ids::metronome, 1}, "Metronome", false));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
     p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"STANDARD", "DOUBLE", "HALF"}, 0));
@@ -139,6 +140,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
         raw.tMid[i] = r(ids::tMid((int)i));
         raw.tHigh[i] = r(ids::tHigh((int)i));
     }
+    raw.switchQ = r(ids::switchQ);
     raw.eqLow = r(ids::eqLow); raw.eqLowFreq = r(ids::eqLowFreq); raw.eqLowMid = r(ids::eqLowMid);
     raw.eqHighMid = r(ids::eqHighMid); raw.eqHigh = r(ids::eqHigh);
     raw.compThr = r(ids::compThr); raw.compRatio = r(ids::compRatio); raw.compAtk = r(ids::compAtk); raw.compRel = r(ids::compRel);
@@ -353,6 +355,7 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     }
     s.playing = looperPlaying;
     s.crossfade = raw.xfade->load() > 0.5f ? raw.xfadeLen->load() * barSec : 0.0;
+    s.switchQuantize = (int)raw.switchQ->load();
     // calage sur la position du logiciel hôte : seulement si on joue à son tempo
     // (sinon les deux tempos diffèrent et la lecture sauterait sans cesse)
     if (useLink) {

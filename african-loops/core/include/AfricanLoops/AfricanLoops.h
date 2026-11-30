@@ -242,6 +242,8 @@ struct MixSettings {
     double hostBeats = 0;
     // Fondu enchaîné quand une nouvelle loop entre (secondes, 0 = coupure nette).
     double crossfade = 0;
+    // Passage d'une loop à l'autre en lecture : 0 = à la mesure, 1 = au temps, 2 = direct (double-croche).
+    int switchQuantize = 1;
 };
 
 // Un tampon stéréo (deux pointeurs vers n échantillons).
@@ -269,6 +271,7 @@ public:
     double globalBPM() const;
     double playingBPM() const;
     double loopLength() const;  // en échantillons de sortie
+    void setSwitchQuantize(int q) { switchQuant = q < 0 ? 0 : q > 2 ? 2 : q; }  // 0 mesure, 1 temps, 2 direct
     double beatsPerBar() const;  // 4 en 4/4, 3 en 3/4 et 6/8 (en noires)
 
     void play();
@@ -339,7 +342,9 @@ private:
     double prevAnchor = 0;
     long long xfadeLen = 0, xfadeLeft = 0;  // fondu enchaîné en cours (échantillons)
     double crossfadeSec = 0;
-    double nextAt = 0;  // barre de mesure où la loop suivante entre
+    int switchQuant = 1;
+    double nextAt = 0;
+    double nextAnchor = 0;  // barre de mesure où la loop suivante entre
     bool hostClock = false;
     double global = 120, feel = 1;
     bool preset = false, playing = false, metronome = false;

@@ -75,10 +75,11 @@ void Looper::commit(Loop&& l, double anchorBeat) {
         n.gain = o.gain; n.pan = o.pan; n.mute = o.mute; n.solo = o.solo;
     }
     // en lecture, avec fondu enchaîné : l'ancienne loop s'efface pendant que la nouvelle monte
-    if (playing && crossfadeSec > 0 && cur.srcFrames > 0) {
+    // toujours un très court fondu (15 ms) : jamais de trou ni de clic au passage d'une loop à l'autre
+    if (playing && cur.srcFrames > 0) {
         prev = std::move(cur);
         prevAnchor = anchor;
-        xfadeLen = xfadeLeft = std::max(1LL, (long long)std::llround(crossfadeSec * rate));
+        xfadeLen = xfadeLeft = std::max(1LL, (long long)std::llround(std::max(crossfadeSec, 0.015) * rate));
     } else {
         xfadeLeft = 0;
         prev = Loop{};
@@ -91,14 +92,17 @@ void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems) {
     Loop l = prepare(info, stems, rate);  // préparation hors verrou : le son continue pendant ce temps
     std::lock_guard<std::mutex> lk(mu);
     if (playing && cur.srcFrames > 0) {
-        // en pleine lecture : la nouvelle loop entre à la prochaine barre de mesure
-        // (tout de suite si on est juste dessus)
+        // en pleine lecture : la nouvelle loop entre à la prochaine mesure, au prochain temps ou à la
+        // prochaine double-croche (au choix) ; au temps / en direct, elle reprend au même endroit de la
+        // mesure : le groove continue sans à-coup
         const double bb = beatsPerBar();
-        const double into = clock - std::floor(clock / bb) * bb;
-        double at = into < 0.05 ? std::floor(clock / bb) * bb : std::ceil(clock / bb) * bb;
+        const double grid = switchQuant == 0 ? bb : switchQuant == 1 ? 1.0 : 0.25;
+        const double into = clock - std::floor(clock / grid) * grid;
+        const double at = into < 0.02 * grid ? std::floor(clock / grid) * grid : std::ceil(clock / grid) * grid;
         next = std::move(l);
         hasNext = true;
         nextAt = at;
+        nextAnchor = std::floor(at / bb + 1e-9) * bb;  // début de la mesure : même position dans la mesure
     } else {
         commit(std::move(l), 0);
         hasNext = false;
@@ -290,6 +294,7 @@ void Looper::apply(const MixSettings& s) {
     metronome = s.metronome;
     meter = s.meter;
     crossfadeSec = std::clamp(s.crossfade, 0.0, 10.0);
+    switchQuant = std::clamp(s.switchQuantize, 0, 2);
     if (s.globalBPM >= 20 && s.globalBPM <= 400) global = s.globalBPM;
     preset = s.presetBPM;
     if (s.feel >= 0.25 && s.feel <= 4) feel = s.feel;
@@ -409,7 +414,7 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
         // loop suivante : elle entre pile sur la barre de mesure
         if (hasNext && clock >= nextAt - 1e-9) {
             for (int k = 0; k < nl; ++k) live[k].t->peak = std::max(live[k].t->peak * 0.9f, live[k].peak);
-            commit(std::move(next), nextAt);
+            commit(std::move(next), nextAnchor);
             hasNext = false;
             build(cur, live, nl);
             if (xfadeLeft > 0) build(prev, livePrev, np);

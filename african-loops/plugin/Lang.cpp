@@ -243,6 +243,12 @@ const Row kRows[] = {
     {"✎ REMPLIR", {"✎ FILL", "✎ LLENAR", "✎ PREENCHER"}},
     {"Remplir le set : la bibliothèque reste visible au-dessus, glissez les loops dans les cases", {"Fill the set: the library stays visible above, drag loops into the pads", "Llenar el set: la biblioteca queda visible arriba, arrastra los loops a las casillas", "Preencher o set: a biblioteca fica visível acima, arraste os loops para as casas"}},
     {"Glissez les loops de la bibliothèque (au-dessus) dans les cases.", {"Drag loops from the library (above) into the pads.", "Arrastra los loops de la biblioteca (arriba) a las casillas.", "Arraste os loops da biblioteca (acima) para as casas."}},
+    {"MESURE", {"BAR", "COMPÁS", "COMPASSO"}},
+    {"TEMPS", {"BEAT", "TIEMPO", "TEMPO"}},
+    {"DIRECT", {"NOW", "DIRECTO", "DIRETO"}},
+    {"PASSAGE", {"SWITCH", "CAMBIO", "TROCA"}},
+    {"Quand vous choisissez une autre loop pendant la lecture, l'ancienne s'efface pendant que la nouvelle monte, au moment choisi dans PASSAGE.", {"When you pick another loop during playback, the old one fades out while the new one fades in, at the moment chosen in SWITCH.", "Cuando eliges otro loop durante la reproducción, el anterior se desvanece mientras sube el nuevo, en el momento elegido en CAMBIO.", "Quando você escolhe outro loop durante a reprodução, o antigo some enquanto o novo entra, no momento escolhido em TROCA."}},
+    {"Clic : la loop part au moment choisi (PASSAGE : mesure, temps ou direct), calée sur le tempo. Clic droit : options.", {"Click: the loop starts at the chosen moment (SWITCH: bar, beat or now), in time. Right-click: options.", "Clic: el loop arranca en el momento elegido (CAMBIO: compás, tiempo o directo), a tempo. Clic derecho: opciones.", "Clique: o loop começa no momento escolhido (TROCA: compasso, tempo ou direto), no tempo. Botão direito: opções."}},
 };
 
 using Table = std::unordered_map<juce::String, const Row*>;
