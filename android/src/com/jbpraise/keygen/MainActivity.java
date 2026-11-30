@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     byte[] seed;              // graine du logiciel choisi (null = verrouillé)
     byte[][] seeds = new byte[3][];
     int product = 0;          // 0 = Layers Keys, 1 = African Loops Pro
-    static final String[] SEED_KEYS = {"seed", "seedAL", "seedSP"};
+    static final String[] SEED_KEYS = {"seed", "seedAL", "seed"};  // Spacepad : même clé secrète que Layers Keys
     String pendingCode; // code reçu par « Partager vers… »
     int pendingProduct = -1;
 
@@ -199,7 +199,7 @@ public class MainActivity extends Activity {
     void showUnlock(String error) {
         LinearLayout col = page();
         header(col);
-        col.addView(text("Entre le mot de passe de " + KeyCore.NAMES[product] + " pour déverrouiller le générateur. Il n'est demandé qu'une fois sur ce téléphone.", 15, TEXT, false), lp(-1, -2, 28));
+        col.addView(text("Entre le mot de passe de " + (product == 1 ? KeyCore.NAMES[1] : "Layers Keys (le même pour Spacepad)") + " pour déverrouiller le générateur. Il n'est demandé qu'une fois sur ce téléphone.", 15, TEXT, false), lp(-1, -2, 28));
         final EditText pass = edit(product == 0 ? "Mot de passe (XXXX-XXXX-XXXX)" : "Mot de passe (XXXX-XXXX-XXXX-XXXX)", true);
         final int prod = product;
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
                 err.setText("Vérification…");
                 new Thread(new Runnable() {
                     public void run() {
-                        final byte[] s = KeyCore.unlock(fromHex(prod == 0 ? Secret.BLOB : prod == 1 ? Secret.BLOB_AL : Secret.BLOB_SP), p);
+                        final byte[] s = KeyCore.unlock(fromHex(prod == 1 ? Secret.BLOB_AL : Secret.BLOB), p);
                         runOnUiThread(new Runnable() {
                             public void run() {
                                 if (s == null) {
@@ -232,6 +232,7 @@ public class MainActivity extends Activity {
                                     return;
                                 }
                                 seeds[prod] = s;
+                                if (prod != 1) seeds[0] = seeds[2] = s;  // Layers Keys et Spacepad ensemble
                                 if (keep.isChecked()) prefs.edit().putString(SEED_KEYS[prod], toHex(s)).apply();
                                 if (prod == product) showProduct();
                             }
@@ -346,6 +347,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 prefs.edit().remove(SEED_KEYS[product]).apply();
                 seeds[product] = null;
+                if (product != 1) seeds[0] = seeds[2] = null;
                 showProduct();
             }
         });

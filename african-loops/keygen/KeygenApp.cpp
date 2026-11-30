@@ -15,7 +15,9 @@ namespace {
 
 constexpr int kProducts = 3;  // Layers Keys, African Loops Pro, Spacepad
 const licence::Product& productAt(int i) { return i == 0 ? licence::layersKeys() : i == 1 ? licence::africanLoops() : licence::spacepad(); }
-const char* blobAt(int i) { return i == 0 ? secrets::kLayersKeys : i == 1 ? secrets::kAfricanLoops : secrets::kSpacepad; }
+// Spacepad est signé avec la même clé secrète que Layers Keys (même mot de passe) : une seule « place »
+int slotOf(int i) { return i == 2 ? 0 : i; }
+const char* blobAt(int i) { return slotOf(i) == 0 ? secrets::kLayersKeys : secrets::kAfricanLoops; }
 
 juce::File dataFolder() {
     return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("JB Praise").getChildFile("Generateur de cles");
@@ -65,11 +67,11 @@ public:
             b->onClick = [this, i] { selectProduct(i); };
             addAndMakeVisible(b);
             juce::MemoryBlock m;
-            const auto hex = store.seedHex(i);
+            const auto hex = store.seedHex(slotOf(i));
             keycrypto::Bytes s;
             if (keycrypto::fromHex(hex.toStdString(), s) && s.size() == 32) {
-                std::copy(s.begin(), s.end(), seeds[(size_t)i].begin());
-                unlocked[(size_t)i] = true;
+                std::copy(s.begin(), s.end(), seeds[(size_t)slotOf(i)].begin());
+                unlocked[(size_t)slotOf(i)] = true;
             }
         }
         // déverrouillage
@@ -123,9 +125,9 @@ public:
         histList.setColour(juce::ListBox::backgroundColourId, col::lcd);
         exportCsv.onClick = [this] { exportHistory(); };
         lockButton.onClick = [this] {
-            unlocked[(size_t)product] = false;
-            keycrypto::wipe(seeds[(size_t)product].data(), 32);
-            store.setSeed(product, {});
+            unlocked[(size_t)slotOf(product)] = false;
+            keycrypto::wipe(seeds[(size_t)slotOf(product)].data(), 32);
+            store.setSeed(slotOf(product), {});
             selectProduct(product);
         };
         selectProduct(1);
@@ -140,8 +142,8 @@ public:
 
     // pour les tests : déverrouille avec une graine connue
     void unlockForTests(int p, const uint8_t seed[32]) {
-        std::copy(seed, seed + 32, seeds[(size_t)p].begin());
-        unlocked[(size_t)p] = true;
+        std::copy(seed, seed + 32, seeds[(size_t)slotOf(p)].begin());
+        unlocked[(size_t)slotOf(p)] = true;
         selectProduct(p);
     }
     juce::String generateForTests(const juce::String& c, const juce::String& who) {
@@ -154,7 +156,7 @@ public:
     void selectProduct(int p) {
         product = p;
         for (int i = 0; i < kProducts; ++i) products[i]->setToggleState(i == p, juce::dontSendNotification);
-        const bool open = unlocked[(size_t)p];
+        const bool open = unlocked[(size_t)slotOf(p)];
         for (auto* c : std::initializer_list<juce::Component*>{&password, &keep, &unlockButton}) c->setVisible(!open);
         for (auto* c : std::initializer_list<juce::Component*>{&code, &paste, &clear, &name, &generate, &keyView, &copyKey, &copyMessage,
                                                                &histList, &exportCsv, &lockButton})
@@ -184,11 +186,12 @@ public:
             g.drawText(t, 30, y, 500, 18, juce::Justification::left);
         };
         label("Logiciel", 86);
-        if (!unlocked[(size_t)product]) {
+        if (!unlocked[(size_t)slotOf(product)]) {
             label(juce::String::fromUTF8("Mot de passe du générateur"), 172);
             g.setColour(col::lcdText);
             g.setFont(ui::font(13.f));
-            g.drawFittedText(juce::String::fromUTF8("Entrez le mot de passe de ") + productAt(product).name +
+            g.drawFittedText(juce::String::fromUTF8("Entrez le mot de passe de ") + productAt(slotOf(product)).name +
+                                 (product == 2 ? juce::String::fromUTF8(" (le même pour Spacepad)") : juce::String()) +
                                  juce::String::fromUTF8(" pour déverrouiller. Il n'est demandé qu'une fois si vous restez déverrouillé."),
                              30, 250, 600, 36, juce::Justification::topLeft, 2);
         } else {
@@ -213,7 +216,7 @@ public:
         password.setBounds(L, 194, 380, 42);
         unlockButton.setBounds(L + 392, 194, 180, 42);
         keep.setBounds(L, 292, 400, 26);
-        statusArea = unlocked[(size_t)product] ? juce::Rectangle<int>(L, 520, 470, 40) : juce::Rectangle<int>(L, 330, 600, 40);
+        statusArea = unlocked[(size_t)slotOf(product)] ? juce::Rectangle<int>(L, 520, 470, 40) : juce::Rectangle<int>(L, 330, 600, 40);
         code.setBounds(L, 194, 300, 42);
         paste.setBounds(L + 308, 194, 84, 42);
         clear.setBounds(L + 398, 194, 84, 42);
@@ -229,7 +232,7 @@ public:
     }
 
     void paintOverChildren(juce::Graphics& g) override {
-        if (!unlocked[(size_t)product]) return;
+        if (!unlocked[(size_t)slotOf(product)]) return;
         g.setColour(col::amber);
         g.setFont(ui::font(13.f, true));
         g.drawText("Historique", 540, 86, 300, 18, juce::Justification::left);
@@ -248,9 +251,9 @@ private:
             setStatus(juce::String::fromUTF8("Mot de passe incorrect."), false);
             return;
         }
-        std::copy(s, s + 32, seeds[(size_t)product].begin());
-        unlocked[(size_t)product] = true;
-        if (keep.getToggleState()) store.setSeed(product, keycrypto::toHex(s, 32));
+        std::copy(s, s + 32, seeds[(size_t)slotOf(product)].begin());
+        unlocked[(size_t)slotOf(product)] = true;
+        if (keep.getToggleState()) store.setSeed(slotOf(product), keycrypto::toHex(s, 32));
         keycrypto::wipe(s, 32);
         selectProduct(product);
     }
@@ -264,9 +267,9 @@ private:
             return;
         }
         code.setText(c, false);
-        const auto key = licence::makeKey(p, seeds[(size_t)product].data(), c);
+        const auto key = licence::makeKey(p, seeds[(size_t)slotOf(product)].data(), c);
         // contrôle : la clé est bien acceptée par le logiciel
-        auto pub = keycrypto::ed25519PublicKey(seeds[(size_t)product].data());
+        auto pub = keycrypto::ed25519PublicKey(seeds[(size_t)slotOf(product)].data());
         if (key.empty() || !licence::verifyKey(p, pub.data(), c, key)) {
             setStatus(juce::String::fromUTF8("Erreur : clé non vérifiée."), false);
             return;
