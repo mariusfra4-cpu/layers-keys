@@ -779,7 +779,8 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         buttonAtts.push_back(std::make_unique<ButtonAtt>(p.params, id, *b));
     }
     presetBpm.setLed(true);
-    presetBpm.setTooltip(juce::String::fromUTF8("Allumé : la loop joue à son tempo d'origine"));
+    presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : Ableton prend le tempo de chaque loop (Link activé dans Ableton)")
+                                         : juce::String::fromUTF8("Allumé : la loop joue à son tempo d'origine"));
     hostSync.setTooltip(juce::String::fromUTF8("Allumé : suit le tempo et la lecture de votre logiciel de musique"));
     linkButton.setTooltip(juce::String::fromUTF8("Ableton Link : Ableton et les autres logiciels Link prennent le tempo de "
                                                  "chaque loop, avec les mêmes mesures et le départ ensemble"));
@@ -1078,10 +1079,11 @@ void AfricanLoopsEditor::timerCallback() {
         shownMaster = mv;
         face.repaint(master.getBounds());
     }
-    if (const int peers = proc.isLinkActive() ? proc.linkPeers() : -1; synced != wasSynced || peers != shownPeers) {
+    if (const int peers = proc.isLinkActive() || proc.isTempoPushActive() ? proc.linkPeers() + (proc.isTempoPushActive() ? 1000 : 0) : -1;
+        synced != wasSynced || peers != shownPeers) {
         wasSynced = synced;
         shownPeers = peers;
-        face.repaint(X0 + 600, kH - 22, kW - 2 * X0 - 620, 18);
+        face.repaint(X0 + 300, kH - 22, kW - 2 * X0 - 320, 18);
     }
     float l, r;
     proc.meters(l, r);
@@ -1153,7 +1155,11 @@ void AfricanLoopsEditor::Face::paint(juce::Graphics& g) {
     } else if (ed.proc.isHostSynced()) {
         status << TR("  -  calé sur le logiciel hôte");
     }
-    g.drawText(status, X0 + 600, kH - 20, kW - 2 * X0 - 626, 14, juce::Justification::centredRight);
+    if (ed.proc.isTempoPushActive())
+        status << (ed.proc.linkPeers() > 0 ? TR("  -  Ableton prend le tempo des loops")
+                                           : TR("  -  activez LINK dans Ableton pour qu'il prenne le tempo des loops"));
+    if (ed.proc.isTempoPushActive() && ed.proc.linkPeers() == 0) g.setColour(col::amber);  // à faire dans Ableton : bien visible
+    g.drawText(status, X0 + 300, kH - 20, kW - 2 * X0 - 326, 14, juce::Justification::centredRight);
 }
 
 void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {

@@ -59,6 +59,11 @@ UTILISATION
   (temps 1, 2, 3) ; 6/8 lui donne un balancement ternaire.
 - En pleine lecture, la loop choisie entre à la PROCHAINE MESURE, sur le
   temps 1 : jamais de décalage.
+- DANS ABLETON (plugin VST3 / AU) : le plugin suit toujours le Play / Stop et
+  les mesures d'Ableton, même fenêtre du plugin fermée.
+  PRESET allumé : à chaque loop choisie, Ableton prend son tempo. Pour cela,
+  activez une fois le bouton « Link » en haut à gauche d'Ableton (le message
+  en bas à droite du plugin le rappelle tant que ce n'est pas fait).
 - LINK (Ableton Link) : Ableton Live et les autres logiciels Link prennent le
   tempo de chaque loop choisie, avec les mêmes barres de mesure ; Play / Stop
   partent ensemble à la mesure suivante. Dans Ableton : activez Link en haut

@@ -459,6 +459,67 @@ int main(int argc, char** argv) {
         audio3.reset();
     }
 
+    // dans Ableton : Play / Stop d'Ableton suivis même fenêtre fermée, lecture calée sur ses mesures,
+    // et avec PRESET, Ableton (par Link) prend le tempo de la loop
+    {
+        struct FakeHost : juce::AudioPlayHead {
+            std::atomic<double> bpm{120}, ppq{0};
+            std::atomic<bool> playing{false};
+            juce::Optional<PositionInfo> getPosition() const override {
+                PositionInfo p;
+                p.setBpm(bpm.load());
+                p.setIsPlaying(playing.load());
+                p.setPpqPosition(ppq.load());
+                return p;
+            }
+        } host;
+        LinkSync ableton;  // Ableton avec Link activé
+        ableton.setEnabled(true);
+        auto p = std::make_unique<AfricanLoopsProcessor>();
+        p->setPlayHead(&host);
+        p->setPlayConfigDetails(0, 2, 48000, 512);
+        p->prepareToPlay(48000, 512);
+        CHECK(p->isInHost(), "le plugin ne se voit pas dans un logiciel hôte");
+        p->loadLoopAsync(dir.getChildFile("Afrobeats/Lagos Street.wav"));
+        CHECK(waitFor([&] { return !p->isLoading() && p->current(); }, 10000), "loop non chargée");
+        // pas de fenêtre ouverte : seul le Play d'Ableton lance la lecture
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        auto run = [&](int blocks) {
+            float mx = 0;
+            for (int b = 0; b < blocks; ++b) {
+                p->processBlock(buf, midi);
+                if (host.playing) host.ppq = host.ppq + 512.0 / 48000 * host.bpm / 60;
+                mx = std::max(mx, buf.getMagnitude(0, 512));
+            }
+            return mx;
+        };
+        CHECK(run(50) == 0, "le plugin joue alors qu'Ableton est arrêté");
+        host.playing = true;
+        CHECK(run(100) > 0.01f, "Play d'Ableton : le plugin (fenêtre fermée) ne joue pas");
+        CHECK(std::abs(p->displayedBPM() - 120) < 0.01, "pas au tempo d'Ableton : %.2f", p->displayedBPM());
+        CHECK(waitFor([&] { return p->isTempoPushActive(); }, 2000), "PRESET dans Ableton : le tempo n'est pas envoyé");
+        const bool found = waitFor([&] { return p->linkPeers() >= 1; }, 8000);
+        if (found) {
+            CHECK(waitFor([&] { return std::abs(ableton.audioState(4, 0).tempo - 104) < 0.05; }, 4000),
+                  "Ableton n'a pas pris le tempo de la loop (%.2f)", ableton.audioState(4, 0).tempo);
+            // nouvelle loop : Ableton prend son tempo
+            p->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
+            waitFor([&] { return !p->isLoading() && p->current() && p->current()->file.getFileName() == "Praise Drums.wav"; }, 10000);
+            CHECK(waitFor([&] { return std::abs(ableton.audioState(4, 0).tempo - 72) < 0.05; }, 4000),
+                  "nouvelle loop : Ableton n'a pas pris son tempo (%.2f)", ableton.audioState(4, 0).tempo);
+        } else {
+            std::printf("Link (Ableton simulé) : pas de réseau local ici\n");
+        }
+        host.bpm = 72;  // Ableton a pris le tempo
+        run(20);
+        CHECK(std::abs(p->displayedBPM() - 72) < 0.01, "tempo d'Ableton non suivi : %.2f", p->displayedBPM());
+        host.playing = false;
+        run(40);
+        CHECK(run(20) < 1e-6f, "Stop d'Ableton : le plugin continue");
+        p->setPlayHead(nullptr);
+    }
+
     // licence : démo de 3 jours, horloge remise en arrière, fichiers modifiés, mauvaise clé, son coupé
     {
         auto ld = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-licence-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));

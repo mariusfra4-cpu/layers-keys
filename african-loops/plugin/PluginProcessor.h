@@ -71,6 +71,9 @@ public:
     bool isHostSynced() const { return hostSynced.load(); }
     bool isLinkActive() const { return linkOn.load(); }
     int linkPeers() const { return peerCount.load(); }
+    // Dans un logiciel hôte avec PRESET allumé : le tempo de chaque loop est envoyé à Ableton par Link
+    bool isTempoPushActive() const { return linkPush.load(); }
+    bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { return looper ? looper->position() : 0; }
 
@@ -165,7 +168,9 @@ private:
     void timerCallback() override;
     int licenceTicks = 0;
     LinkSync link;
-    std::atomic<bool> linkOn{false};
+    std::atomic<bool> linkOn{false}, linkPush{false};
+    double pushedBpm = 0;  // minuterie : dernier tempo de loop envoyé à Ableton
+    int pushedPeers = 0;
     std::atomic<int> peerCount{0};
     bool lastLinkWant = false;  // fil audio : dernière demande lecture/arrêt envoyée à Link
     float lastBpmParam = -1;    // minuterie : tempo réglé à la main, à envoyer à Link

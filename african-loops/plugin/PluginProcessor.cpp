@@ -159,12 +159,28 @@ void AfricanLoopsProcessor::timerCallback() {
         licenceTicks = 0;
         Licence::get().status();
     }
-    const bool want = raw.link->load() > 0.5f;
-    link.setEnabled(want);
-    const bool on = want && link.isEnabled();
+    const bool full = raw.link->load() > 0.5f;
+    // dans Ableton (ou un autre logiciel hôte) avec PRESET : Link sert seulement à donner le tempo
+    // de la loop à Ableton ; la lecture, elle, suit le Play et les mesures d'Ableton
+    const bool push = !full && isInHost() && raw.presetBpm->load() > 0.5f;
+    link.setEnabled(full || push);
+    const bool on = full && link.isEnabled();
     if (on && !linkOn.load()) lastBpmParam = raw.bpm->load();  // on vient d'activer Link
     linkOn.store(on);
-    peerCount.store(on ? link.peers() : 0);
+    linkPush.store(push && link.isEnabled());
+    const int peers = link.isEnabled() ? link.peers() : 0;
+    peerCount.store(peers);
+    if (linkPush.load()) {
+        const double lb = loopBpm.load();
+        // nouvelle loop, ou Ableton vient de rejoindre Link : Ableton prend le tempo de la loop
+        if (lb > 0 && peers > 0 && (std::abs(lb - pushedBpm) > 0.001 || pushedPeers == 0)) {
+            link.setTempo(lb);
+            pushedBpm = lb;
+        }
+    } else {
+        pushedBpm = 0;
+    }
+    pushedPeers = peers;
     // tempo changé à la main (glisser sur l'écran BPM) : tout le monde suit
     if (on) {
         const float b = raw.bpm->load();
@@ -237,7 +253,8 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
 
     MixSettings s;
     s.globalBPM = sync ? hostBpm : raw.bpm->load();
-    s.presetBPM = raw.presetBpm->load() > 0.5f;
+    // calé sur l'hôte : toujours à son tempo et sur ses mesures (avec PRESET, Ableton a pris celui de la loop)
+    s.presetBPM = raw.presetBpm->load() > 0.5f && !sync;
     const int feelIdx = (int)raw.feel->load();
     s.feel = feelIdx == 1 ? 2.0 : feelIdx == 2 ? 0.5 : 1.0;
     const int sig = (int)raw.signature->load();

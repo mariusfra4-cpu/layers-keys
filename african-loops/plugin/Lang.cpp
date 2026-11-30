@@ -200,6 +200,9 @@ const Row kRows[] = {
     {"Collez d'abord la clé de licence.", {"Paste the licence key first.", "Pega primero la clave de licencia.", "Cole primeiro a chave de licença."}},
     {"Cette clé n'est pas valable pour cet ordinateur. Vérifiez qu'elle est complète, ou redemandez-la avec le code affiché.", {"This key is not valid for this computer. Check that it is complete, or ask for it again with the code shown.", "Esta clave no es válida para este ordenador. Comprueba que esté completa o pídela de nuevo con el código mostrado.", "Esta chave não é válida para este computador. Verifique se está completa ou peça-a de novo com o código mostrado."}},
     {"Impossible d'enregistrer la licence sur cet ordinateur (droits d'écriture refusés).", {"Cannot save the licence on this computer (write permission denied).", "No se puede guardar la licencia en este ordenador (permiso de escritura denegado).", "Não é possível salvar a licença neste computador (permissão de gravação negada)."}},
+    {"  -  Ableton prend le tempo des loops", {"  -  Ableton takes the loops' tempo", "  -  Ableton toma el tempo de los loops", "  -  o Ableton pega o andamento dos loops"}},
+    {"  -  activez LINK dans Ableton pour qu'il prenne le tempo des loops", {"  -  turn on LINK in Ableton so it takes the loops' tempo", "  -  activa LINK en Ableton para que tome el tempo de los loops", "  -  ative o LINK no Ableton para ele pegar o andamento dos loops"}},
+    {"Allumé : Ableton prend le tempo de chaque loop (Link activé dans Ableton)", {"On: Ableton takes each loop's tempo (Link turned on in Ableton)", "Encendido: Ableton toma el tempo de cada loop (Link activado en Ableton)", "Aceso: o Ableton pega o andamento de cada loop (Link ativado no Ableton)"}},
 };
 
 using Table = std::unordered_map<juce::String, const Row*>;
