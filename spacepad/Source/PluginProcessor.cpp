@@ -128,6 +128,7 @@ SpacepadProcessor::SpacepadProcessor()
 SpacepadProcessor::~SpacepadProcessor()
 {
     stopThread (5000);
+    cancelPendingUpdate();
     sampleLoader.shutdown();   // avant tout le reste : aucun son ne doit arriver dans un plugin en train de se fermer
     prefs.saveIfDirty();
 }
@@ -763,8 +764,20 @@ void SpacepadProcessor::setAuto (const char* id, float v)
     prm->endChangeGesture();
 }
 
+void SpacepadProcessor::handleAsyncUpdate()
+{
+    AutoScope automation (*this);   // en sortant : pushAuto, ici sur le fil principal
+}
+
 void SpacepadProcessor::pushAuto()
 {
+    if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && ! mm->isThisTheMessageThread())
+    {
+        autoPushPending = true;     // en attendant, les valeurs du logiciel de musique ne sont pas relues (elles sont « en retard »)
+        triggerAsyncUpdate();       // envoyé dans un instant depuis le fil principal (sinon Ableton ne l'enregistre pas)
+        return;
+    }
+    autoPushPending = false;
     auto send = [this] (const char* id, int& sent, int now)
     {
         if (now == sent) return false;
@@ -792,6 +805,8 @@ void SpacepadProcessor::pushAuto()
 
 void SpacepadProcessor::pullAuto()
 {
+    // nos propres changements pas encore envoyés : les réglages ont encore l'ancienne valeur, ce n'est pas une demande du DAW
+    if (autoPushPending.load()) return;
     // chant d'abord (il règle la tonalité, le mode, les pads et les crowds)
     // (le chant réagit au changement de la valeur : rejouer « chant 1 » le rappelle même s'il était déjà le chant en cours)
     const int song = juce::roundToInt (p ("a_song"));

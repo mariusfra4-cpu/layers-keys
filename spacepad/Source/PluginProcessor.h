@@ -13,7 +13,8 @@
 namespace spacepad
 {
 class SpacepadProcessor : public juce::AudioProcessor,
-                          private juce::Thread
+                          private juce::Thread,
+                          private juce::AsyncUpdater
 {
 public:
     SpacepadProcessor();
@@ -168,6 +169,10 @@ private:
     void preloadLikelySounds();              // charge d'avance les sons de la tonalité en cours (Play instantané)
     juce::String lastPreloadSig;
     void pushAuto();
+    // Ableton n'enregistre un réglage que si le geste (début / valeur / fin) part du fil principal :
+    // une action venue d'un clavier MIDI, d'une pédale ou de la setlist est donc renvoyée sur ce fil
+    void handleAsyncUpdate() override;
+    std::atomic<bool> autoPushPending { false };
     void dawFollow();                        // fil de commande : début/fin d'enregistrement, lecture des actions
     void recordEvent (int type, int a, int b = 0, const juce::String& lib = {});
     void applyEvent (const RecEvent&);

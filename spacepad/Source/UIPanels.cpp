@@ -1411,7 +1411,7 @@ void SettingsOverlay::resized()
         seg ({ L ("ENREGISTRER AVEC LE LOGICIEL DE MUSIQUE", "RECORD WITH THE MUSIC SOFTWARE", "GRABAR CON EL PROGRAMA DE M\xc3\x9aSICA"),
                { { L ("Automatique", "Automatic", "Autom\xc3\xa1tico"), {} }, { L ("D\xc3\xa9sactiv\xc3\xa9", "Off", "Desactivado"), {} } }, &dawRecIdx, c.removeFromTop (60).withWidth (420) });
         c.removeFromTop (8);
-        recInfoArea = c.removeFromTop (40);
+        recInfoArea = c.removeFromTop (62);
         c.removeFromTop (8);
         auto side = c.removeFromRight (270);
         clearRecBtn.setBounds (side.removeFromTop (40));
@@ -1562,10 +1562,10 @@ void SettingsOverlay::paint (juce::Graphics& g)
     {
         g.setColour (theme::text.withAlpha (0.85f));
         g.setFont (theme::ui (12.5f));
-        g.drawFittedText (L ("Quand le logiciel de musique enregistre, Spacepad garde tes actions (tonalit\xc3\xa9, Play/Stop, majeur/mineur, chants, crowds) \xc3\xa0 leur place dans le morceau. Quand il joue, Spacepad les rejoue. C'est gard\xc3\xa9 dans le projet.",
-                             "When the music software records, Spacepad keeps your actions (key, Play/Stop, major/minor, songs, crowds) at their place in the song. When it plays, Spacepad replays them. Saved in the project.",
-                             "Cuando el programa de m\xc3\xbasica graba, Spacepad guarda tus acciones (tonalidad, Play/Stop, mayor/menor, canciones, crowds) en su lugar en la canci\xc3\xb3n. Al reproducir, Spacepad las repite. Se guarda en el proyecto."),
-                          recInfoArea, juce::Justification::topLeft, 2);
+        g.drawFittedText (L ("Quand le logiciel de musique enregistre, Spacepad garde tes actions (tonalit\xc3\xa9, Play/Stop, majeur/mineur, chants, crowds) \xc3\xa0 leur place dans le morceau. Quand il joue, Spacepad les rejoue. C'est gard\xc3\xa9 dans le projet.\nAbleton : allume \xc2\xab Automation Arm \xc2\xbb (\xc3\xa0 c\xc3\xb4t\xc3\xa9 du bouton d'enregistrement) puis enregistre : chaque action (souris, clavier MIDI, p\xc3\xa9""dale, setlist) devient une automation de Spacepad, rejou\xc3\xa9""e m\xc3\xaame fen\xc3\xaatre ferm\xc3\xa9""e.",
+                             "When the music software records, Spacepad keeps your actions (key, Play/Stop, major/minor, songs, crowds) at their place in the song. When it plays, Spacepad replays them. Saved in the project.\nAbleton: turn on \"Automation Arm\" (next to the record button), then record: every action (mouse, MIDI keyboard, pedal, setlist) becomes Spacepad automation, replayed even with the window closed.",
+                             "Cuando el programa de m\xc3\xbasica graba, Spacepad guarda tus acciones (tonalidad, Play/Stop, mayor/menor, canciones, crowds) en su lugar en la canci\xc3\xb3n. Al reproducir, Spacepad las repite. Se guarda en el proyecto.\nAbleton: activa \"Automation Arm\" (junto al bot\xc3\xb3n de grabaci\xc3\xb3n) y graba: cada acci\xc3\xb3n se vuelve una automatizaci\xc3\xb3n de Spacepad."),
+                          recInfoArea, juce::Justification::topLeft, 4);
         const auto ev = proc.recording();
         auto lr = recListArea.toFloat();
         auto f = theme::ui (11.0f, 2); f.setExtraKerningFactor (0.16f);

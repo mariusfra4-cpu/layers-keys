@@ -1943,6 +1943,45 @@ static void testHostValueKept()
     p.stopAll();
 }
 
+// Ableton enregistre un réglage seulement si le geste complet (début, valeur, fin) arrive sur le fil principal.
+// Une tonalité choisie au clavier MIDI / à la pédale (traitée en fond) doit donc aussi arriver ainsi.
+static void testAbletonGestures()
+{
+    section ("Enregistrement Ableton : actions MIDI / pedales envoyees comme un geste");
+    struct Spy : juce::AudioProcessorListener
+    {
+        int keyIndex = -1;
+        std::atomic<int> beginsMsg { 0 }, beginsOther { 0 }, endsMsg { 0 }, changes { 0 };
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int i, float) override { if (i == keyIndex) ++changes; }
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+        void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int i) override
+        { if (i == keyIndex) { if (juce::MessageManager::getInstance()->isThisTheMessageThread()) ++beginsMsg; else ++beginsOther; } }
+        void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int i) override
+        { if (i == keyIndex && juce::MessageManager::getInstance()->isThisTheMessageThread()) ++endsMsg; }
+    } spy;
+    SpacepadProcessor p;
+    p.setPlayConfigDetails (0, 2, 48000, 256);
+    p.prepareToPlay (48000, 256);
+    p.runControlForTests();
+    if (auto* prm = p.params.getParameter ("a_key")) spy.keyIndex = prm->getParameterIndex();
+    p.juce::AudioProcessor::addListener (&spy);
+    // note MIDI dans la zone des tonalités : traitée par le fil de fond, comme dans Ableton
+    juce::AudioBuffer<float> buf (2, 256); juce::MidiBuffer midi;
+    const int zone = uiSettings().zoneLow;
+    midi.addEvent (juce::MidiMessage::noteOn (1, zone + 7, (juce::uint8) 100), 0);
+    p.processBlock (buf, midi);
+    std::thread ([&] { p.runControlForTests(); }).join();
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+    std::cout << "  gestes recus sur le fil principal : " << spy.beginsMsg.load() << " (ailleurs : " << spy.beginsOther.load() << ")\n";
+    CHECK (p.currentKey() == 7, "note MIDI : tonalite G choisie (" << p.currentKey() << ")");
+    CHECK (spy.beginsMsg.load() >= 1 && spy.endsMsg.load() >= 1 && spy.beginsOther.load() == 0,
+           "tonalite au clavier MIDI : geste complet sur le fil principal (Ableton l'enregistre)");
+    CHECK (juce::roundToInt (p.params.getParameter ("a_key")->convertFrom0to1 (p.params.getParameter ("a_key")->getValue())) == 7,
+           "le reglage Tonalite vaut G (ce qu'Ableton ecrit dans son automation)");
+    p.juce::AudioProcessor::removeListener (&spy);
+    p.stopAll();
+}
+
 static void testDawRecording()
 {
     section ("Enregistrement automatique avec le logiciel de musique");
@@ -2156,6 +2195,7 @@ int main (int argc, char** argv)
     testStress (root);
     testLibraryAndKeys();
     testHostValueKept();
+    testAbletonGestures();
     testDawRecording();
     testLicence (tmp);
     if (argc > 1) snapshot (juce::File (juce::String (argv[1])), root);
