@@ -801,16 +801,25 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
     params.replaceState(state.createCopy());
     juce::File dir(state.getProperty("folder").toString());
     if (dir.isDirectory() && dir != libraryFolder()) {
-        auto l = std::make_shared<Library>();
-        if (Library::loadIndex(toUtf8(dir), *l)) {  // index déjà fait : immédiat
-            l->root = toUtf8(dir);
+        {
             std::lock_guard<std::mutex> lk(stateMu);
-            lib = l;
             folder = dir;
-            ++libs;
         }
+        // l'index déjà fait est lu à côté (une grosse bibliothèque prend une demi-seconde) :
+        // la fenêtre s'ouvre tout de suite, les loops apparaissent juste après
+        scanPool.addJob([this, dir] {
+            auto l = std::make_shared<Library>();
+            if (Library::loadIndex(toUtf8(dir), *l)) {
+                l->root = toUtf8(dir);
+                std::lock_guard<std::mutex> lk(stateMu);
+                if (!lib) {
+                    lib = l;
+                    ++libs;
+                }
+            }
+        });
         // puis on regarde si des loops ont été ajoutées ou modifiées depuis
-        // (seules celles-là sont analysées)
+        // (seules celles-là sont analysées ; même fil, donc après la lecture de l'index)
         scanFolderAsync(dir);
     } else if (dir.isDirectory()) {
         scanFolderAsync(dir);

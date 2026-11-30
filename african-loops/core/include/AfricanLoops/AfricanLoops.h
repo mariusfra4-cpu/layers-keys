@@ -160,6 +160,9 @@ struct Entry {
     bool manualStyle = false;  // style choisi à la main (gardé ; sinon recalculé à chaque analyse)
 };
 
+// Loops « Non classées » au début de nom répété (3 fois ou plus) : rangées sous ce nom.
+void groupRepeatedNames(std::vector<Entry>& entries);
+
 struct CategoryCount {
     std::string name;
     int count = 0;

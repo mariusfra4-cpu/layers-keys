@@ -400,7 +400,7 @@ int main(int argc, char** argv) {
         proc2->prepareToPlay(44100, 256);  // autre fréquence d'échantillonnage
         CHECK(waitFor([&] { return !proc2->isLoading() && proc2->current(); }, 10000), "projet rouvert sans sa loop");
         CHECK(proc2->current() && proc2->current()->file.getFileName() == "Lagos Street.wav", "mauvaise loop rouverte");
-        CHECK(proc2->library() != nullptr, "bibliothèque non rouverte tout de suite");
+        CHECK(waitFor([&] { return proc2->library() != nullptr; }, 3000), "bibliothèque non rouverte tout de suite");
         CHECK(waitFor([&] { return !proc2->isScanning(); }, 10000) && proc2->library() && proc2->library()->entries.size() == 8,
               "la loop ajoutée depuis n'est pas trouvée");
         CHECK(std::abs(proc2->params.getRawParameterValue(ids::gain(2))->load() - 0.5f) < 1e-4, "réglage perdu");

@@ -54,7 +54,16 @@ std::string plainLower(const std::string& s) {
 
 // texte pour la recherche des styles : minuscules, sans accents, tout ce qui n'est ni lettre ni
 // chiffre devient un espace (« Neo-Soul_Keys » → « neo soul keys », « 6/8 » → « 6 8 », « R&B » → « r&b »)
-std::string words(const std::string& s) {
+std::string words(const std::string& in) {
+    // mots collés : « ChurchLoop01 » → « Church Loop 01 », « AfroBeat » → « Afro Beat »
+    std::string s;
+    for (size_t i = 0; i < in.size(); ++i) {
+        const unsigned char c = (unsigned char)in[i], prev = i ? (unsigned char)in[i - 1] : 0;
+        const unsigned char next = i + 1 < in.size() ? (unsigned char)in[i + 1] : 0;
+        if (i && ((std::isupper(c) && std::islower(prev) && std::islower(next)) || (std::isdigit(c) && std::isalpha(prev)) || (std::isalpha(c) && std::isdigit(prev))))
+            s += ' ';
+        s += (char)c;
+    }
     std::string p = plainLower(s), r = " ";
     for (char c : p) r += (std::isalnum((unsigned char)c) || c == '&') ? c : ' ';
     r += ' ';
@@ -79,18 +88,21 @@ const std::vector<Style>& styles() {
     static const std::vector<Style> s = {
         {{"amapiano", "log drum", "logdrum"}, "Amapiano"},
         {{"afrohouse", "afro house"}, "Afro House"},
-        {{"afrobeat", "afrobeats", "afropop", "afro pop", "naija", "afro beat", "afrobeat worship"}, "Afrobeats"},
+        // styles congolais (sébène, ndombolo, soukous, rumba congolaise…)
+        {{"seben", "sebene", "sben", "zben", "zebene", "ndombolo", "soukous", "kwassa", "congo", "congolais", "congolaise", "congolese",
+          "kinshasa", "kin", "lingala", "rumba congolaise", "zaiko", "mutuashi", "kwasa"}, "Congolais"},
         {{"coupe decale", "coupedecale", "decale"}, "Coupé-Décalé"},
-        {{"ndombolo", "soukous", "sebene"}, "Ndombolo"},
         {{"rumba"}, "Rumba"}, {{"makossa"}, "Makossa"}, {{"bikutsi"}, "Bikutsi"},
         {{"highlife"}, "Highlife"}, {{"mbalax"}, "Mbalax"}, {{"zouk"}, "Zouk"}, {{"kompa", "konpa", "compas"}, "Kompa"},
         {{"kizomba"}, "Kizomba"}, {{"gqom"}, "Gqom"}, {{"azonto"}, "Azonto"},
-        {{"bongo flava", "bongo"}, "Bongo Flava"}, {{"afro gospel"}, "Afro Gospel"},
+        {{"bongo flava", "bongo"}, "Bongo Flava"},
+        {{"i love", "ilove"}, "I Love"},
+        // église : church loops, shout, gospel, beats d'église… tous ensemble
+        {{"gospel", "church", "eglise", "shout", "shouts", "praise break", "praisebreak", "choir", "chorale", "sunday", "afro gospel"}, "Gospel / Église"},
+        {{"worship", "louange", "adoration", "praise", "adore"}, "Worship"},
         {{"neo soul", "neosoul", "nu soul"}, "Neo Soul"},
         {{"r&b", "rnb", "r b", "r n b", "rhythm and blues"}, "R&B"},
         {{"jazz", "jazzy", "smooth jazz"}, "Jazz"},
-        {{"gospel", "church", "eglise"}, "Gospel"},
-        {{"worship", "louange", "adoration", "praise", "adore"}, "Worship"},
         {{"soul"}, "Soul"}, {{"funk", "funky"}, "Funk"},
         {{"hip hop", "hiphop", "boom bap", "boombap", "rap"}, "Hip-Hop"},
         {{"trap"}, "Trap"}, {{"drill"}, "Drill"},
@@ -106,13 +118,17 @@ std::string styleFromText(const std::string& s) {
     const std::string t = words(s);
     // 6/8 (« 6-8 », « 6/8 », « six eight ») : à part ; avec louange → « Worship 6/8 »
     if (hasWord(t, "6 8") || hasWord(t, "68 worship") || hasWord(t, "six eight") || hasWord(t, "12 8")) {
-        for (const char* w : {"worship", "louange", "adoration", "praise", "gospel"})
+        for (const char* w : {"worship", "louange", "adoration", "praise", "gospel", "church", "eglise"})
             if (hasWord(t, w)) return "Worship 6/8";
         return "6/8";
     }
-    for (const auto& st : styles())
+    for (const auto& st : styles()) {
         for (const char* w : st.words)
             if (hasWord(t, w)) return st.name;
+        // juste après Afro House et le congolais : tous les « afro… » ensemble
+        if (std::strcmp(st.name, "Congolais") == 0 && (t.find(" afro") != std::string::npos || hasWord(t, "naija")))
+            return "Afro";
+    }
     return "";
 }
 
@@ -145,6 +161,43 @@ std::string trim(std::string s) {
 
 }  // namespace
 
+namespace {
+// Loops encore « Non classées » : si plusieurs commencent par le même nom (« Kizz Beat 01 », « Kizz Beat 02 »,
+// « Kizz Groove »…), elles forment un style à ce nom, comme le ferait un musicien qui range ses dossiers.
+std::string firstName(const std::string& path) {
+    std::string file = path.substr(path.find_last_of('/') == std::string::npos ? 0 : path.find_last_of('/') + 1);
+    if (auto dot = file.find_last_of('.'); dot != std::string::npos) file = file.substr(0, dot);
+    static const char* skip[] = {"loop", "beat", "drum", "groove", "bpm", "perc", "percussion", "kick", "snare", "hat", "hihat", "the", "de", "la",
+                                 "le", "les", "my", "new", "track", "sample", "wav", "mp3", "full", "mix", "master", "version", "take", "audio",
+                                 "sound", "son", "rythme", "rhythm", "pattern", "fill", "intro", "outro", "break", "main", "var", "variation",
+                                 "loops", "beats", "drums", "grooves", "and", "et", "with", "avec", "copy", "copie", "final", "demo", "song",
+                                 "bass", "shaker", "conga", "djembe", "toms", "tom", "clap", "ride", "crash", "top", "part", "stem"};
+    std::string t = words(file), w;
+    std::istringstream in(t);
+    while (in >> w) {
+        if (w.size() < 3 || std::all_of(w.begin(), w.end(), [](char c) { return std::isdigit((unsigned char)c); })) continue;
+        bool generic = false;
+        for (const char* g : skip) generic |= w == g || w == std::string(g) + "s";
+        if (!generic) return w;
+    }
+    return {};
+}
+}  // namespace
+
+void groupRepeatedNames(std::vector<Entry>& entries) {
+    std::map<std::string, int> count;
+    for (const auto& e : entries)
+        if (!e.manualStyle && e.category == kUncategorized) count[firstName(e.path)]++;
+    for (auto& e : entries) {
+        if (e.manualStyle || e.category != kUncategorized) continue;
+        const auto w = firstName(e.path);
+        if (w.empty() || count[w] < 3) continue;
+        std::string name = w;
+        name[0] = (char)std::toupper((unsigned char)name[0]);
+        e.category = name;
+    }
+}
+
 // Style d'une loop d'après son chemin dans le dossier choisi :
 //  1. un style reconnu dans le nom d'un dossier (du plus proche de la loop au plus haut) ;
 //  2. sinon un style reconnu dans le nom de la loop ;
@@ -167,7 +220,7 @@ std::string categoryOf(const std::string& rel) {
         if (c == "Worship 6/8") return c;
         if (c == "6/8") {
             for (const auto& f : folders)
-                if (styleFromText(f) == "Worship" || styleFromText(f) == "Gospel") return "Worship 6/8";
+                if (styleFromText(f) == "Worship" || styleFromText(f) == "Gospel / Église") return "Worship 6/8";
             return c;
         }
     }
@@ -239,17 +292,17 @@ struct Parser {
         char c = s[i];
         if (c == '{') {
             ++i; JsonObj o;
-            if (eat('}')) return {o};
-            do { ws(); std::string k = string(); if (!eat(':')) { ok = false; return {}; } o[k] = value(); } while (ok && eat(','));
+            if (eat('}')) return {std::move(o)};
+            do { ws(); std::string k = string(); if (!eat(':')) { ok = false; return {}; } o.emplace(std::move(k), value()); } while (ok && eat(','));
             if (!eat('}')) ok = false;
-            return {o};
+            return {std::move(o)};  // déplacé, pas copié (gros index : 10 fois plus rapide)
         }
         if (c == '[') {
             ++i; JsonArr a;
-            if (eat(']')) return {a};
+            if (eat(']')) return {std::move(a)};
             do a.push_back(value()); while (ok && eat(','));
             if (!eat(']')) ok = false;
-            return {a};
+            return {std::move(a)};
         }
         if (c == '"') return {string()};
         if (!s.compare(i, 4, "true")) { i += 4; return {true}; }
@@ -479,6 +532,7 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
     work();
     for (auto& t : pool) t.join();
 
+    groupRepeatedNames(lib.entries);
     auto lower = [](std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; };
     std::sort(lib.entries.begin(), lib.entries.end(), [&](const Entry& a, const Entry& b) {
         if (a.category != b.category) return a.category < b.category;

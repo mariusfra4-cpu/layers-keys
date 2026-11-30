@@ -299,25 +299,42 @@ static void testLibrary() {
         {"Mes Packs/Jazz Brushes/loop.wav", "Jazz"},
         {"Packs/RnB Grooves 2024/90 bpm/groove.wav", "R&B"},
         {"Packs/R&B/slow jam.wav", "R&B"},
-        {"Downloads/Afrobeat Pack/Loops/WAV/perc 3.wav", "Afrobeats"},
+        {"Downloads/Afrobeat Pack/Loops/WAV/perc 3.wav", "Afro"},
         {"Loops/6-8 Worship/Kit 1/loop.wav", "Worship 6/8"},
         {"Loops/Louange 6_8/loop.wav", "Worship 6/8"},
         {"Loops/Worship/loop 6-8 ternaire.wav", "Worship 6/8"},
         {"Loops/Rythmes 6-8/loop.wav", "6/8"},
         {"Loops/Worship/Slow 72bpm.wav", "Worship"},
         {"iLive/Loops/120 bpm/groove.wav", "iLive"},
-        {"Kinshasa Night/WAV/loop.wav", "Kinshasa Night"},
+        {"Kinshasa Night/WAV/loop.wav", "Congolais"}, {"Douala Night/WAV/loop.wav", "Douala Night"},
         {"Loops/Drums/loop.wav", kUncategorized},
-        {"Packs/Gospel Choir/loop.wav", "Gospel"},
+        {"Packs/Gospel Choir/loop.wav", "Gospel / Église"},
         {"Packs/Amapiano Log Drums/x.wav", "Amapiano"},
         {"Packs/Afro House/x.wav", "Afro House"},
         {"Packs/Deep House/x.wav", "House"},
         {"Packs/Hip Hop/x.wav", "Hip-Hop"},
         {"Packs/Trapeze/x.wav", "Trapeze"},  // « trap » seulement en mot entier
         {"Packs/Pop Songs/x.wav", "Pop"},
-        {"Packs/Afropop/x.wav", "Afrobeats"},
+        {"Packs/Afropop/x.wav", "Afro"},
+        {"Zben Kinshasa 01.wav", "Congolais"}, {"Mes beats/Seben_Guitare 2.wav", "Congolais"}, {"Ndombolo/x.wav", "Congolais"},
+        {"ChurchLoop01.wav", "Gospel / Église"}, {"Church Beats/x.wav", "Gospel / Église"}, {"Shout Loops/x.wav", "Gospel / Église"},
+        {"AfroBeat_Lagos.wav", "Afro"}, {"Afro Fusion/x.wav", "Afro"}, {"afro_vibes_03.wav", "Afro"}, {"Afro House/x.wav", "Afro House"},
+        {"I Love Loops/x.wav", "I Love"}, {"i love you jesus 02.wav", "I Love"},
         {"Vol 3/neo-soul_keys_01.wav", "Neo Soul"},
     };
+    // noms répétés dans « Non classés » : un style à ce nom
+    {
+        std::vector<Entry> es;
+        for (const char* p : {"Kizz Beat 01.wav", "Kizz Beat 02.wav", "kizz_groove_96.wav", "Loop 120 bpm.wav", "Solo 01.wav", "Solo 02.wav"}) {
+            Entry e;
+            e.path = p;
+            e.category = categoryOf(p);
+            es.push_back(e);
+        }
+        groupRepeatedNames(es);
+        CHECK(es[0].category == "Kizz" && es[2].category == "Kizz", "noms répétés : %s", es[0].category.c_str());
+        CHECK(es[3].category == kUncategorized && es[4].category == kUncategorized, "regroupement à moins de 3 loops");
+    }
     for (auto& c : cases) CHECK(categoryOf(c.path) == c.want, "%s → %s (attendu %s)", c.path, categoryOf(c.path).c_str(), c.want);
 }
 
