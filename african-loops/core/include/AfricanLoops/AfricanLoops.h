@@ -157,6 +157,7 @@ struct Entry {
     LoopInfo info;
     std::string error;
     bool favorite = false;  // loop marquée d'une étoile
+    bool manualStyle = false;  // style choisi à la main (gardé ; sinon recalculé à chaque analyse)
 };
 
 struct CategoryCount {

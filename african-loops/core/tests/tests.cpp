@@ -293,6 +293,32 @@ static void testLibrary() {
     CHECK(categoryOf("Adoration_Talking.wav") == "Worship", "adoration");
     CHECK(categoryOf("Mes Rythmes\\x.wav") == "Mes Rythmes", "chemin Windows");
     CHECK(categoryOf("love_groove.wav") == kUncategorized, "« Love » n'est pas un style");
+    // un seul dossier choisi qui contient tous les packs, à n'importe quelle profondeur : chaque loop à sa place
+    struct { const char* path; const char* want; } cases[] = {
+        {"Mes Packs/Neo Soul Keys Vol 2/Drums/loop 01.wav", "Neo Soul"},
+        {"Mes Packs/Jazz Brushes/loop.wav", "Jazz"},
+        {"Packs/RnB Grooves 2024/90 bpm/groove.wav", "R&B"},
+        {"Packs/R&B/slow jam.wav", "R&B"},
+        {"Downloads/Afrobeat Pack/Loops/WAV/perc 3.wav", "Afrobeats"},
+        {"Loops/6-8 Worship/Kit 1/loop.wav", "Worship 6/8"},
+        {"Loops/Louange 6_8/loop.wav", "Worship 6/8"},
+        {"Loops/Worship/loop 6-8 ternaire.wav", "Worship 6/8"},
+        {"Loops/Rythmes 6-8/loop.wav", "6/8"},
+        {"Loops/Worship/Slow 72bpm.wav", "Worship"},
+        {"iLive/Loops/120 bpm/groove.wav", "iLive"},
+        {"Kinshasa Night/WAV/loop.wav", "Kinshasa Night"},
+        {"Loops/Drums/loop.wav", kUncategorized},
+        {"Packs/Gospel Choir/loop.wav", "Gospel"},
+        {"Packs/Amapiano Log Drums/x.wav", "Amapiano"},
+        {"Packs/Afro House/x.wav", "Afro House"},
+        {"Packs/Deep House/x.wav", "House"},
+        {"Packs/Hip Hop/x.wav", "Hip-Hop"},
+        {"Packs/Trapeze/x.wav", "Trapeze"},  // « trap » seulement en mot entier
+        {"Packs/Pop Songs/x.wav", "Pop"},
+        {"Packs/Afropop/x.wav", "Afrobeats"},
+        {"Vol 3/neo-soul_keys_01.wav", "Neo Soul"},
+    };
+    for (auto& c : cases) CHECK(categoryOf(c.path) == c.want, "%s → %s (attendu %s)", c.path, categoryOf(c.path).c_str(), c.want);
 }
 
 static void testLooper() {

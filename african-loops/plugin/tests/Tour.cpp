@@ -57,6 +57,10 @@ int main(int argc, char** argv) {
         {"Coupe-Decale/Decale Chic 128bpm.wav", 128, 4}, {"Amapiano/Log Drum Soweto 112bpm.wav", 112, 4},
         {"amapiano_private_school.wav", 113, 4},         {"makossa_douala_groove.wav", 118, 4},
         {"loop_sans_nom_01.wav", 95, 2},                 {"enregistrement 2024.wav", 80, 2},
+        // packs téléchargés, rangés n'importe comment : chaque loop va à sa place
+        {"Packs/Neo Soul Keys Vol 2/Drums/Neo Groove 01.wav", 84, 2}, {"Packs/Jazz Brushes/WAV/Brush Swing.wav", 110, 2},
+        {"Packs/RnB Grooves 2024/90 bpm/Slow Jam.wav", 90, 2},        {"Packs/6-8 Worship/Kit 1/Ternaire Louange.wav", 66, 2},
+        {"Packs/iLive/Loops/Live Groove.wav", 100, 2},                {"Packs/Afrobeat Pack/Loops/Lagos Perc.wav", 106, 2},
     };
     unsigned seed = 1;
     for (auto& l : loops) writeLoop(dir.getChildFile(juce::String::fromUTF8(l.path)), l.bpm, l.bars, seed++);
@@ -98,6 +102,13 @@ int main(int argc, char** argv) {
 
     auto* styles = findChild<juce::ListBox>(*ed, "styles");
     auto* list = findChild<juce::ListBox>(*ed, "loops");
+    // la suite de la liste des styles (packs rangés à leur place)
+    if (styles) {
+        styles->scrollToEnsureRowIsOnscreen(styles->getModel()->getNumRows() - 1);
+        pause(200);
+        snapshot(*ed, shots.getChildFile("03b_suite_des_styles.png"));
+        styles->scrollToEnsureRowIsOnscreen(0);
+    }
     auto selectStyle = [&](const juce::String& name) {
         auto lib = proc.library();
         auto cats = lib->categories();

@@ -20,7 +20,7 @@ namespace africanloops {
 
 const char* const kUncategorized = "Non classés";
 const char* const kIndexFile = ".africanloops-index.json";
-constexpr int kIndexVersion = 4;  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
+constexpr int kIndexVersion = 5;  // 5 : styles reconnus dans tous les dossiers  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
 
 // ---------------------------------------------------------------- styles
 
@@ -52,30 +52,88 @@ std::string plainLower(const std::string& s) {
     return out;
 }
 
+// texte pour la recherche des styles : minuscules, sans accents, tout ce qui n'est ni lettre ni
+// chiffre devient un espace (« Neo-Soul_Keys » → « neo soul keys », « 6/8 » → « 6 8 », « R&B » → « r&b »)
+std::string words(const std::string& s) {
+    std::string p = plainLower(s), r = " ";
+    for (char c : p) r += (std::isalnum((unsigned char)c) || c == '&') ? c : ' ';
+    r += ' ';
+    std::string out;
+    for (char c : r)
+        if (!(c == ' ' && !out.empty() && out.back() == ' ')) out += c;
+    return out;
+}
+
+// le mot (ou groupe de mots) est-il présent, entier ? (pluriel en « s » accepté)
+bool hasWord(const std::string& text, const std::string& w) {
+    for (size_t at = text.find(" " + w); at != std::string::npos; at = text.find(" " + w, at + 1)) {
+        const size_t end = at + 1 + w.size();
+        if (end < text.size() && (text[end] == ' ' || (text[end] == 's' && end + 1 < text.size() && text[end + 1] == ' '))) return true;
+    }
+    return false;
+}
+
 struct Style { std::vector<const char*> words; const char* name; };
+// du plus précis au plus général (« afro house » avant « house », « neo soul » avant « soul »…)
 const std::vector<Style>& styles() {
     static const std::vector<Style> s = {
-        {{"worship", "louange", "adoration", "praise"}, "Worship"},
-        {{"gospel"}, "Gospel"},
         {{"amapiano", "log drum", "logdrum"}, "Amapiano"},
         {{"afrohouse", "afro house"}, "Afro House"},
-        {{"afrobeat", "afropop", "afro pop", "naija"}, "Afrobeats"},
-        {{"coupe decale", "coupe-decale", "coupedecale", "decale"}, "Coupé-Décalé"},
+        {{"afrobeat", "afrobeats", "afropop", "afro pop", "naija", "afro beat", "afrobeat worship"}, "Afrobeats"},
+        {{"coupe decale", "coupedecale", "decale"}, "Coupé-Décalé"},
         {{"ndombolo", "soukous", "sebene"}, "Ndombolo"},
         {{"rumba"}, "Rumba"}, {{"makossa"}, "Makossa"}, {{"bikutsi"}, "Bikutsi"},
-        {{"highlife"}, "Highlife"}, {{"mbalax"}, "Mbalax"}, {{"zouk"}, "Zouk"},
+        {{"highlife"}, "Highlife"}, {{"mbalax"}, "Mbalax"}, {{"zouk"}, "Zouk"}, {{"kompa", "konpa", "compas"}, "Kompa"},
         {{"kizomba"}, "Kizomba"}, {{"gqom"}, "Gqom"}, {{"azonto"}, "Azonto"},
-        {{"bongo flava", "bongo"}, "Bongo Flava"},
+        {{"bongo flava", "bongo"}, "Bongo Flava"}, {{"afro gospel"}, "Afro Gospel"},
+        {{"neo soul", "neosoul", "nu soul"}, "Neo Soul"},
+        {{"r&b", "rnb", "r b", "r n b", "rhythm and blues"}, "R&B"},
+        {{"jazz", "jazzy", "smooth jazz"}, "Jazz"},
+        {{"gospel", "church", "eglise"}, "Gospel"},
+        {{"worship", "louange", "adoration", "praise", "adore"}, "Worship"},
+        {{"soul"}, "Soul"}, {{"funk", "funky"}, "Funk"},
+        {{"hip hop", "hiphop", "boom bap", "boombap", "rap"}, "Hip-Hop"},
+        {{"trap"}, "Trap"}, {{"drill"}, "Drill"},
+        {{"dancehall"}, "Dancehall"}, {{"reggaeton"}, "Reggaeton"}, {{"reggae"}, "Reggae"},
+        {{"salsa", "latin", "latino", "bossa", "samba"}, "Latin"},
+        {{"lofi", "lo fi"}, "Lo-Fi"}, {{"house"}, "House"}, {{"pop"}, "Pop"}, {{"rock"}, "Rock"},
+        {{"ballad", "ballade", "slow"}, "Ballade"},
     };
     return s;
 }
 
 std::string styleFromText(const std::string& s) {
-    std::string p = " " + plainLower(s) + " ";
+    const std::string t = words(s);
+    // 6/8 (« 6-8 », « 6/8 », « six eight ») : à part ; avec louange → « Worship 6/8 »
+    if (hasWord(t, "6 8") || hasWord(t, "68 worship") || hasWord(t, "six eight") || hasWord(t, "12 8")) {
+        for (const char* w : {"worship", "louange", "adoration", "praise", "gospel"})
+            if (hasWord(t, w)) return "Worship 6/8";
+        return "6/8";
+    }
     for (const auto& st : styles())
         for (const char* w : st.words)
-            if (p.find(w) != std::string::npos) return st.name;
+            if (hasWord(t, w)) return st.name;
     return "";
+}
+
+// noms de dossiers qui ne disent rien du style (on remonte au dossier au-dessus)
+bool genericFolder(const std::string& name) {
+    const std::string t = words(name);
+    static const char* generic[] = {"loops", "loop", "wav", "wavs", "mp3", "audio", "samples", "sample", "sons", "sounds", "drums", "drum",
+                                    "drum loops", "percussion", "percussions", "perc", "pack", "packs", "kit", "kits", "stems", "one shots",
+                                    "oneshots", "construction kits", "new folder", "nouveau dossier", "mes loops", "my loops", "downloads",
+                                    "telechargements", "bonus", "extras", "full", "rythmes", "rythme", "beats", "grooves", "groove"};
+    std::string core = t.substr(1, t.size() > 2 ? t.size() - 2 : 0);
+    for (const char* g : generic)
+        if (core == g) return true;
+    // « 120 bpm », « Vol 2 », « 01 », « Volume 3 » : rien sur le style
+    bool onlyNumbers = true;
+    for (const char* w : {"bpm", "vol", "volume", "part", "partie", "v"}) {
+        size_t at;
+        while ((at = core.find(w)) != std::string::npos) core.erase(at, std::strlen(w));
+    }
+    for (char c : core) onlyNumbers &= std::isdigit((unsigned char)c) || c == ' ';
+    return onlyNumbers;
 }
 
 std::string trim(std::string s) {
@@ -87,13 +145,37 @@ std::string trim(std::string s) {
 
 }  // namespace
 
+// Style d'une loop d'après son chemin dans le dossier choisi :
+//  1. un style reconnu dans le nom d'un dossier (du plus proche de la loop au plus haut) ;
+//  2. sinon un style reconnu dans le nom de la loop ;
+//  3. sinon le nom du dossier le plus proche qui veut dire quelque chose (« iLive », « Kinshasa Night »…) ;
+//  4. sinon « Non classés ».
 std::string categoryOf(const std::string& rel) {
     std::string p = rel;
     std::replace(p.begin(), p.end(), '\\', '/');
-    auto slash = p.find('/');
-    if (slash != std::string::npos) return trim(p.substr(0, slash));  // le nom du dossier décide : « Worship/… » → Worship
-    auto dot = p.find_last_of('.');
-    if (auto c = styleFromText(dot == std::string::npos ? p : p.substr(0, dot)); !c.empty()) return c;
+    std::vector<std::string> folders;
+    size_t from = 0;
+    for (size_t at; (at = p.find('/', from)) != std::string::npos; from = at + 1)
+        if (at > from) folders.push_back(trim(p.substr(from, at - from)));
+    std::string file = p.substr(from);
+    if (auto dot = file.find_last_of('.'); dot != std::string::npos) file = file.substr(0, dot);
+    // 6/8 n'importe où dans le chemin (dossier ou nom de la loop) : rythme ternaire à part
+    {
+        std::string all = file;
+        for (const auto& f : folders) all += " / " + f;
+        const auto c = styleFromText(all);
+        if (c == "Worship 6/8") return c;
+        if (c == "6/8") {
+            for (const auto& f : folders)
+                if (styleFromText(f) == "Worship" || styleFromText(f) == "Gospel") return "Worship 6/8";
+            return c;
+        }
+    }
+    for (size_t i = folders.size(); i-- > 0;)
+        if (auto c = styleFromText(folders[i]); !c.empty()) return c;
+    if (auto c = styleFromText(file); !c.empty()) return c;
+    for (size_t i = folders.size(); i-- > 0;)
+        if (!folders[i].empty() && !genericFolder(folders[i])) return folders[i];
     return kUncategorized;
 }
 
@@ -221,7 +303,7 @@ bool Library::save() const {
         const auto& e = entries[i];
         const auto& t = e.info.tempo;
         o << (i ? ",\n  " : "\n  ") << "{\"path\": " << q(e.path) << ", \"category\": " << q(e.category)
-          << (e.favorite ? ", \"favorite\": true" : "")
+          << (e.favorite ? ", \"favorite\": true" : "") << (e.manualStyle ? ", \"manual\": true" : "")
           << ", \"size\": " << e.size << ", \"mtime\": " << e.mtime;
         if (!e.error.empty()) o << ", \"error\": " << q(e.error);
         o << ", \"info\": {\"tempo\": {\"bpm\": " << n(t.bpm) << ", \"beats\": " << t.beats << ", \"bars\": " << t.bars
@@ -274,6 +356,7 @@ bool Library::loadIndex(const std::string& root, Library& out) {
         e.path = je["path"].str();
         e.category = je["category"].str();
         e.favorite = je["favorite"].flag();
+        e.manualStyle = je["manual"].flag();
         e.size = (int64_t)je["size"].num();
         e.mtime = (int64_t)je["mtime"].num();
         e.error = je["error"].str();
@@ -300,8 +383,17 @@ bool Library::loadIndex(const std::string& root, Library& out) {
                 if (mask & (1 << b)) h.kinds.push_back(percussionOrder()[b]);
             if (!h.kinds.empty()) e.info.hits.push_back(std::move(h));
         }
-        // index d'une ancienne version : la loop sera analysée à nouveau
-        if ((int)j["version"].num() < kIndexVersion) e.size = -1;
+        const int ver = (int)j["version"].num();
+        // index d'une ancienne version : la loop sera analysée à nouveau (avant la 4 : tempo à recalculer)
+        if (ver < 4) e.size = -1;
+        // avant la 5, le style manuel n'était pas noté : un style différent du nom du premier dossier
+        // (l'ancien classement) avait été choisi à la main
+        if (ver < 5 && !e.manualStyle) {
+            std::string old;
+            if (auto sl = e.path.find('/'); sl != std::string::npos) old = trim(e.path.substr(0, sl));
+            if (!old.empty() ? e.category != old : (e.category != kUncategorized && e.category != categoryOf(e.path)))
+                e.manualStyle = true;
+        }
         if (!e.path.empty()) out.entries.push_back(std::move(e));
     }
     return true;
@@ -338,12 +430,21 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
         Entry e;
         e.path = toUtf8(fs::relative(de.path(), root, ec));
         e.category = categoryOf(e.path);
+        // dossier d'un style créé à la main (+ STYLE, IMPORTER) : ce style, tel quel
+        if (auto sl = e.path.find('/'); sl != std::string::npos) {
+            const auto top = e.path.substr(0, sl);
+            if (std::find(lib.styles.begin(), lib.styles.end(), top) != lib.styles.end()) e.category = top;
+        }
         e.size = (int64_t)de.file_size(ec);
         e.mtime = mtimeOf(de);
         auto o = old.find(e.path);
         if (o != old.end()) {
             e.favorite = o->second.favorite;  // l'étoile reste, même si le fichier a changé
-            if (!o->second.category.empty()) e.category = o->second.category;  // style choisi à la main : gardé aussi
+            // style choisi à la main : gardé ; sinon recalculé (le classement s'améliore d'une version à l'autre)
+            if (o->second.manualStyle && !o->second.category.empty()) {
+                e.category = o->second.category;
+                e.manualStyle = true;
+            }
         }
         if (o != old.end() && o->second.size == e.size && o->second.mtime == e.mtime && o->second.error.empty()) {
             e.info = o->second.info;
@@ -441,7 +542,7 @@ int Library::renameCategory(const std::string& from, const std::string& to) {
     if (from.empty() || to.empty() || from == kUncategorized) return 0;
     int n = 0;
     for (auto& e : entries)
-        if (e.category == from) { e.category = to; ++n; }
+        if (e.category == from) { e.category = to; e.manualStyle = true; ++n; }
     bool known = false;
     for (auto& s : styles) {
         if (s == from) { s = to; ++n; }
@@ -458,7 +559,7 @@ int Library::removeCategory(const std::string& name) {
     if (name == kUncategorized) return 0;
     int n = 0;
     for (auto& e : entries)
-        if (e.category == name) { e.category = kUncategorized; ++n; }  // les loops restent, dans « Non classés »
+        if (e.category == name) { e.category = kUncategorized; e.manualStyle = true; ++n; }  // les loops restent, dans « Non classés »
     const auto before = styles.size();
     styles.erase(std::remove(styles.begin(), styles.end(), name), styles.end());
     return n + (int)(before - styles.size());
@@ -466,7 +567,7 @@ int Library::removeCategory(const std::string& name) {
 
 bool Library::setCategory(const std::string& path, const std::string& category) {
     for (auto& e : entries)
-        if (e.path == path) { e.category = category; return true; }
+        if (e.path == path) { e.category = category; e.manualStyle = true; return true; }
     return false;
 }
 
