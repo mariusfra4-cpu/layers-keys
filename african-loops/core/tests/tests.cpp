@@ -319,7 +319,8 @@ static void testLibrary() {
         {"Zben Kinshasa 01.wav", "Congolais"}, {"Mes beats/Seben_Guitare 2.wav", "Congolais"}, {"Ndombolo/x.wav", "Congolais"},
         {"ChurchLoop01.wav", "Gospel / Église"}, {"Church Beats/x.wav", "Gospel / Église"}, {"Shout Loops/x.wav", "Gospel / Église"},
         {"AfroBeat_Lagos.wav", "Afro"}, {"Afro Fusion/x.wav", "Afro"}, {"afro_vibes_03.wav", "Afro"}, {"Afro House/x.wav", "Afro House"},
-        {"I Love Loops/x.wav", "I Love"}, {"i love you jesus 02.wav", "I Love"},
+        {"I Love Loops/x.wav", "I Love"}, {"High Life Loops/x.wav", "Highlife"}, {"Hi-Life_Groove 02.wav", "Highlife"},
+        {"Packs/HighLife Vol 1/loop.wav", "Highlife"}, {"palm_wine_guitar.wav", "Highlife"}, {"Highlife/x.wav", "Highlife"}, {"i love you jesus 02.wav", "I Love"},
         {"Vol 3/neo-soul_keys_01.wav", "Neo Soul"},
     };
     // noms répétés dans « Non classés » : un style à ce nom

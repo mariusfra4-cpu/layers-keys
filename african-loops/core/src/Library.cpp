@@ -93,7 +93,7 @@ const std::vector<Style>& styles() {
           "kinshasa", "kin", "lingala", "rumba congolaise", "zaiko", "mutuashi", "kwasa"}, "Congolais"},
         {{"coupe decale", "coupedecale", "decale"}, "Coupé-Décalé"},
         {{"rumba"}, "Rumba"}, {{"makossa"}, "Makossa"}, {{"bikutsi"}, "Bikutsi"},
-        {{"highlife"}, "Highlife"}, {{"mbalax"}, "Mbalax"}, {{"zouk"}, "Zouk"}, {{"kompa", "konpa", "compas"}, "Kompa"},
+        {{"highlife", "high life", "hi life", "hilife", "hiplife", "hip life", "palmwine", "palm wine", "ghana", "ghanaian"}, "Highlife"}, {{"mbalax"}, "Mbalax"}, {{"zouk"}, "Zouk"}, {{"kompa", "konpa", "compas"}, "Kompa"},
         {{"kizomba"}, "Kizomba"}, {{"gqom"}, "Gqom"}, {{"azonto"}, "Azonto"},
         {{"bongo flava", "bongo"}, "Bongo Flava"},
         {{"i love", "ilove"}, "I Love"},
