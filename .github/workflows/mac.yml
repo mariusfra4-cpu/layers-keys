@@ -134,6 +134,9 @@ jobs:
             sleep 6
             if kill -0 $P 2>/dev/null; then echo "$a : application en marche après 6 s : OK" | tee -a /tmp/lklogs/07_app_run.txt; kill $P; else wait $P; echo "$a : PLANTÉ code $?" | tee -a /tmp/lklogs/07_app_run.txt; fi
           done
+          # rapidité : tampon réellement ouvert (≈ ms) et contrôle « le Mac réclame-t-il bien le son ? »
+          echo "=== sortie audio (journal du logiciel)" | tee -a /tmp/lklogs/07_app_run.txt
+          grep -E "sortie audio|contrôle audio|carte son" ~/Library/Logs/LayersKeys.log 2>/dev/null | tail -8 | tee -a /tmp/lklogs/07_app_run.txt
       - name: Installateur .pkg
         run: ./build_mac_pkg.sh 2>&1 | tee /tmp/lklogs/08_pkg.txt | tail -20
       - name: Test du son (plugin de TEST déjà autorisé, jamais distribué) - après l'installateur
