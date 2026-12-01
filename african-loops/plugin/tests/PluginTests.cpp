@@ -73,6 +73,13 @@ static void snapshot(juce::Component& c, const juce::File& out) {
 
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
+    // --demarrer-demo : fait ce que fait le client avec le bouton « Essai » (démo de 3 jours), pour les tests du Mac
+    if (argc > 1 && juce::String(argv[1]) == "--demarrer-demo") {
+        Licence::get().startDemo();
+        const bool ok = Licence::get().canPlay();
+        std::printf("%s\n", ok ? "Démo démarrée : le son est autorisé" : "ÉCHEC : la démo n'a pas démarré");
+        return ok ? 0 : 1;
+    }
     Licence::get().forceForTests(true);  // les tests du son tournent comme avec une licence
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-plugin-test-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));

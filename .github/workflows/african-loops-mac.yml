@@ -50,14 +50,6 @@ jobs:
             codesign --verify --deep "$b"
             lipo -info "$(find "$b/Contents/MacOS" -type f | head -1)"
           done
-      - name: Audio Unit (auval)
-        continue-on-error: true
-        run: |
-          mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R "build/AfricanLoopsPro_artefacts/Release/AU/African Loops Pro.component" ~/Library/Audio/Plug-Ins/Components/
-          killall -9 AudioComponentRegistrar 2>/dev/null || true
-          sleep 3
-          auval -a | grep -i "african" || true
       - name: Installateur .pkg
         run: |
           R=build/AfricanLoopsPro_artefacts/Release
@@ -127,6 +119,68 @@ jobs:
           done
           build/AfricanLoopsHostTest_artefacts/Release/AfricanLoopsHostTest "/Library/Audio/Plug-Ins/VST3/African Loops Pro.vst3"
           echo "Installé : OK"
+      # --- mêmes gardiens que la dernière mise à jour de Layers Keys : tout est vérifié sur le plugin réellement installé,
+      #     en version Apple (M1, M2, M3, M4) et en version Intel (Rosetta)
+      - name: Version Intel (Rosetta) - tests du moteur, des licences et du plugin
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          arch -x86_64 /usr/bin/true && echo "Rosetta : OK"
+          arch -x86_64 build/AfricanLoopsTests
+          arch -x86_64 build/AfricanLoopsLicenceTests
+          mkdir -p captures-intel
+          AL_TEST_MP3=african-loops/plugin/tests/mp3 arch -x86_64 build/AfricanLoopsPluginTests_artefacts/Release/AfricanLoopsPluginTests captures-intel > /tmp/intel_plugin.txt 2>&1 \
+            || { tail -60 /tmp/intel_plugin.txt; exit 1; }
+          tail -5 /tmp/intel_plugin.txt
+          arch -x86_64 build/AfricanLoopsHostTest_artefacts/Release/AfricanLoopsHostTest "/Library/Audio/Plug-Ins/VST3/African Loops Pro.vst3"
+      - name: Test officiel Apple de l'Audio Unit (auval), Apple et Intel
+        run: |
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          lipo -archs "$(find "/Library/Audio/Plug-Ins/Components/African Loops Pro.component/Contents/MacOS" -type f | head -1)"
+          auval -v aumu Alpr Aflp > /tmp/auval.txt 2>&1 || { tail -80 /tmp/auval.txt; exit 1; }
+          tail -4 /tmp/auval.txt
+          arch -x86_64 auval -v aumu Alpr Aflp > /tmp/auval_intel.txt 2>&1 || { tail -80 /tmp/auval_intel.txt; exit 1; }
+          tail -4 /tmp/auval_intel.txt
+      - name: Test « comme Logic » de l'Audio Unit (transport, vraie loop, projet, fenêtre, gardien), Apple et Intel
+        run: |
+          clang -fobjc-arc -arch arm64 -arch x86_64 african-loops/tools/au_logic_test.m -o /tmp/au_logic_test \
+            -framework AudioToolbox -framework AppKit -framework CoreAudioKit -framework CoreMIDI
+          LOOP="$PWD/african-loops/plugin/tests/mp3/loop_104_8.mp3"
+          # si le test ne répond plus au bout de 150 s (blocage), on relève ce que fait chaque fil puis on l'arrête
+          runwatch() {
+            local n=$1; shift
+            "$@" > /tmp/t_$n.txt 2>&1 &
+            local p=$! k=0
+            while kill -0 $p 2>/dev/null && [ $k -lt 150 ]; do sleep 1; k=$((k+1)); done
+            if kill -0 $p 2>/dev/null; then
+              echo "BLOCAGE ($n) : le test ne répond plus après 150 s" >> /tmp/t_$n.txt
+              sample $p 3 -file /tmp/t_blocage_$n.txt >/dev/null 2>&1; cat /tmp/t_blocage_$n.txt 2>/dev/null | head -150
+              kill -9 $p; wait $p 2>/dev/null || true; cat /tmp/t_$n.txt; return 124
+            fi
+            local r=0; wait $p || r=$?
+            echo "=== $n (code $r)"; cat /tmp/t_$n.txt
+            return $r
+          }
+          # 1) sans licence ni démo : la loop ne doit pas sonner (protection de la vente)
+          runwatch verrouille /tmp/au_logic_test "$LOOP" --verrouille
+          # 2) le client clique « Essai » : démo de 3 jours
+          build/AfricanLoopsPluginTests_artefacts/Release/AfricanLoopsPluginTests --demarrer-demo
+          # 3) comme Logic, en Apple puis en Intel, puis le gardien de Logic Pro 13
+          runwatch apple /tmp/au_logic_test "$LOOP"
+          runwatch intel arch -x86_64 /tmp/au_logic_test "$LOOP"
+          runwatch gardien_apple /tmp/au_logic_test "$LOOP" --gardien
+          runwatch gardien_intel arch -x86_64 /tmp/au_logic_test "$LOOP" --gardien
+      - name: Démarrage du logiciel seul (Apple et Intel, sans plantage)
+        run: |
+          B="$(find "/Applications/African Loops Pro.app/Contents/MacOS" -type f -perm -u+x | head -1)"
+          lipo -archs "$B"
+          for a in arm64 x86_64; do
+            arch -$a "$B" > /tmp/app_$a.txt 2>&1 &
+            P=$!
+            sleep 10
+            if kill -0 $P 2>/dev/null; then echo "$a : logiciel en marche après 10 s : OK"; kill $P; wait $P 2>/dev/null || true
+            else c=0; wait $P || c=$?; echo "$a : PLANTÉ (code $c)"; cat /tmp/app_$a.txt; exit 1; fi
+          done
       - name: Paquets
         run: |
           ditto -c -k --keepParent "build/JBKeygen_artefacts/Release/JB Generateur de cles.app" JB-Generateur-de-cles-Mac.zip
@@ -145,6 +199,7 @@ jobs:
             African-Loops-Pro-Mac.zip
             JB-Generateur-de-cles-Mac.zip
             captures
+            captures-intel
       - name: Publier (branche ci-african-loops-mac)
         run: |
           mkdir -p /tmp/o && cp African-Loops-Pro-1.0.0.pkg African-Loops-Pro-Mac.zip JB-Generateur-de-cles-Mac.zip /tmp/o/
