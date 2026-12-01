@@ -155,19 +155,19 @@ func (a *macApp) OpenFile(kind string) (string, bool) {
 	panel.Send(sel("setAllowsMultipleSelection:"), false)
 	switch kind {
 	case "folder":
-		panel.Send(sel("setMessage:"), nsString("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)"))
-		panel.Send(sel("setPrompt:"), nsString("Choisir"))
+		panel.Send(sel("setMessage:"), nsString(T("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)")))
+		panel.Send(sel("setPrompt:"), nsString(T("Choisir")))
 	case "padfolder":
-		panel.Send(sel("setMessage:"), nsString("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)"))
-		panel.Send(sel("setPrompt:"), nsString("Choisir"))
+		panel.Send(sel("setMessage:"), nsString(T("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)")))
+		panel.Send(sel("setPrompt:"), nsString(T("Choisir")))
 	case "project":
-		panel.Send(sel("setMessage:"), nsString("Ouvrir un projet Layers Keys"))
+		panel.Send(sel("setMessage:"), nsString(T("Ouvrir un projet Layers Keys")))
 		panel.Send(sel("setAllowedFileTypes:"), nsArray("lkeys"))
 	case "audio":
-		panel.Send(sel("setMessage:"), nsString("Choisir un fichier audio à lire"))
+		panel.Send(sel("setMessage:"), nsString(T("Choisir un fichier audio à lire")))
 		panel.Send(sel("setAllowedFileTypes:"), nsArray("wav", "wave", "mp3"))
 	default:
-		panel.Send(sel("setMessage:"), nsString("Choisir un fichier SF2, SF3, WAV ou MP3"))
+		panel.Send(sel("setMessage:"), nsString(T("Choisir un fichier SF2, SF3, WAV ou MP3")))
 		panel.Send(sel("setAllowedFileTypes:"), nsArray("sf2", "sf3", "wav", "wave", "mp3"))
 	}
 	r := a.runPanel(panel)
@@ -177,7 +177,7 @@ func (a *macApp) OpenFile(kind string) (string, bool) {
 
 func (a *macApp) SaveFile(defaultName string) (string, bool) {
 	panel := cls("NSSavePanel").Send(sel("savePanel"))
-	panel.Send(sel("setMessage:"), nsString("Enregistrer le projet"))
+	panel.Send(sel("setMessage:"), nsString(T("Enregistrer le projet")))
 	panel.Send(sel("setAllowedFileTypes:"), nsArray("lkeys"))
 	panel.Send(sel("setCanCreateDirectories:"), true)
 	if defaultName != "" {

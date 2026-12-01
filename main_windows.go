@@ -367,25 +367,25 @@ func (a *winApp) fileDialog(save bool, filterStr, title, defExt, initial string)
 func (a *winApp) OpenFile(kind string) (string, bool) {
 	switch kind {
 	case "folder":
-		return a.folderDialog("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)")
+		return a.folderDialog(T("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)"))
 	case "padfolder":
-		return a.folderDialog("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)")
+		return a.folderDialog(T("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)"))
 	}
 	if kind == "project" {
 		return a.fileDialog(false, "Projets Layers Keys (*.lkeys)\x00*.lkeys\x00Tous les fichiers\x00*.*\x00\x00",
-			"Ouvrir un projet Layers Keys", "", "")
+			T("Ouvrir un projet Layers Keys"), "", "")
 	}
 	if kind == "audio" {
 		return a.fileDialog(false, "Audio (WAV, MP3)\x00*.wav;*.wave;*.mp3\x00Tous les fichiers\x00*.*\x00\x00",
-			"Choisir un fichier audio à lire", "", "")
+			T("Choisir un fichier audio à lire"), "", "")
 	}
 	return a.fileDialog(false, "Sons (SF2, SF3, WAV, MP3)\x00*.sf2;*.sf3;*.wav;*.wave;*.mp3\x00Tous les fichiers\x00*.*\x00\x00",
-		"Choisir un fichier SF2, WAV ou MP3", "", "")
+		T("Choisir un fichier SF2, WAV ou MP3"), "", "")
 }
 
 func (a *winApp) SaveFile(defaultName string) (string, bool) {
 	return a.fileDialog(true, "Projets Layers Keys (*.lkeys)\x00*.lkeys\x00\x00",
-		"Enregistrer le projet", "lkeys", defaultName)
+		T("Enregistrer le projet"), "lkeys", defaultName)
 }
 
 func (a *winApp) Mods() (bool, bool) {

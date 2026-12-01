@@ -42,8 +42,14 @@ func T(fr string) string {
 			return s
 		}
 	}
+	if trMiss != nil {
+		trMiss(fr)
+	}
 	return fr
 }
+
+// trMiss : appelé pour chaque texte sans traduction (sert aux tests qui cherchent les oublis)
+var trMiss func(fr string)
 
 // Tf = fmt.Sprintf sur le texte traduit
 func Tf(fr string, a ...any) string { return fmt.Sprintf(T(fr), a...) }
