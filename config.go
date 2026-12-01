@@ -132,7 +132,7 @@ func cleanName(n string, max int) string {
 
 func (c *ChanCfg) sanitize() {
 	c.Label = cleanName(c.Label, 28)
-	c.Vol = clampf(c.Vol, -60, 6)
+	c.Vol = clampf(c.Vol, -60, volMax)
 	c.Pan = clampf(c.Pan, -1, 1)
 	c.Oct = clamp(c.Oct, -3, 3)
 	c.Trans = clamp(c.Trans, -12, 12)

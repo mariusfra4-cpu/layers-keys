@@ -93,6 +93,8 @@ type overlay struct {
 	wide       bool                    // grande fenêtre (bibliothèque de sons, pads)
 	live       bool                    // redessiné en continu (molette en direct)
 	follow     bool                    // la sélection a bougé au clavier : la liste défile jusqu'à elle
+	pop        bool                    // petit menu à côté de la souris (clic droit)
+	px, py     int                     // position du petit menu
 }
 
 type UI struct {

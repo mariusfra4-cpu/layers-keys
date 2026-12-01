@@ -6,8 +6,10 @@ package main
 // mais elles sont gardées dans le projet du DAW quand Layers Keys tourne en plugin.
 
 import (
+	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -254,7 +256,7 @@ func (u *UI) learnMidi(cc, val int) bool {
 	}
 	prev := atomic.SwapInt32(&u.learn.prev[cc], int32(val))
 	u.learnApply(id, val, val >= 64 && prev < 64)
-	return false
+	return learnProtected(cc) // un CC du logiciel choisi exprès (molette, volume…) ne fait plus que son nouveau réglage
 }
 
 // applique la valeur reçue (0..127) à un réglage ; edge = le bouton vient d'être appuyé
@@ -271,7 +273,7 @@ func (u *UI) learnApply(id string, val int, edge bool) {
 	switch k {
 	case "vol":
 		ch := u.eng.ch[n]
-		u.with(func() { ch.Vol = math.Round((f*66-60)*2) / 2 })
+		u.with(func() { ch.Vol = posToVol(f) })
 	case "pan":
 		ch := u.eng.ch[n]
 		u.with(func() { ch.Pan = math.Round((f*2-1)*20) / 20 })
@@ -342,19 +344,139 @@ func (u *UI) RightDown(x, y int) {
 }
 
 func (u *UI) openLearnMenu(id string) {
-	items := []olItem{{text: learnName(id), header: true}}
-	items = append(items, olItem{text: T("Apprendre : bouge un potard de ton clavier"), sub: T("ou appuie sur un bouton / un pad"),
-		action: func() { u.learnStart(id) }})
+	px, py := u.mx, u.my
+	items := []olItem{{text: learnName(id), header: true},
+		{text: T("MIDI Learn"), sub: T("bouge un potard de ton clavier"), action: func() { u.learnStart(id) }},
+		{text: T("Choisir le CC…"), sub: "›", action: func() { u.openCCChooser(id, px, py) }}}
 	if cc := u.learnCCOf(id); cc >= 0 {
 		items = append(items, olItem{text: Tf("Oublier l'association (CC %d)", cc), action: func() {
 			u.learnForget(id)
 			u.Toast("Association effacée.")
 		}})
 	}
-	items = append(items, olItem{text: T("Toutes les associations…"), action: u.openLearnList})
-	u.ov = &overlay{title: T("MIDI Learn"), items: items, hint: T("Clique sur un choix · Échap pour fermer")}
+	u.ov = &overlay{title: T("MIDI Learn"), items: items, pop: true, px: px, py: py}
 	u.ov.sel = u.ov.firstSelectable()
 	u.host.Invalidate()
+}
+
+// ccName : nom courant d'un CC (affiché dans le choix et la liste)
+func ccName(cc int) string {
+	switch cc {
+	case 1:
+		return T("Modulation")
+	case 7:
+		return T("Volume")
+	case 11:
+		return T("Expression")
+	case 74:
+		return T("Brillance")
+	}
+	if cc >= 21 && cc <= 28 {
+		return T("potard libre")
+	}
+	return ""
+}
+
+// learnSet : associe directement un CC à un réglage (sans toucher au clavier)
+func (u *UI) learnSet(id string, cc int) {
+	if cc < 0 || cc > 127 {
+		return
+	}
+	m := map[int]string{}
+	for c, i := range u.learnMap() {
+		if i != id && c != cc {
+			m[c] = i
+		}
+	}
+	m[cc] = id
+	u.learnStore(m)
+	u.dirty = true
+	u.Toast(Tf("CC %d associé à : %s", cc, learnName(id)))
+}
+
+// openCCChooser : liste des CC courants, à côté de la souris
+func (u *UI) openCCChooser(id string, px, py int) {
+	cur := u.learnCCOf(id)
+	items := []olItem{{text: Tf("Choisir le CC · %s", learnName(id)), header: true}}
+	add := func(cc int) {
+		sub := ""
+		if cc == cur {
+			sub = T("choisi")
+		}
+		items = append(items, olItem{text: Tf("CC %d · %s", cc, ccName(cc)), sub: sub, action: func() { u.learnSet(id, cc) }})
+	}
+	for _, cc := range []int{1, 7, 11, 74, 21, 22, 23, 24, 25, 26, 27, 28} {
+		add(cc)
+	}
+	items = append(items, olItem{text: T("Autre numéro (0 à 127)…"), action: func() {
+		init := ""
+		if cur >= 0 {
+			init = fmt.Sprint(cur)
+		}
+		u.promptText(T("Numéro du CC (0 à 127)"), init, func(s string) {
+			n, err := strconv.Atoi(strings.TrimSpace(s))
+			if err != nil || n < 0 || n > 127 {
+				u.Toast("Numéro invalide : choisis un nombre de 0 à 127.")
+				return
+			}
+			u.learnSet(id, n)
+		})
+	}})
+	u.ov = &overlay{title: T("Choisir le CC…"), items: items, pop: true, px: px, py: py}
+	u.ov.sel = u.ov.firstSelectable()
+	if cur >= 0 {
+		for k, it := range items {
+			if it.sub == T("choisi") {
+				u.ov.sel = k
+			}
+		}
+	}
+	u.host.Invalidate()
+}
+
+// drawPopup : le petit menu du clic droit, posé à côté de la souris
+func (u *UI) drawPopup(c *Canvas, o *overlay) {
+	rowh, w := 30, 400
+	vis := o.visible()
+	h := 12 + len(vis)*rowh
+	x, y := o.px+12, o.py+6
+	if x+w > c.W-8 {
+		x = o.px - w - 12
+	}
+	if x < 8 {
+		x = 8
+	}
+	if y+h > c.H-8 {
+		y = c.H - 8 - h
+	}
+	if y < 8 {
+		y = 8
+	}
+	u.reg(region{r: rect{0, 0, c.W, c.H}, id: "ovbg", down: func(int, int) { u.closeOverlay() }})
+	u.reg(region{r: rect{x, y, w, h}, id: "ovpanel", down: func(int, int) {}})
+	c.Glow(float64(x), float64(y), float64(w), float64(h), 10, 12, 0x000000, 0.6)
+	c.RRect(float64(x), float64(y), float64(w), float64(h), 10, colPanel, 1)
+	c.RRectStroke(float64(x), float64(y), float64(w), float64(h), 10, 1.5, colGold, 1)
+	inside := rect{x, y, w, h}.has(u.mx, u.my)
+	for k, ii := range vis {
+		it := o.items[ii]
+		r := rect{x + 6, y + 6 + k*rowh, w - 12, rowh - 2}
+		if it.header {
+			c.Text(r.x+8, r.y, r.w-16, r.h, strings.ToUpper(it.text), fontXs, colGold, 0)
+			continue
+		}
+		if (inside && r.has(u.mx, u.my)) || (!inside && ii == o.sel) {
+			c.RRect(float64(r.x), float64(r.y), float64(r.w), float64(r.h), 6, 0x2f3a4c, 1)
+		}
+		subW := 0
+		if it.sub != "" {
+			subW = 170
+			c.Text(r.x+r.w-subW-8, r.y, subW, r.h, it.sub, fontXs, colText2, 2)
+		}
+		c.Text(r.x+10, r.y, r.w-subW-20, r.h, it.text, fontMd, colText, 0)
+		ii2 := ii
+		u.reg(region{r: r, id: fmt.Sprintf("ov%d", ii2), down: func(int, int) { u.overlayChoose(ii2) }})
+	}
 }
 
 // la liste de toutes les associations (menu Paramètres)
@@ -392,9 +514,9 @@ func (u *UI) drawLearnMarks(c *Canvas) {
 	if tgt == "" && len(m) == 0 {
 		return
 	}
-	mapped := map[string]bool{}
-	for _, id := range m {
-		mapped[id] = true
+	mapped := map[string]int{}
+	for cc, id := range m {
+		mapped[id] = cc
 	}
 	for _, r := range u.regions {
 		if !learnable(r.id) {
@@ -402,8 +524,15 @@ func (u *UI) drawLearnMarks(c *Canvas) {
 		}
 		if r.id == tgt {
 			c.RRectStroke(float64(r.r.x-3), float64(r.r.y-3), float64(r.r.w+6), float64(r.r.h+6), 7, 2, colGold, 1)
-		} else if mapped[r.id] {
-			c.Circle(float64(r.r.x+r.r.w-2), float64(r.r.y+2), 3, colGoldHi, 0.95)
+		} else if cc, ok := mapped[r.id]; ok { // petite étiquette bleue « CC n » sur le réglage associé
+			lbl := fmt.Sprintf("CC %d", cc)
+			bw := float64(len(lbl)*6 + 8)
+			bx, by := float64(r.r.x+r.r.w)-bw+4, float64(r.r.y)-7
+			if r.r.w < 60 { // petit bouton rond : l'étiquette se pose dessous, au centre
+				bx, by = float64(r.r.x)+float64(r.r.w)/2-bw/2, float64(r.r.y+r.r.h)-8
+			}
+			c.RRect(bx, by, bw, 13, 6.5, colBlue, 0.95)
+			c.Text(int(bx), int(by), int(bw), 13, lbl, fontXs, colDark, 1)
 		}
 	}
 }

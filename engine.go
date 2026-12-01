@@ -91,11 +91,12 @@ type Channel struct {
 	Oct, Trans int
 	Mute, Solo bool
 	Hold       bool
-	Pedal      bool // réagit à la pédale sustain
-	Filter     bool // filtre passe-bas actif
-	AT         bool // l'aftertouch (pression sur les touches) agit sur cette piste
-	ModFX      bool // la molette de modulation commande l'effet « planant » de cette piste
-	KeyLo      int  // split : notes jouées acceptées par cette piste (avant octave / transposition)
+	holdLock   int32 // HOLD verrouillé : l'accord est tenu, les nouvelles notes ne passent plus sur cette piste (atomique)
+	Pedal      bool  // réagit à la pédale sustain
+	Filter     bool  // filtre passe-bas actif
+	AT         bool  // l'aftertouch (pression sur les touches) agit sur cette piste
+	ModFX      bool  // la molette de modulation commande l'effet « planant » de cette piste
+	KeyLo      int   // split : notes jouées acceptées par cette piste (avant octave / transposition)
 	KeyHi      int
 	P          [nParam]float64
 
@@ -477,6 +478,9 @@ func (e *Engine) NoteOn(note, vel, tag int) {
 		if note < ch.KeyLo || note > ch.KeyHi { // split : cette piste ne joue pas sur cette partie du clavier
 			continue
 		}
+		if ch.Hold && atomic.LoadInt32(&ch.holdLock) == 1 { // HOLD verrouillé : la piste garde son accord
+			continue
+		}
 		n := note + e.transpose + 12*e.octave + ch.Trans + 12*ch.Oct
 		if n < 0 || n > 127 {
 			continue
@@ -485,6 +489,7 @@ func (e *Engine) NoteOn(note, vel, tag int) {
 			b := v.base()
 			b.ch = ch
 			b.tag = tag
+			b.note = note
 			b.keyDown = true
 			b.extraAtt = attackSec(ch.P[pAttack])
 			extra := releaseSec(ch.P[pRelease])
@@ -545,6 +550,51 @@ func (e *Engine) NoteOn(note, vel, tag int) {
 	e.mu.Unlock()
 }
 
+// lockHolds (sous e.mu) : une piste en HOLD dont toutes les touches sont lâchées garde son accord
+// et se ferme aux nouvelles notes, jusqu'à ce qu'on éteigne HOLD.
+func (e *Engine) lockHolds() {
+	for _, ch := range e.ch {
+		if !ch.Hold || atomic.LoadInt32(&ch.holdLock) == 1 {
+			continue
+		}
+		down, tenu := false, false
+		for _, v := range e.voices {
+			b := v.base()
+			if b.ch != ch || b.released {
+				continue
+			}
+			if b.keyDown {
+				down = true
+			} else if b.pedalHold {
+				tenu = true
+			}
+		}
+		if tenu && !down {
+			atomic.StoreInt32(&ch.holdLock, 1)
+		}
+	}
+}
+
+// HoldChord : notes gardées par une piste en HOLD verrouillé (nil sinon) ; sert à l'étiquette de la piste
+func (e *Engine) HoldChord(i int) []int {
+	ch := e.ch[i]
+	if !ch.Hold || atomic.LoadInt32(&ch.holdLock) == 0 {
+		return nil
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	seen := map[int]bool{}
+	var out []int
+	for _, v := range e.voices {
+		b := v.base()
+		if b.ch == ch && !b.released && b.pedalHold && !seen[b.note] {
+			seen[b.note] = true
+			out = append(out, b.note)
+		}
+	}
+	return out
+}
+
 // la voix doit-elle rester tenue (pédale ou hold du canal) ?
 func (e *Engine) held(b *vbase) bool {
 	return (e.sustain && b.ch.Pedal) || b.ch.Hold
@@ -564,6 +614,7 @@ func (e *Engine) NoteOff(tag int) {
 			}
 		}
 	}
+	e.lockHolds()
 	e.mu.Unlock()
 }
 
@@ -590,6 +641,7 @@ func (e *Engine) SetSustain(down bool) {
 func (e *Engine) SetHold(i int, on bool) {
 	e.mu.Lock()
 	e.ch[i].Hold = on
+	atomic.StoreInt32(&e.ch[i].holdLock, 0) // allumer ou éteindre HOLD rouvre toujours la piste
 	e.releaseHeld()
 	e.mu.Unlock()
 }
@@ -655,6 +707,9 @@ func (e *Engine) Control(cc, val int) {
 
 func (e *Engine) AllNotesOff() {
 	e.mu.Lock()
+	for _, ch := range e.ch {
+		atomic.StoreInt32(&ch.holdLock, 0)
+	}
 	for _, v := range e.voices {
 		b := v.base()
 		b.keyDown, b.pedalHold, b.sostHold = false, false, false
@@ -666,6 +721,9 @@ func (e *Engine) AllNotesOff() {
 func (e *Engine) Panic() {
 	e.mu.Lock()
 	e.voices = nil
+	for _, ch := range e.ch {
+		atomic.StoreInt32(&ch.holdLock, 0)
+	}
 	e.sustain, e.sost = false, false
 	e.mu.Unlock()
 }

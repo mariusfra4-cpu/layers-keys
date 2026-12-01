@@ -151,6 +151,14 @@ func (u *UI) knob(c *Canvas, id string, cx, cy, r float64, get func() float64, s
 		dbl:   func() { set(def) }})
 }
 
+// petit cadenas (HOLD verrouillé), centré sur cx, cy
+func drawLock(c *Canvas, cx, cy float64, col uint32) {
+	c.Arc(cx, cy-2, 2.8, math.Pi, 2*math.Pi, 1.5, col, 1)
+	c.Line(cx-2.8, cy-2, cx-2.8, cy, 1.5, col, 1)
+	c.Line(cx+2.8, cy-2, cx+2.8, cy, 1.5, col, 1)
+	c.RRect(cx-4.5, cy-0.5, 9, 6.5, 1.5, col, 1)
+}
+
 // curseur horizontal
 func (u *UI) slider(c *Canvas, id string, x, y, w, h int, v float64, set func(float64), def float64) {
 	v = clamp01(v)
@@ -471,7 +479,7 @@ func (u *UI) drawRow(c *Canvas, i int) {
 		if empty {
 			name, cat = u.labels[i], "Vide · double-clique pour charger"
 		} else {
-			cat = name + " · " + cat
+			cat = name + " · " + T(cat)
 			name = u.labels[i]
 		}
 	}
@@ -490,7 +498,18 @@ func (u *UI) drawRow(c *Canvas, i int) {
 		c.Text(x+194, y+9, 52, 15, zoneLabel(z), fontXs, colDark, 1)
 	}
 	c.Text(x+86, y+7, nw, 20, name, fontMdB, tc, 0)
-	c.Text(x+86, y+27, 160, 14, cat, fontXs, colText2, 0)
+	if hc := u.eng.HoldChord(i); len(hc) > 0 { // HOLD verrouillé : cadenas + nom de l'accord gardé, à la place de la catégorie
+		lbl := u.namer.Detect(hc).Name
+		if lbl == "" {
+			lbl = strings.Join(u.namer.Detect(hc).Notes, " ")
+		}
+		bw := mini(len([]rune(lbl))*7+30, 156)
+		c.RRect(float64(x+86), float64(y+26), float64(bw), 17, 8.5, colBlue, 0.95)
+		drawLock(c, float64(x+97), float64(y)+34.5, colDark)
+		c.Text(x+105, y+26, bw-22, 17, lbl, fontSm, colDark, 0)
+	} else {
+		c.Text(x+86, y+27, 160, 14, cat, fontXs, colText2, 0)
+	}
 
 	u.reg(region{r: r, id: fmt.Sprintf("row%d", i),
 		down: func(px, py int) { u.sel = i },
@@ -544,11 +563,13 @@ func (u *UI) drawRow(c *Canvas, i int) {
 
 	// volume et vumètre
 	c.Text(x+582, y+3, 154, 12, "VOLUME", fontXs, colText2, 0)
-	u.slider(c, fmt.Sprintf("vol%d", i), x+582, y+14, 154, 18, (ch.Vol+60)/66,
+	c.Rect(x+582+77, y+14, 1, 4, 0x8090a8, 0.8) // repère du milieu : 0 dB
+	c.Rect(x+582+77, y+28, 1, 4, 0x8090a8, 0.8)
+	u.slider(c, fmt.Sprintf("vol%d", i), x+582, y+14, 154, 18, volToPos(ch.Vol),
 		func(v float64) {
-			u.with(func() { ch.Vol = math.Round((v*66-60)*2) / 2 })
+			u.with(func() { ch.Vol = posToVol(v) })
 			u.markDirty()
-		}, 60.0/66)
+		}, 0.5)
 	c.RRectGrad(float64(x+582), float64(y+36), 154, 5, 2.5, 0x03060a, 0x0c1320, 1)
 	if lv := meterLevel(ch.peak); lv > 0 {
 		mc := uint32(colGreen)
@@ -584,7 +605,7 @@ func (u *UI) drawPanel(c *Canvas) {
 	if chSrc == nil && u.srcCfg[u.sel].Kind == "" {
 		cat = "AUCUN SON · CLIQUE SUR « CHARGER UN SON »"
 	} else if u.labels[u.sel] != "" {
-		cat = name + " · " + cat
+		cat = name + " · " + T(cat)
 	}
 	c.Text(px+16, py+50, panW-100, 14, cat, fontXs, colText2, 0)
 	sel := u.sel
@@ -910,6 +931,10 @@ func (u *UI) drawToast(c *Canvas) {
 
 func (u *UI) drawOverlay(c *Canvas) {
 	o := u.ov
+	if o.pop {
+		u.drawPopup(c, o)
+		return
+	}
 	c.Rect(0, 0, c.W, c.H, 0x000000, 0.62)
 	w, h := 640, 540
 	if o.input {

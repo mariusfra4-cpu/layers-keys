@@ -118,6 +118,19 @@ func init() {
 		"Choisir":                                                              {"Choose", "Elegir"},
 		"OK":                                                                   {"OK", "OK"},
 		"Annuler":                                                              {"Cancel", "Cancelar"},
+		// 1.0.1 : MIDI Learn au clic droit, choix du CC, HOLD verrouillé
+		"bouge un potard de ton clavier": {"move a knob on your keyboard", "mueve un potenciómetro de tu teclado"},
+		"Choisir le CC…":                 {"Choose the CC…", "Elegir el CC…"},
+		"Choisir le CC · %s":             {"Choose the CC · %s", "Elegir el CC · %s"},
+		"CC %d · %s":                     {"CC %d · %s", "CC %d · %s"},
+		"choisi":                         {"selected", "elegido"},
+		"Modulation":                     {"Modulation", "Modulación"},
+		"Expression":                     {"Expression", "Expresión"},
+		"Brillance":                      {"Brightness", "Brillo"},
+		"potard libre":                   {"free knob", "potenciómetro libre"},
+		"Autre numéro (0 à 127)…":        {"Other number (0 to 127)…", "Otro número (0 a 127)…"},
+		"Numéro du CC (0 à 127)":         {"CC number (0 to 127)", "Número del CC (0 a 127)"},
+		"Numéro invalide : choisis un nombre de 0 à 127.": {"Invalid number: choose a number from 0 to 127.", "Número no válido: elige un número de 0 a 127."},
 	} {
 		trTable[k] = v
 	}

@@ -50,8 +50,8 @@ func TestMidiLearn(t *testing.T) {
 	}
 	ch := u.eng.ch[0]
 	u.MidiMsg(0xB0 | 74<<8 | 127<<16)
-	if ch.Vol != 6 {
-		t.Fatalf("CC 127 → volume %v (attendu +6 dB)", ch.Vol)
+	if ch.Vol != volMax {
+		t.Fatalf("CC 127 → volume %v (attendu +10 dB)", ch.Vol)
 	}
 	u.MidiMsg(0xB0 | 74<<8 | 0)
 	if ch.Vol != -60 {

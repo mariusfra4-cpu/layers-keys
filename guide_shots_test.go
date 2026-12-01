@@ -103,5 +103,36 @@ func TestGuideShots(t *testing.T) {
 		u.OnShowLog = func() {}
 		shotPNG(t, dir, l.code+"_plugin", u)
 		u.Plugin = false
+		// HOLD verrouillé sur le pad : l'accord Fa Maj7 reste, la piste est fermée aux nouvelles notes
+		u.closeOverlay()
+		e.SetHold(1, true)
+		for k, n := range []int{53, 57, 60, 64} {
+			e.NoteOn(n, 100, 500+k)
+		}
+		for k := range []int{53, 57, 60, 64} {
+			e.NoteOff(500 + k)
+		}
+		u.sel = 1
+		u.Tick()
+		shotPNG(t, dir, l.code+"_hold", u)
+		e.SetHold(1, false)
+		e.Panic()
+		// clic droit sur le volume de la piste 2 : petit menu, puis choix du CC
+		drawUI(u)
+		r := u.find("vol1").r
+		mx, my := r.x+r.w*3/4, r.y+r.h/2
+		u.MouseMove(mx, my, false)
+		u.RightDown(mx, my)
+		shotPNG(t, dir, l.code+"_clic_droit", u)
+		u.openCCChooser("vol1", mx, my)
+		u.MouseMove(mx+60, my+20+2*30+10, false)
+		shotPNG(t, dir, l.code+"_choisir_cc", u)
+		u.closeOverlay()
+		u.learnSet("vol1", 7)
+		u.learnSet("pan0", 21)
+		u.toast = ""
+		u.MouseMove(1190, 780, false)
+		shotPNG(t, dir, l.code+"_cc_associe", u)
+		u.learnClear()
 	}
 }

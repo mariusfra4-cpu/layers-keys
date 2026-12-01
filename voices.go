@@ -111,6 +111,7 @@ type voiceI interface {
 
 type vbase struct {
 	tag                                                   int
+	note                                                  int // note jouée sur le clavier (avant octave et transposition)
 	ch                                                    *Channel
 	keyDown, pedalHold, sostHold, released, dead, evicted bool
 	age, trel, rel                                        float64
