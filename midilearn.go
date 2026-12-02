@@ -507,7 +507,7 @@ func (u *UI) openLearnList() {
 	u.host.Invalidate()
 }
 
-// repères dessinés sur les réglages : un point doré = déjà associé, un cadre doré = en attente d'un potard
+// repères dessinés sur les réglages : un point bleu = déjà associé, un cadre doré = en attente d'un potard
 func (u *UI) drawLearnMarks(c *Canvas) {
 	tgt := u.learnTarget()
 	m := u.learnMap()
@@ -524,15 +524,11 @@ func (u *UI) drawLearnMarks(c *Canvas) {
 		}
 		if r.id == tgt {
 			c.RRectStroke(float64(r.r.x-3), float64(r.r.y-3), float64(r.r.w+6), float64(r.r.h+6), 7, 2, colGold, 1)
-		} else if cc, ok := mapped[r.id]; ok { // petite étiquette bleue « CC n » sur le réglage associé
-			lbl := fmt.Sprintf("CC %d", cc)
-			bw := float64(len(lbl)*6 + 8)
-			bx, by := float64(r.r.x+r.r.w)-bw+4, float64(r.r.y)-7
-			if r.r.w < 60 { // petit bouton rond : l'étiquette se pose dessous, au centre
-				bx, by = float64(r.r.x)+float64(r.r.w)/2-bw/2, float64(r.r.y+r.r.h)-8
-			}
-			c.RRect(bx, by, bw, 13, 6.5, colBlue, 0.95)
-			c.Text(int(bx), int(by), int(bw), 13, lbl, fontXs, colDark, 1)
+		} else if _, ok := mapped[r.id]; ok { // un petit point bleu : ce réglage est piloté par un potard (le n° du CC est dans le clic droit)
+			px, py := float64(r.r.x+r.r.w-2), float64(r.r.y+2)
+			c.GlowCircle(px, py, 3.5, 4, colBlue, 0.5)
+			c.Circle(px, py, 4.6, 0x05080d, 1)
+			c.Circle(px, py, 3.6, colBlue, 1)
 		}
 	}
 }
