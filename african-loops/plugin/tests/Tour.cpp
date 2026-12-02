@@ -2,6 +2,7 @@
 // chaque écran (interface vide, analyse d'un dossier, loops rangées, lecture…).
 #include "TestLoops.h"
 #include "../Licence.h"
+#include "../SetLive.h"
 
 #include <atomic>
 #include <cstdio>
@@ -9,8 +10,8 @@
 
 namespace {
 
-void snapshot(juce::Component& c, const juce::File& out) {
-    auto img = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f);
+void snapshot(juce::Component& c, const juce::File& out, float scale = 1.0f) {
+    auto img = c.createComponentSnapshot(c.getLocalBounds(), true, scale);
     out.deleteFile();
     juce::FileOutputStream os(out);
     juce::PNGImageFormat png;
@@ -56,7 +57,7 @@ int main(int argc, char** argv) {
         {"Gospel/Sunday Service 100bpm.wav", 100, 4},    {"Coupe-Decale/Abidjan Night.wav", 124, 4},
         {"Coupe-Decale/Decale Chic 128bpm.wav", 128, 4}, {"Amapiano/Log Drum Soweto 112bpm.wav", 112, 4},
         {"amapiano_private_school.wav", 113, 4},         {"makossa_douala_groove.wav", 118, 4},
-        {"loop_sans_nom_01.wav", 95, 2},                 {"enregistrement 2024.wav", 80, 2},
+        {"Ndombolo Fire 95bpm.wav", 95, 2},              {"Church Shout 80bpm.wav", 80, 2},
         // packs téléchargés, rangés n'importe comment : chaque loop va à sa place
         {"Packs/Neo Soul Keys Vol 2/Drums/Neo Groove 01.wav", 84, 2}, {"Packs/Jazz Brushes/WAV/Brush Swing.wav", 110, 2},
         {"Packs/RnB Grooves 2024/90 bpm/Slow Jam.wav", 90, 2},        {"Packs/6-8 Worship/Kit 1/Ternaire Louange.wav", 66, 2},
@@ -158,6 +159,44 @@ int main(int argc, char** argv) {
     if (auto* search = findChild<juce::TextEditor>(*ed)) search->setText("groove", true);
     pause(400);
     snapshot(*ed, shots.getChildFile("08_recherche_groove.png"));
+
+    // 9. SET LIVE : un culte préparé, rangée par rangée ; un clic, la loop part sur le temps
+    if (auto* search = findChild<juce::TextEditor>(*ed)) search->setText({}, true);
+    setParam(proc, ids::metronome, 0);
+    setParam(proc, ids::sendFx, 0);
+    if (auto* live = findChild<SetLivePage>(*ed)) {
+        auto f = [&](const char* p) { return dir.getChildFile(juce::String::fromUTF8(p)).getFullPathName(); };
+        LiveSet set = LiveSet::starter(juce::String::fromUTF8("Culte du dimanche"));
+        set.rows[0].name = juce::String::fromUTF8("ENTRÉE");
+        set.rows[0].pads = {f("Gospel/Sunday Service 100bpm.wav"), f("Afrobeats/Accra Highlife Mix.wav"), f("Packs/iLive/Loops/Live Groove.wav")};
+        set.rows[1].name = "LOUANGE";
+        set.rows[1].pads = {f("Rumba/Sebene Groove.wav"), f("Rumba/Kinshasa Soft 90bpm.wav"), f("Coupe-Decale/Decale Chic 128bpm.wav"),
+                            f("Afrobeats/Lagos Street 104bpm.wav"), f("makossa_douala_groove.wav")};
+        set.rows[2].name = "ADORATION";
+        set.rows[2].pads = {f("Worship/Praise Night 72bpm.wav"), f("Worship/Adoration Groove.wav"), f("Packs/6-8 Worship/Kit 1/Ternaire Louange.wav"),
+                            f("Worship/Worship Slow 64bpm.wav")};
+        set.rows[3].name = "SORTIE";
+        set.rows[3].pads = {f("Gospel/Gospel Choir Drums.wav"), f("Afrobeats/Naija Bounce.wav")};
+        live->set() = set;
+        live->setVisible(true);
+        live->toFront(false);
+        live->launch(1, 0);
+        waitFor([&] { return proc.current() && proc.current()->file.getFileName() == "Sebene Groove.wav" && !proc.switchPending(); }, 15000);
+        pause(1800);
+        snapshot(*ed, shots.getChildFile("09_set_live.png"));
+        snapshot(*ed, shots.getChildFile("pub_set_live_HD.png"), 2.0f);
+        live->setVisible(false);
+    }
+
+    // 10. l'interface complète pour la présentation : toute la bibliothèque, une loop en lecture, effets
+    styles->selectRow(1);  // « Toutes les loops »
+    pause(200);
+    setParam(proc, ids::sendFx, 1);
+    setParam(proc, ids::warmth, 0.35f);
+    list->repaint();
+    pause(1800);
+    snapshot(*ed, shots.getChildFile("10_interface_complete.png"));
+    snapshot(*ed, shots.getChildFile("pub_interface_HD.png"), 2.0f);
 
     // mesure : coût d'un rafraîchissement complet de l'interface (100 fois)
     {
