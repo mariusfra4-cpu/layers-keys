@@ -3,6 +3,7 @@
 #include "TestLoops.h"
 #include "../Licence.h"
 #include "../SetLive.h"
+#include "../Lang.h"
 
 #include <atomic>
 #include <cstdio>
@@ -37,11 +38,113 @@ void pause(int ms) { waitFor([] { return false; }, ms); }
 
 }  // namespace
 
+// --presentation : photos pour les réseaux (interface complète et SET LIVE), en français et en anglais,
+// avec une bibliothèque aux noms familiers des clients (Highlife, I Love, Afrobeat, Jazz Swing, Worship, Zben…)
+int presentation(const juce::File& shots) {
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops JB Praise");
+    dir.deleteRecursively();
+    struct L { const char* path; double bpm; int bars; };
+    const L loops[] = {
+        {"Highlife/Ghana Highlife Classic 118bpm.wav", 118, 4}, {"Highlife/Palm Wine Highlife.wav", 112, 4},
+        {"Highlife/Kumasi Highlife Groove.wav", 120, 4},        {"I Love/I Love Ghana Praise 120bpm.wav", 120, 4},
+        {"I Love/I Love Jesus Shout.wav", 126, 4},              {"I Love/I Love Adoration 90bpm.wav", 90, 4},
+        {"Afrobeat/Afrobeat Lagos 104bpm.wav", 104, 4},         {"Afrobeat/Afrobeat Naija Bounce.wav", 108, 4},
+        {"Afrobeat/Afrobeat Praise Party.wav", 102, 4},         {"Jazz/Jazz Swing Brushes 120bpm.wav", 120, 4},
+        {"Jazz/Jazz Swing Gospel.wav", 132, 4},                 {"Worship/Worship Slow 68bpm.wav", 68, 4},
+        {"Worship/Worship Adoration Soft.wav", 64, 4},          {"Worship/Worship Praise Night 72bpm.wav", 72, 4},
+        {"Worship/Worship 6-8 Ternaire.wav", 66, 2},            {"Zben/Zben Kinshasa 140bpm.wav", 140, 4},
+        {"Zben/Zben Seben Fire.wav", 136, 4},                   {"Zben/Zben Louange Congo.wav", 132, 4},
+        {"Rumba/Rumba Congolaise Douce 90bpm.wav", 90, 4},      {"Gospel/Church Shout 150bpm.wav", 150, 4},
+        {"Gospel/Gospel Sunday Service 100bpm.wav", 100, 4},    {"Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav", 128, 4},
+        {"Makossa/Makossa Douala Groove 118bpm.wav", 118, 4},   {"Amapiano/Amapiano Log Drum 112bpm.wav", 112, 4},
+    };
+    unsigned seed = 7;
+    for (auto& l : loops) writeLoop(dir.getChildFile(juce::String::fromUTF8(l.path)), l.bpm, l.bars, seed++);
+    auto f = [&](const char* p) { return dir.getChildFile(juce::String::fromUTF8(p)).getFullPathName(); };
+
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    std::atomic<bool> run{true};
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        while (run) {
+            proc.processBlock(buf, midi);
+            std::this_thread::sleep_for(std::chrono::microseconds(10667));
+        }
+    });
+    std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+    ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+    pause(300);
+    proc.scanFolderAsync(dir);
+    waitFor([&] { return !proc.isScanning(); }, 60000);
+    pause(300);
+    auto* styles = findChild<juce::ListBox>(*ed, "styles");
+    auto* list = findChild<juce::ListBox>(*ed, "loops");
+    if (styles) styles->selectRow(1);  // « Toutes les loops »
+    proc.loadLoopAsync(dir.getChildFile("Highlife/Ghana Highlife Classic 118bpm.wav"));
+    waitFor([&] { return !proc.isLoading(); }, 20000);
+    proc.setPlaying(true);
+    setParam(proc, ids::sendFx, 1);
+    setParam(proc, ids::warmth, 0.35f);
+    if (list) list->scrollToEnsureRowIsOnscreen(0);
+    pause(2200);
+
+    auto* live = findChild<SetLivePage>(*ed);
+    const struct { lang::Id id; const char* tag; const char* set; const char* rows[4]; } langs[] = {
+        {lang::Fr, "FR", "Culte du dimanche", {"ENTRÉE", "LOUANGE", "ADORATION", "SORTIE"}},
+        {lang::En, "EN", "Sunday Service", {"OPENING", "PRAISE", "WORSHIP", "CLOSING"}},
+    };
+    for (auto& L : langs) {
+        lang::set(L.id);
+        if (live) live->setVisible(false);
+        pause(400);
+        if (list) list->repaint();
+        // la fin de la liste des styles : Highlife, I Love, Jazz, Worship… (les noms que les clients connaissent)
+        if (styles) styles->scrollToEnsureRowIsOnscreen(styles->getModel()->getNumRows() - 1);
+        pause(200);
+        snapshot(*ed, shots.getChildFile(juce::String("African-Loops-Pro-interface-") + L.tag + ".png"), 2.0f);
+        if (live) {
+            LiveSet set = LiveSet::starter(juce::String::fromUTF8(L.set));
+            for (int r = 0; r < 4; ++r) set.rows[(size_t)r].name = juce::String::fromUTF8(L.rows[r]);
+            set.rows[0].pads = {f("Gospel/Gospel Sunday Service 100bpm.wav"), f("Highlife/Ghana Highlife Classic 118bpm.wav"),
+                                f("Afrobeat/Afrobeat Praise Party.wav"), f("Jazz/Jazz Swing Gospel.wav")};
+            set.rows[1].pads = {f("I Love/I Love Ghana Praise 120bpm.wav"), f("Zben/Zben Kinshasa 140bpm.wav"), f("Zben/Zben Seben Fire.wav"),
+                                f("Highlife/Palm Wine Highlife.wav"), f("Afrobeat/Afrobeat Lagos 104bpm.wav"), f("Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav"),
+                                f("Gospel/Church Shout 150bpm.wav")};
+            set.rows[2].pads = {f("Worship/Worship Praise Night 72bpm.wav"), f("Worship/Worship Slow 68bpm.wav"), f("Worship/Worship 6-8 Ternaire.wav"),
+                                f("I Love/I Love Adoration 90bpm.wav"), f("Rumba/Rumba Congolaise Douce 90bpm.wav")};
+            set.rows[3].pads = {f("Highlife/Kumasi Highlife Groove.wav"), f("Makossa/Makossa Douala Groove 118bpm.wav"),
+                                f("Amapiano/Amapiano Log Drum 112bpm.wav")};
+            live->set() = set;
+            live->setVisible(true);
+            live->toFront(false);
+            live->launch(1, 1);
+            waitFor([&] { return proc.current() && proc.current()->file.getFileName() == "Zben Kinshasa 140bpm.wav" && !proc.switchPending(); }, 15000);
+            pause(1500);
+            snapshot(*ed, shots.getChildFile(juce::String("African-Loops-Pro-Set-Live-") + L.tag + ".png"), 2.0f);
+            live->setVisible(false);
+            proc.loadLoopAsync(dir.getChildFile("Highlife/Ghana Highlife Classic 118bpm.wav"));
+            waitFor([&] { return proc.current() && proc.current()->file.getFileName() == "Ghana Highlife Classic 118bpm.wav" && !proc.switchPending(); }, 15000);
+            pause(1500);
+        }
+    }
+    lang::set(lang::Fr);
+    run = false;
+    audio.join();
+    ed.reset();
+    dir.deleteRecursively();
+    return 0;
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
     shots.createDirectory();
+    if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
 
     // un dossier de loops comme celui d'un musicien
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Mes Loops");
