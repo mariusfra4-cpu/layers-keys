@@ -443,10 +443,20 @@ int main(int argc, char** argv) {
                 f.replaceWithData(bytes.data(), bytes.size());
                 le->setVisible(true);
                 le->toFront(false);
+                // l'ouverture ne fige jamais la fenêtre : l'analyse se fait à côté
+                const auto t0 = juce::Time::getMillisecondCounterHiRes();
                 CHECK(le->open(f), "éditeur : la loop ne s'ouvre pas");
-                CHECK(std::abs(le->startSeconds() - 4 * beat) < 0.03, "éditeur : début proposé à %.3f s au lieu de %.3f", le->startSeconds(), 4 * beat);
-                CHECK(std::abs(le->tempo() - 72) < 0.2, "éditeur : tempo proposé %.2f", le->tempo());
+                const double openMs = juce::Time::getMillisecondCounterHiRes() - t0;
+                CHECK(openMs < 60, "éditeur : l'ouverture bloque la fenêtre %.0f ms", openMs);
+                CHECK(waitFor([&] { return !le->busy(); }, 15000) && le->current() == f, "éditeur : la loop n'est pas chargée");
+                CHECK(std::abs(le->startSeconds() - 4 * beat) < 0.005, "éditeur : début proposé à %.4f s au lieu de %.4f", le->startSeconds(), 4 * beat);
+                CHECK(std::abs(le->tempo() - 72) < 0.01, "éditeur : tempo proposé %.2f", le->tempo());
                 CHECK(le->lengthBars() == 4, "éditeur : %d mesures", le->lengthBars());
+                CHECK(le->gridScore() > 0.7, "éditeur : coups sur la grille %.0f %%", le->gridScore() * 100);
+                // clics rapides d'une loop à l'autre : la dernière demandée gagne
+                le->open(dir.getChildFile("Afrobeats/Lagos Street.wav"));
+                le->open(f);
+                CHECK(waitFor([&] { return !le->busy(); }, 15000) && le->current() == f, "éditeur : clics rapides, mauvaise loop");
                 waitFor([] { return false; }, 150);
                 snapshot(*ed, shots.getChildFile("19_modifier_loop.png"));
                 juce::File copy;
@@ -454,9 +464,27 @@ int main(int argc, char** argv) {
                 Audio back;
                 CHECK(loadWAV(copy.getFullPathName().toStdString(), back, err), "copie illisible");
                 CHECK(back.metaBPM == 72 && std::abs(back.seconds() - 16 * beat) < 0.01, "copie : %.2f BPM, %.3f s", back.metaBPM, back.seconds());
+                // enregistrer dans la loop, puis en modifier une autre : tout doit continuer à marcher
+                auto f2 = dir.getChildFile("Worship/Avec Decompte 2.wav");
+                f.copyFileTo(f2);
+                CHECK(le->open(f2) && waitFor([&] { return !le->busy(); }, 15000), "éditeur : deuxième loop");
+                juce::File saved;
+                CHECK(le->save(false, &saved) && saved == f2, "éditeur : enregistrement dans la loop");
+                CHECK(le->startSeconds() == 0 && std::abs(le->tempo() - 72) < 0.01, "éditeur : après enregistrement, début %.3f", le->startSeconds());
+                Audio cut;
+                CHECK(loadWAV(f2.getFullPathName().toStdString(), cut, err) && std::abs(cut.seconds() - 16 * beat) < 0.01 && cut.metaBPM == 72,
+                      "loop enregistrée : %.3f s, %.2f BPM", cut.seconds(), cut.metaBPM);
+                const auto other = dir.getChildFile("Afrobeats/Lagos Street.wav");
+                CHECK(le->open(other) && waitFor([&] { return !le->busy(); }, 15000) && le->current() == other,
+                      "éditeur : impossible de modifier une autre loop après un enregistrement");
+                CHECK(std::abs(le->tempo() - 104) < 0.01 && le->startSeconds() < 0.002 && le->lengthBars() == 4,
+                      "éditeur : Lagos Street calée à %.2f BPM, début %.3f, %d mesures", le->tempo(), le->startSeconds(), le->lengthBars());
+                waitFor([&] { return !proc->isScanning(); }, 20000);
                 le->setVisible(false);
                 copy.deleteFile();
                 f.deleteFile();
+                f2.deleteFile();
+                juce::File(LoopEditorPage::originalsFolder().getChildFile("Avec Decompte 2.wav")).deleteFile();
             }
             proc->loadLoopAsync(dir.getChildFile("Worship/Adoration Groove.wav"));  // la suite des tests part de cette loop
             waitFor([&] { return proc->current() && proc->current()->file.getFileName() == "Adoration Groove.wav" && !proc->switchPending(); }, 10000);

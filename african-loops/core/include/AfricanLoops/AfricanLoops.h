@@ -147,6 +147,18 @@ struct LoopInfo {
 
 // Analyse complète (tempo + percussions).
 LoopInfo analyse(const Audio& a, const std::string& filename);
+
+// Calage sur le temps (éditeur de loop) : vrai premier temps, tempo exact, longueur en mesures.
+struct GridFit {
+    double start = 0;      // secondes : le premier temps
+    double bpm = 0;
+    int bars = 0;          // mesures de 4 temps (1, 2, 4, 8, 16)
+    double countIn = 0;    // décompte aux baguettes trouvé (secondes, 0 = aucun)
+    double onGrid = 0;     // part des coups qui tombent sur la grille (0..1)
+    double confidence = 0;
+    std::vector<double> hits;  // coups (secondes), pour l'aimant des repères
+};
+GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCountIn);
 // Analyse + une piste par percussion trouvée (ou la loop entière s'il n'y en a pas).
 LoopInfo separate(const Audio& a, const std::string& filename, std::vector<Stem>& stems);
 // Séparation seule, avec une analyse déjà faite (celle de la bibliothèque) : très rapide.

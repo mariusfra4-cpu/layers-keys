@@ -146,25 +146,33 @@ LoopEditorPage::LoopEditorPage(AfricanLoopsProcessor& p) : proc(p) {
 
 LoopEditorPage::~LoopEditorPage() {
     stopTimer();
+    pool.removeAllJobs(true, 10000);
     list.setModel(nullptr);
 }
 
 void LoopEditorPage::visibilityChanged() {
     if (isVisible()) {
         rebuildList();
-        if (file == juce::File())
-            if (auto c = proc.current()) open(c->file);  // la loop en cours, tout de suite
+        if (file == juce::File() && pending == juce::File())
+            if (auto c = proc.current(); c && c->file.existsAsFile() && !c->file.getFileName().startsWith("apercu"))
+                open(c->file);  // la loop en cours, tout de suite
         startTimerHz(20);
     } else {
         stopTimer();
     }
 }
 
-void LoopEditorPage::timerCallback() { repaint(waveArea()); }
+void LoopEditorPage::timerCallback() {
+    // la bibliothèque a été relue (après un enregistrement) : la liste suit, sans perdre sa place
+    if (auto lib = proc.library(); lib.get() != shownLib) rebuildList();
+    repaint(waveArea());
+    if (busy()) repaint();
+}
 
 void LoopEditorPage::rebuildList() {
     rows.clear();
     auto lib = proc.library();
+    shownLib = lib.get();
     if (!lib) return list.updateContent();
     const auto q = search.getText().trim().toLowerCase();
     const juce::File root(juce::String::fromUTF8(lib->root.c_str()));
@@ -183,15 +191,21 @@ void LoopEditorPage::rebuildList() {
         }
         rows.add(r);
     }
-    std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.check && !b.check; });
+    // les loops à caler d'abord, puis par ordre alphabétique (toujours le même ordre)
+    std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
+        if (a.check != b.check) return a.check;
+        return a.name.compareNatural(b.name) < 0;
+    });
+    const int top = list.getVerticalPosition() > 0 ? list.getRowContainingPosition(4, 4) : 0;
     list.updateContent();
+    if (top > 0) list.scrollToEnsureRowIsOnscreen(top);
     list.repaint();
 }
 
 void LoopEditorPage::paintListBoxItem(int row, juce::Graphics& g, int w, int h, bool selected) {
     if (row < 0 || row >= rows.size()) return;
     const auto& r = rows.getReference(row);
-    const bool cur = r.file == file;
+    const bool cur = r.file == file || r.file == pending;
     if (cur || selected) {
         g.setColour(col::amber.withAlpha(0.16f));
         g.fillRect(0, 0, w, h);
@@ -220,61 +234,99 @@ void LoopEditorPage::listBoxItemClicked(int row, const juce::MouseEvent&) {
 }
 
 bool LoopEditorPage::open(const juce::File& f) {
-    Audio a;
-    juce::String err;
-    {
-        africanloops::KeepCountIn keep;  // on montre le fichier tel qu'il est, décompte compris
-        if (!AfricanLoopsProcessor::loadAudio(f, a, err)) {
-            status = err;
-            statusOk = false;
-            repaint();
-            return false;
-        }
+    if (!f.existsAsFile()) {
+        status = TR("Fichier introuvable : la bibliothèque va être relue.");
+        statusOk = false;
+        if (proc.libraryFolder().isDirectory()) proc.scanFolderAsync(proc.libraryFolder(), true);
+        repaint();
+        return false;
     }
-    file = f;
-    raw = std::move(a);
-    // attaques (pour l'aimant des repères) et calage proposé
-    auto info = africanloops::analyse(raw, "");
-    hits.clear();
-    for (const auto& h : info.hits) hits.push_back(h.time);
-    viewFrom = 0;
-    viewTo = std::max(0.1, raw.seconds());
-    autoAlign();
-    origBpm = bpm;
-    origStart = startSec;
-    origBars = bars;
-    status = TR("Calage proposé. Vérifiez à l'écoute, ajustez si besoin, puis enregistrez.");
+    const int g = ++gen;
+    pending = f;
+    status = TR("Analyse de la loop…");
     statusOk = true;
     list.repaint();
-    refreshPeaks();
+    repaint();
+    const bool trim = trimCount.getToggleState();
+    ++working;
+    juce::Component::SafePointer<LoopEditorPage> safe(this);
+    pool.addJob([safe, g, f, trim] {
+        struct Result {
+            Audio a;
+            africanloops::GridFit fit;
+            juce::String err;
+            bool ok = false;
+        };
+        auto r = std::make_shared<Result>();
+        {
+            africanloops::KeepCountIn keep;  // on montre le fichier tel qu'il est, décompte compris
+            r->ok = AfricanLoopsProcessor::loadAudio(f, r->a, r->err);
+        }
+        if (r->ok) r->fit = africanloops::fitGrid(r->a, f.getFileName().toStdString(), trim);
+        juce::MessageManager::callAsync([safe, g, f, r] {
+            if (!safe) return;
+            auto& p = *safe;
+            --p.working;
+            if (g != p.gen) return;  // une autre loop a été demandée entre-temps
+            p.pending = juce::File();
+            if (!r->ok) {
+                p.status = r->err;
+                p.statusOk = false;
+                p.list.repaint();
+                p.repaint();
+                return;
+            }
+            p.file = f;
+            p.raw = std::move(r->a);
+            p.viewFrom = 0;
+            p.viewTo = std::max(0.1, p.raw.seconds());
+            p.applyFit(r->fit, true);
+            p.list.repaint();
+            p.refreshPeaks();
+        });
+    });
     return true;
 }
 
-void LoopEditorPage::autoAlign() {
-    if (raw.frames() == 0) return;
-    // 1. premier temps : après le décompte aux baguettes, sinon la première attaque franche
-    const int c = trimCount.getToggleState() ? africanloops::countInLength(raw) : 0;
-    startSec = c > 0 ? (double)c / raw.rate : (!hits.empty() && hits.front() < 0.6 ? hits.front() : 0.0);
-    // 2. tempo exact du morceau à partir de ce premier temps
-    Audio rest;
-    rest.rate = raw.rate;
-    const auto from = (size_t)std::lround(startSec * raw.rate);
-    rest.L.assign(raw.L.begin() + (long)std::min(from, raw.L.size()), raw.L.end());
-    rest.R.assign(raw.R.begin() + (long)std::min(from, raw.R.size()), raw.R.end());
-    const auto info = africanloops::analyse(rest, file.getFileName().toStdString());
-    if (info.tempo.bpm > 0) bpm = info.tempo.bpm;
-    if (std::abs(bpm - std::round(bpm)) < 0.1) bpm = std::round(bpm);  // tempos de studio : nombres entiers
+void LoopEditorPage::applyFit(const africanloops::GridFit& g, bool remember) {
+    if (g.bpm > 0) bpm = g.bpm;
+    startSec = g.start;
+    bars = std::max(1, g.bars);
     sig = 0;
-    sigSeg.setSelected(0);
-    // 3. longueur : le plus grand nombre de mesures entier (1, 2, 4, 8) qui tient dans le son
-    const double avail = raw.seconds() - startSec;
-    bars = 1;
-    for (int b : {8, 4, 2, 1})
-        if (b * barSeconds() <= avail + 0.03) {
-            bars = b;
-            break;
-        }
+    onGrid = g.onGrid;
+    countInSec = g.countIn;
+    hits = g.hits;
+    if (remember) {
+        origBpm = bpm;
+        origStart = startSec;
+        origBars = bars;
+    }
+    status = TR("Calée : premier temps trouvé, tempo et longueur mesurés.") + " " +
+             (onGrid >= 0.7 ? TR("Écoutez, puis enregistrez.") : TR("Loop libre ou irrégulière : vérifiez à l'écoute."));
+    if (countInSec > 0) status = TR("Décompte aux baguettes retiré.") + " " + status;
+    statusOk = onGrid >= 0.5;
     changed();
+}
+
+void LoopEditorPage::autoAlign() {
+    if (raw.frames() == 0 || busy()) return;
+    const int g = ++gen;
+    const bool trim = trimCount.getToggleState();
+    auto copy = std::make_shared<Audio>(raw);
+    const auto name = file.getFileName().toStdString();
+    status = TR("Calage en cours…");
+    statusOk = true;
+    repaint();
+    ++working;
+    juce::Component::SafePointer<LoopEditorPage> safe(this);
+    pool.addJob([safe, g, copy, name, trim] {
+        auto fit = std::make_shared<africanloops::GridFit>(africanloops::fitGrid(*copy, name, trim));
+        juce::MessageManager::callAsync([safe, g, fit] {
+            if (!safe) return;
+            --safe->working;
+            if (g == safe->gen) safe->applyFit(*fit, false);
+        });
+    });
 }
 
 void LoopEditorPage::nudge(double ms) {
@@ -296,7 +348,7 @@ void LoopEditorPage::changed() {
     repaint();
 }
 
-juce::Rectangle<int> LoopEditorPage::waveArea() const { return {300, 108, getWidth() - 314, getHeight() - 108 - 196}; }
+juce::Rectangle<int> LoopEditorPage::waveArea() const { return {300, 146, getWidth() - 314, getHeight() - 146 - 196}; }
 
 double LoopEditorPage::xToSec(float x) const {
     auto a = waveArea().toFloat();
@@ -380,11 +432,25 @@ void LoopEditorPage::paint(juce::Graphics& g) {
     engr("MESURE", 300 + 390, 60);
     engr("LONGUEUR", 300 + 618, 86);
     ui::drawEngraved(g, TR("mesures"), {300 + 862, 64, 70, 20}, 9.f, juce::Justification::centredLeft);
-    // nom de la loop
-    g.setColour(juce::Colours::white);
-    g.setFont(ui::font(14.f, true));
-    g.drawText(file == juce::File() ? TR("Choisissez une loop dans la liste") : file.getFileNameWithoutExtension(),
-               juce::Rectangle<int>(300, 18, 560, 22).translated(260, -4), juce::Justification::centredLeft, true);
+    // nom de la loop : sa propre ligne (les noms longs ne passent plus sous les boutons)
+    {
+        auto nb = juce::Rectangle<float>(300, 102, (float)getWidth() - 314, 32);
+        ui::drawLcd(g, nb, 4);
+        auto in = nb.reduced(12, 0);
+        juce::String right;
+        if (busy()) right = TR("Analyse…");
+        else if (raw.frames() > 0) right = juce::String(bpm, 2) + " BPM  ·  " + juce::String(bars) + " " + TR("mesures") + "  ·  " +
+                                           TR("grille") + " " + juce::String(juce::roundToInt(onGrid * 100)) + " %";
+        g.setFont(ui::font(11.5f, true));
+        const float rw = g.getCurrentFont().getStringWidthFloat(right) + 8;
+        g.setColour(onGrid >= 0.7 || busy() ? col::amber : col::red.brighter(0.3f));
+        g.drawText(right, in.removeFromRight(rw), juce::Justification::centredRight);
+        const auto shown = pending != juce::File() ? pending : file;
+        g.setColour(juce::Colours::white);
+        g.setFont(ui::font(14.f, true));
+        g.drawFittedText(shown == juce::File() ? TR("Choisissez une loop dans la liste") : shown.getFileNameWithoutExtension(),
+                         in.toNearestInt(), juce::Justification::centredLeft, 1, 0.8f);
+    }
 
     // forme d'onde
     auto wa = waveArea().toFloat();
@@ -419,6 +485,14 @@ void LoopEditorPage::paint(juce::Graphics& g) {
             g.setColour(in ? col::amber : juce::Colour(0xff6b5030));
             g.fillRect(px, mid - a, 1.f, a * 2);
         }
+        // grille par-dessus le son : chaque temps, et les mesures plus marquées
+        for (int i = -((int)std::ceil((startSec - viewFrom) / beat)); i <= nBeats; ++i) {
+            const double t = startSec + i * beat;
+            if (t < viewFrom || t > viewTo) continue;
+            const bool barLine = (i % (int)beatsPerBar() + (int)beatsPerBar()) % (int)beatsPerBar() == 0;
+            g.setColour(barLine ? juce::Colours::white.withAlpha(0.55f) : juce::Colours::black.withAlpha(0.45f));
+            g.drawLine(secToX(t), wa.getY() + 16, secToX(t), wa.getBottom(), 1.f);
+        }
         // hors de la boucle : assombri
         g.setColour(juce::Colours::black.withAlpha(0.5f));
         if (s0 > wa.getX()) g.fillRect(wa.getX(), wa.getY(), s0 - wa.getX(), wa.getHeight());
@@ -444,8 +518,13 @@ void LoopEditorPage::paint(juce::Graphics& g) {
                 g.setColour(juce::Colours::white);
                 g.drawLine(px, wa.getY(), px, wa.getBottom(), 1.5f);
             }
-    } else {
+    } else if (!busy()) {
         ui::drawGlowText(g, TR("Choisissez une loop dans la liste"), wa, ui::font(14.f, true), col::lcdDim);
+    }
+    if (busy()) {
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillRect(wa);
+        ui::drawGlowText(g, TR("Analyse de la loop…"), wa, ui::font(15.f, true), col::amber);
     }
     // outils
     const int ty = waveArea().getBottom() + 12;
@@ -457,7 +536,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
     // état et conseil
     g.setColour(statusOk ? col::lcdText : col::red);
     g.setFont(ui::font(12.f));
-    g.drawFittedText(status, juce::Rectangle<int>(604, ty + 84, getWidth() - 604 - 14, 40), juce::Justification::centredLeft, 2);
+    g.drawFittedText(status, juce::Rectangle<int>(604, ty + 84, getWidth() - 604 - 14, 40), juce::Justification::centredLeft, 2, 0.95f);
 }
 
 void LoopEditorPage::mouseMove(const juce::MouseEvent& e) {
@@ -550,7 +629,7 @@ void LoopEditorPage::preview(bool after) {
 }
 
 bool LoopEditorPage::save(bool asCopy, juce::File* written) {
-    if (raw.frames() == 0 || file == juce::File()) return false;
+    if (raw.frames() == 0 || file == juce::File() || busy()) return false;
     const auto bytes = africanloops::encodeWAV(selection(), bpm, (int)std::lround(bars * beatsPerBar()));
     juce::File dest;
     if (asCopy) {
@@ -578,12 +657,39 @@ bool LoopEditorPage::save(bool asCopy, juce::File* written) {
     if (written) *written = dest;
     status = asCopy ? TR("Copie calée enregistrée à côté de la loop.") : TR("Loop calée et enregistrée. L'original est dans Documents / African Loops / Originaux.");
     statusOk = true;
-    // la bibliothèque relit la loop (tempo écrit dans le fichier) et elle rejoue tout de suite
+    // la liste suit tout de suite (un MP3 devient un WAV calé), puis la bibliothèque relit la loop
+    for (auto& r : rows)
+        if (r.file == file || r.file == dest) {
+            if (!asCopy) r.file = dest;
+            r.bpm = bpm;
+            r.check = false;
+        }
+    list.repaint();
     const auto folder = proc.libraryFolder();
     if (folder.isDirectory()) proc.scanFolderAsync(folder, true);
+    if (!asCopy) {
+        // la loop calée commence maintenant pile sur le premier temps : elle est rouverte telle qu'enregistrée
+        const double shift = startSec, len = bars * barSeconds();
+        file = dest;
+        {
+            africanloops::KeepCountIn keep;
+            juce::String e;
+            Audio back;
+            if (AfricanLoopsProcessor::loadAudio(dest, back, e)) raw = std::move(back);
+        }
+        std::vector<double> moved;
+        for (double h : hits)
+            if (h >= shift - 0.001 && h < shift + len) moved.push_back(std::max(0.0, h - shift));
+        hits = std::move(moved);
+        startSec = origStart = 0;
+        origBpm = bpm;
+        origBars = bars;
+        viewFrom = 0;
+        viewTo = std::max(0.1, raw.seconds());
+        refreshPeaks();
+        changed();
+    }
     proc.chooseLoop(dest);
-    file = dest;
-    open(dest);
     return true;
 }
 

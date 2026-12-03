@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <chrono>
 #include <random>
 #include <set>
 
@@ -916,6 +917,72 @@ static void testProcess() {
     CHECK(energy(o, 0, 1100) == 0 && !l.isPlaying(), "ne s'arrête pas");
 }
 
+// Calage sur le temps (« Modifier une loop ») : vrai premier temps, tempo exact, longueur
+static void testFitGrid() {
+    current = "calage sur le temps";
+    struct Case {
+        const char* name;
+        Audio a;
+        double start, bpm;
+        int bars;
+    };
+    std::vector<Case> cases;
+    auto pad = [](const Audio& g, const std::vector<float>& lead) {
+        Audio a = g;
+        a.L.insert(a.L.begin(), lead.begin(), lead.end());
+        a.R = a.L;
+        return a;
+    };
+    // 1. loop coupée pile
+    cases.push_back({"loop coupée pile", synthLoop(96, 4, 0), 0, 96, 4});
+    // 2. silence au début
+    cases.push_back({"silence au début", pad(synthLoop(104, 2, 0), std::vector<float>((size_t)(0.37 * kRate), 0.f)), 0.37, 104, 2});
+    // 3. décompte aux baguettes
+    {
+        const double beat = 0.6;
+        std::vector<float> lead((size_t)std::lround(4 * beat * kRate), 0.f);
+        for (int k = 0; k < 4; ++k)
+            for (int i = 0; i < 1500; ++i)
+                lead[(size_t)(std::lround(k * beat * kRate) + i)] = 0.6f * (float)std::sin(2 * kPi * 3200.0 * i / kRate) * (float)std::exp(-i / 180.0);
+        cases.push_back({"décompte aux baguettes", pad(synthLoop(100, 2, 0), lead), 4 * beat, 100, 2});
+    }
+    // 4. un petit coup juste avant le premier temps (levée)
+    {
+        const double six = 60.0 / 92 / 4;
+        std::vector<float> lead((size_t)std::lround(six * kRate), 0.f);
+        for (size_t i = 0; i < lead.size() && i < 2000; ++i) lead[i] = 0.25f * (float)std::sin(2 * kPi * 330.0 * (double)i / kRate) * (float)std::exp(-(double)i / 1500.0);
+        cases.push_back({"levée avant le premier temps", pad(synthLoop(92, 2, 0), lead), six, 92, 2});
+    }
+    // 5. réverbération qui dépasse à la fin
+    {
+        Audio a = synthLoop(88, 4, 0);
+        std::mt19937 rng(3);
+        std::uniform_real_distribution<double> nz(-1, 1);
+        for (int i = 0; i < (int)(0.7 * kRate); ++i) a.L.push_back(0.05f * (float)nz(rng) * (float)std::exp(-i / (0.15 * kRate)));
+        a.R = a.L;
+        cases.push_back({"réverbération à la fin", a, 0, 88, 4});
+    }
+    // 6. fichier un peu trop long (silence d'encodeur)
+    cases.push_back({"30 ms de trop", synthLoop(120, 4, 0.03), 0, 120, 4});
+    // 7. tempo non entier
+    cases.push_back({"tempo 87,5", synthLoop(87.5, 2, 0), 0, 87.5, 2});
+    // 8. décompte + silence + loop longue
+    {
+        std::vector<float> lead((size_t)(0.21 * kRate), 0.f);
+        cases.push_back({"8 mesures avec silence", pad(synthLoop(128, 8, 0), lead), 0.21, 128, 8});
+    }
+    for (auto& c : cases) {
+        const auto t0 = std::chrono::steady_clock::now();
+        const auto g = fitGrid(c.a, "loop.wav", true);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        std::printf("  calage « %s » : début %.4f s (attendu %.4f), %.2f BPM (attendu %.2f), %d mesures (attendu %d), grille %.0f %%, %.0f ms\n",
+                    c.name, g.start, c.start, g.bpm, c.bpm, g.bars, c.bars, g.onGrid * 100, ms);
+        CHECK(std::abs(g.start - c.start) < 0.006, "%s : début %.4f au lieu de %.4f", c.name, g.start, c.start);
+        CHECK(std::abs(g.bpm - c.bpm) < 0.06, "%s : %.3f BPM au lieu de %.2f", c.name, g.bpm, c.bpm);
+        CHECK(g.bars == c.bars, "%s : %d mesures au lieu de %d", c.name, g.bars, c.bars);
+    }
+}
+
 int main() {
     testTempoFromLength();
     testTempoVarious();
@@ -934,6 +1001,7 @@ int main() {
     testPrecision();
     testSeamlessFiles();
     testCountIn();
+    testFitGrid();
     testSwitchOnNextBar();
     testMeters();
     testHostClock();

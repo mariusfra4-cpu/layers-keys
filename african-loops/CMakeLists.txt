@@ -14,7 +14,8 @@ add_library(AfricanLoopsCore STATIC
   core/src/Tempo.cpp
   core/src/Percussion.cpp
   core/src/Library.cpp
-  core/src/Looper.cpp)
+  core/src/Looper.cpp
+  core/src/Align.cpp)
 target_include_directories(AfricanLoopsCore PUBLIC core/include)
 set_target_properties(AfricanLoopsCore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 find_package(Threads REQUIRED)

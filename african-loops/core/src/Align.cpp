@@ -1,0 +1,211 @@
+// Calage d'une loop sur le temps (éditeur « Modifier une loop ») :
+// le logiciel trouve lui-même le vrai premier temps, le tempo exact et la longueur.
+//
+// 1. Le décompte aux baguettes et le silence du début sont écartés, puis la loop est analysée une seule fois
+//    (coups, grosse caisse, tempo).
+// 2. Plusieurs débuts possibles sont essayés (les coups francs du début, surtout la grosse caisse), avec le tempo
+//    trouvé et ceux que donne la longueur du fichier (une loop bien coupée dure un nombre entier de mesures).
+// 3. Pour chaque essai, la grille (doubles croches) est ajustée sur les coups par moindres carrés : début et tempo
+//    au dixième de milliseconde près. On garde l'essai où les coups tombent le mieux sur la grille, la grosse caisse
+//    sur les temps, et le début sur un coup fort.
+#include "AfricanLoops/AfricanLoops.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace africanloops {
+
+namespace {
+
+struct Onset {
+    double t;     // secondes (depuis le début du fichier)
+    double w;     // force (0..1)
+    bool kick;
+};
+
+double gauss(double d, double sigma) { return std::exp(-0.5 * (d / sigma) * (d / sigma)); }
+
+// part des coups qui tombent sur la grille (pas = « step » secondes) à partir de s, dans [s - 0.03, s + len]
+double onGrid(const std::vector<Onset>& on, double s, double step, double len, bool kicksOnly, double sigma = 0.012) {
+    double sum = 0, tot = 0;
+    for (const auto& o : on) {
+        if (kicksOnly && !o.kick) continue;
+        if (o.t < s - 0.03 || o.t > s + len) continue;
+        const double k = std::round((o.t - s) / step), d = o.t - (s + k * step);
+        sum += o.w * gauss(d, sigma);
+        tot += o.w;
+    }
+    return tot > 0 ? sum / tot : 0;
+}
+
+// grille ajustée sur les coups (moindres carrés pondérés) : t ≈ s + k·d
+void refine(const std::vector<Onset>& on, double& s, double& d, double len) {
+    for (int it = 0; it < 3; ++it) {
+        double sw = 0, sk = 0, st = 0, skk = 0, skt = 0;
+        for (const auto& o : on) {
+            if (o.w < 0.12 || o.t < s - 0.03 || o.t > s + len) continue;
+            const double k = std::round((o.t - s) / d), r = o.t - (s + k * d);
+            if (std::abs(r) > 0.3 * d) continue;
+            const double w = o.w * (o.kick ? 2.0 : 1.0);
+            sw += w; sk += w * k; st += w * o.t; skk += w * k * k; skt += w * k * o.t;
+        }
+        const double den = sw * skk - sk * sk;
+        if (sw <= 0 || std::abs(den) < 1e-9) return;
+        const double nd = (sw * skt - sk * st) / den, ns = (st - nd * sk) / sw;
+        if (std::abs(nd / d - 1) > 0.03 || std::abs(ns - s) > 0.03) return;  // pas de saut : seulement un réglage fin
+        d = nd;
+        s = ns;
+    }
+}
+
+// Début exact de l'attaque autour de s (± 12 ms) : là où le son monte vraiment, juste avant le coup.
+double attack(const Audio& a, double s) {
+    const long long n = a.frames(), c = (long long)std::llround(s * a.rate), w = a.rate * 12 / 1000;
+    const long long lo = std::max(0LL, c - w), hi = std::min(n - 1, c + w + a.rate * 30 / 1000);
+    if (hi <= lo) return s;
+    auto v = [&](long long i) { return 0.5f * std::abs(a.L[(size_t)i] + a.R[(size_t)i]); };
+    float m = 0;
+    for (long long i = lo; i <= hi; ++i) m = std::max(m, v(i));
+    if (m <= 0) return s;
+    long long i = lo;
+    while (i < hi && v(i) < 0.2f * m) ++i;           // le coup
+    const long long stop = std::max(lo, i - a.rate * 3 / 1000);
+    while (i > stop && v(i - 1) > 0.02f * m) --i;    // le tout début de sa montée
+    const double t = (double)i / a.rate;
+    return std::abs(t - s) <= 0.012 ? t : s;
+}
+
+}  // namespace
+
+GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
+    GridFit g;
+    if (a.frames() == 0 || a.rate <= 0) return g;
+    const double dur = a.seconds();
+    // 1. décompte aux baguettes, puis silence du début (au-dessous de -40 dB du plus fort)
+    const int c = trimCount ? countInLength(a) : 0;
+    g.countIn = (double)c / a.rate;
+    float peak = 0;
+    for (size_t i = 0; i < a.L.size(); ++i) peak = std::max(peak, 0.5f * std::abs(a.L[i] + a.R[i]));
+    size_t first = (size_t)c;
+    while (first < a.L.size() && 0.5f * std::abs(a.L[first] + a.R[first]) < peak * 0.01f) ++first;
+    const size_t from = (size_t)std::max<long long>((long long)c, (long long)first - a.rate / 200);  // 5 ms avant le son
+    const double off = (double)from / a.rate;
+    Audio rest;
+    rest.rate = a.rate;
+    rest.metaBPM = a.metaBPM;
+    rest.metaBeats = a.metaBeats;
+    rest.L.assign(a.L.begin() + (long)std::min(from, a.L.size()), a.L.end());
+    rest.R.assign(a.R.begin() + (long)std::min(from, a.R.size()), a.R.end());
+    if (rest.frames() < a.rate / 10) return g;
+    const LoopInfo info = analyse(rest, filename);
+    // 2. les coups (force relative), et la grosse caisse
+    std::vector<Onset> on;
+    double maxF = 1e-9;
+    for (const auto& h : info.hits) maxF = std::max(maxF, h.force);
+    for (const auto& h : info.hits) {
+        Onset o{h.time + off, h.force / maxF, false};
+        for (const auto& k : h.kinds)
+            if (k == perc::Kick) o.kick = true;
+        on.push_back(o);
+        g.hits.push_back(o.t);
+    }
+    double bpm0 = info.tempo.bpm;
+    const bool sure = info.tempo.source == tempo_source::File || info.tempo.source == tempo_source::Name;
+    if (on.empty()) {
+        g.start = off;
+        g.bpm = bpm0 > 0 ? bpm0 : 120;
+        g.bars = 1;
+        return g;
+    }
+    // 3. débuts possibles : le début du son, et les coups francs des premières secondes (grosse caisse d'abord)
+    std::vector<double> starts{off};
+    {
+        const double window = std::min(2.5, std::max(0.3, (dur - off) * 0.4));
+        std::vector<Onset> early;
+        for (const auto& o : on)
+            if (o.t >= off - 0.005 && o.t <= off + window) early.push_back(o);
+        std::sort(early.begin(), early.end(), [](const Onset& x, const Onset& y) {
+            return x.w * (x.kick ? 1.6 : 1.0) > y.w * (y.kick ? 1.6 : 1.0);
+        });
+        for (size_t i = 0; i < early.size() && i < 8; ++i) starts.push_back(early[i].t);
+        for (const auto& o : on)  // le premier coup franc
+            if (o.t >= off - 0.005 && o.w > 0.25) { starts.push_back(o.t); break; }
+    }
+    // 4. tempos possibles : celui de l'analyse, et ceux que donne la longueur (proches de celui-là)
+    auto tempos = [&](double s) {
+        std::vector<double> t;
+        if (bpm0 > 0) t.push_back(bpm0);
+        for (int bars : {1, 2, 4, 8, 16, 32}) {
+            const double b = bars * 4 * 60.0 / (dur - s);
+            if (b < 50 || b > 220) continue;
+            if (bpm0 <= 0 || (!sure && std::abs(b / bpm0 - 1) < 0.06)) t.push_back(b);
+        }
+        if (t.empty()) t.push_back(120);
+        return t;
+    };
+    // 5. chaque essai est ajusté puis noté
+    double maxKick = 0;
+    for (const auto& o : on)
+        if (o.kick) maxKick = std::max(maxKick, o.w);
+    double best = -1e9;
+    for (double s0 : starts) {
+        for (double b0 : tempos(s0)) {
+            double s = s0, d = 60.0 / b0 / 4;  // doubles croches
+            const double len = std::min(dur - s0, 8 * 16 * d);
+            if (!sure) refine(on, s, d, len);
+            const double bpm = 60.0 / (d * 4), beat = 4 * d, bar = 4 * beat;
+            // coups sur la grille (droite ou ternaire : le meilleur des deux)
+            const double grid = std::max(onGrid(on, s, d, len, false), onGrid(on, s, beat / 3, len, false));
+            // grosse caisse sur les temps, et sur le premier temps des mesures
+            const double kickBeat = onGrid(on, s, beat, len, true, 0.018);
+            const double kickBar = onGrid(on, s, bar, len, true, 0.02);
+            // le début tombe sur un coup fort (de préférence la grosse caisse)
+            double startHit = 0;
+            for (const auto& o : on)
+                if (std::abs(o.t - s) < 0.02) startHit = std::max(startHit, o.w * (o.kick ? 1.0 : 0.6));
+            // une loop bien coupée finit pile sur une mesure
+            const double nb = (dur - s) / bar;
+            double lenFit = 0;
+            for (int n : {1, 2, 4, 8, 16, 32})
+                if (std::abs(nb - n) < 0.02 * n + 0.01) lenFit = 1;
+            // accord avec le tempo trouvé par l'analyse (et préférence pour les tempos entiers)
+            const double agree = bpm0 > 0 ? gauss(bpm / bpm0 - 1, 0.01) : 0.5;
+            const double score = grid + 0.35 * kickBeat + (maxKick > 0 ? 0.2 * kickBar : 0) + 0.3 * startHit + 0.15 * lenFit +
+                                 0.15 * agree - 0.4 * std::max(0.0, s - off - 0.05) / std::max(0.2, bar);
+            if (score > best) {
+                best = score;
+                g.start = s;
+                g.bpm = bpm;
+                g.onGrid = grid;
+            }
+        }
+    }
+    g.start = attack(a, std::max(0.0, g.start));
+    // tempos de studio : nombres entiers, sinon demis (si la grille n'en souffre pas)
+    bool rounded = false;
+    {
+        const double d = 60.0 / g.bpm / 4;
+        g.onGrid = onGrid(on, g.start, d, std::min(dur - g.start, 8 * 16 * d), false);
+    }
+    for (double r : {std::round(g.bpm), std::round(g.bpm * 2) / 2}) {
+        if (rounded || std::abs(g.bpm - r) >= (r == std::round(g.bpm) ? 0.15 : 0.06)) continue;
+        const double d = 60.0 / r / 4;
+        if (onGrid(on, g.start, d, std::min(dur - g.start, 8 * 16 * d), false) >= g.onGrid - 0.02) {
+            g.bpm = r;
+            rounded = true;
+        }
+    }
+    if (!rounded) g.bpm = std::round(g.bpm * 100) / 100;
+    // 6. longueur : le plus grand nombre de mesures (1, 2, 4, 8, 16) qui tient dans le son
+    const double bar = 4 * 60.0 / g.bpm, avail = dur - g.start;
+    g.bars = 1;
+    for (int n : {16, 8, 4, 2, 1})
+        if (n * bar <= avail + std::max(0.03, 0.02 * bar)) {
+            g.bars = n;
+            break;
+        }
+    g.confidence = std::clamp(g.onGrid, 0.0, 1.0);
+    return g;
+}
+
+}  // namespace africanloops

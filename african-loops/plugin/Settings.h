@@ -36,13 +36,17 @@ public:
     void visibilityChanged() override;
     std::function<void()> onClose;
 
-    // utilisé par les tests
+    // Ouvre une loop : lecture et calage dans un fil à part (la fenêtre ne se fige jamais).
+    // Une nouvelle demande remplace la précédente (on peut cliquer d'une loop à l'autre sans attendre).
     bool open(const juce::File& f);
-    void autoAlign();
+    void autoAlign();  // recalage automatique de la loop ouverte (aussi dans un fil à part)
     bool save(bool asCopy, juce::File* written = nullptr);
+    bool busy() const { return working > 0; }
+    juce::File current() const { return file; }
     double startSeconds() const { return startSec; }
     double tempo() const { return bpm; }
     int lengthBars() const { return bars; }
+    double gridScore() const { return onGrid; }
 
     static juce::File originalsFolder();
 
@@ -62,6 +66,7 @@ private:
     double endSec() const { return startSec + bars * barSeconds(); }
     void refreshPeaks();
     void changed();
+    void applyFit(const africanloops::GridFit& g, bool remember);
     africanloops::Audio selection() const;
     void preview(bool after);
     void nudge(double ms);
@@ -80,7 +85,11 @@ private:
     juce::File file;
     africanloops::Audio raw;
     std::vector<double> hits;  // attaques du son (secondes)
-    double bpm = 120, startSec = 0, viewFrom = 0, viewTo = 1, origBpm = 120, origStart = 0;
+    double bpm = 120, startSec = 0, viewFrom = 0, viewTo = 1, origBpm = 120, origStart = 0, onGrid = 0, countInSec = 0;
+    int gen = 0, working = 0;          // demande en cours (la plus récente gagne) ; tâches en cours
+    juce::File pending;                // loop en cours d'ouverture
+    const void* shownLib = nullptr;    // bibliothèque affichée dans la liste (elle change après une analyse)
+    juce::ThreadPool pool{1};
     int bars = 4, sig = 0, origBars = 4;
     std::vector<float> peaks;  // max par colonne de pixels
     enum class Drag { None, Start, End, View } drag = Drag::None;

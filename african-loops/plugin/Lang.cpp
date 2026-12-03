@@ -319,6 +319,16 @@ const Row kRows[] = {
     {"Activée sur cet ordinateur.", {"Activated on this computer.", "Activada en este ordenador.", "Ativada neste computador."}},
     {"Démo : ", {"Demo: ", "Demo: ", "Demo: "}},
     {"Pas encore activée.", {"Not activated yet.", "Aún no activada.", "Ainda não ativada."}},
+    {"Fichier introuvable : la bibliothèque va être relue.", {"File not found: the library will be re-read.", "Archivo no encontrado: la biblioteca se volverá a leer.", "Arquivo não encontrado: a biblioteca será relida."}},
+    {"Analyse de la loop…", {"Analysing the loop…", "Analizando el loop…", "Analisando o loop…"}},
+    {"Calée : premier temps trouvé, tempo et longueur mesurés.", {"Aligned: first beat found, tempo and length measured.", "Ajustado: primer tiempo encontrado, tempo y duración medidos.", "Ajustado: primeiro tempo encontrado, andamento e duração medidos."}},
+    {"Coups sur la grille :", {"Hits on the grid:", "Golpes en la rejilla:", "Batidas na grade:"}},
+    {"Écoutez, puis enregistrez.", {"Listen, then save.", "Escucha y guarda.", "Ouça e salve."}},
+    {"Loop libre ou irrégulière : vérifiez à l'écoute.", {"Free or irregular loop: check by ear.", "Loop libre o irregular: compruébalo escuchando.", "Loop livre ou irregular: confira ouvindo."}},
+    {"Décompte aux baguettes retiré.", {"Stick count-in removed.", "Conteo de baquetas quitado.", "Contagem das baquetas removida."}},
+    {"Calage en cours…", {"Aligning…", "Ajustando…", "Ajustando…"}},
+    {"Analyse…", {"Analysing…", "Analizando…", "Analisando…"}},
+    {"grille", {"grid", "rejilla", "grade"}},
 };
 
 using Table = std::unordered_map<juce::String, const Row*>;
