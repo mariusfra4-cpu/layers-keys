@@ -19,6 +19,8 @@ func (u *UI) setNotation() {
 	switch {
 	case n == "abc":
 		u.namer = lettersNamer
+	case CurLang() == langPT:
+		u.namer = ChordNamer{Names: noteNamesSolfegePT, Sharps: noteNamesSolfegePTSharp, Spaced: true}
 	case CurLang() == langES:
 		u.namer = ChordNamer{Names: noteNamesSolfegeES, Sharps: noteNamesSolfegeESSharp, Spaced: true}
 	default:
@@ -234,7 +236,7 @@ func (u *UI) OpenSettings() {
 	langs := []struct {
 		l    int
 		name string
-	}{{langFR, "Français"}, {langEN, "English"}, {langES, "Español"}}
+	}{{langFR, "Français"}, {langEN, "English"}, {langES, "Español"}, {langPT, "Português"}}
 	var items []olItem
 	if !u.Plugin {
 		items = append(items, olItem{text: T("Sortie audio"), header: true})

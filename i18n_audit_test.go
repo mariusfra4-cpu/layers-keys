@@ -75,6 +75,9 @@ func frenchLooking(s string) bool {
 			trValues[v[0]] = true
 			trValues[v[1]] = true
 		}
+		for _, v := range ptTable {
+			trValues[v] = true
+		}
 	}
 	t := strings.TrimSpace(s)
 	if trValues[s] || trValues[t] {
@@ -111,7 +114,7 @@ func frenchLooking(s string) bool {
 }
 
 func TestI18nNothingLeftInFrench(t *testing.T) {
-	for _, lang := range []int{langEN, langES} {
+	for _, lang := range []int{langEN, langES, langPT} {
 		miss := auditScreens(t, lang)
 		var list []string
 		for s := range miss {
@@ -120,7 +123,7 @@ func TestI18nNothingLeftInFrench(t *testing.T) {
 			}
 		}
 		sort.Strings(list)
-		name := map[int]string{langEN: "anglais", langES: "espagnol"}[lang]
+		name := map[int]string{langEN: "anglais", langES: "espagnol", langPT: "portugais"}[lang]
 		if os.Getenv("I18NLIST") != "" {
 			for _, s := range list {
 				fmt.Printf("%s\t%q\n", name, s)
@@ -131,10 +134,13 @@ func TestI18nNothingLeftInFrench(t *testing.T) {
 		for _, s := range list {
 			low := " " + strings.ToLower(s) + " "
 			for _, w := range frWords {
+				if lang == langPT && (w == "é" || w == "à" || w == "ç" || w == "ê" || w == "ô" || w == " para " || w == " des ") {
+					continue // le portugais a aussi ces lettres
+				}
 				if lang == langES && (w == "é" || w == " la " || w == " des " || w == " tout ") {
 					continue // l'espagnol a aussi ces lettres et mots
 				}
-				if strings.Contains(low, w) && !strings.Contains(low, "français") && !strings.Contains(low, "español") && !strings.Contains(low, "eléc") {
+				if strings.Contains(low, w) && !strings.Contains(low, "français") && !strings.Contains(low, "español") && !strings.Contains(low, "português") && !strings.Contains(low, "eléc") {
 					t.Errorf("en %s, texte resté en français : %q", name, s)
 					break
 				}
@@ -179,4 +185,18 @@ func TestLangShots(t *testing.T) {
 		u.closeOverlay()
 	}
 	SetLang(langFR)
+}
+
+// chaque texte traduit en anglais/espagnol l'est aussi en portugais
+func TestI18nPortugaisComplet(t *testing.T) {
+	for k := range trTable {
+		if ptTable[k] == "" {
+			t.Errorf("sans portugais : %q", k)
+		}
+	}
+	for k := range ptTable {
+		if _, ok := trTable[k]; !ok {
+			t.Errorf("portugais en trop : %q", k)
+		}
+	}
 }

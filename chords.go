@@ -12,6 +12,9 @@ var noteNamesLetters = [12]string{"C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab
 var noteNamesSolfege = [12]string{"Do", "Réb", "Ré", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"}
 var noteNamesSolfegeES = [12]string{"Do", "Reb", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si"}
 
+var noteNamesSolfegePT = [12]string{"Dó", "Réb", "Ré", "Mib", "Mi", "Fá", "Fá#", "Sol", "Láb", "Lá", "Sib", "Si"}
+var noteNamesSolfegePTSharp = [12]string{"Dó", "Dó#", "Ré", "Ré#", "Mi", "Fá", "Fá#", "Sol", "Sol#", "Lá", "Lá#", "Si"}
+
 var noteNamesLettersSharp = [12]string{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
 var noteNamesSolfegeSharp = [12]string{"Do", "Do#", "Ré", "Ré#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"}
 var noteNamesSolfegeESSharp = [12]string{"Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"}

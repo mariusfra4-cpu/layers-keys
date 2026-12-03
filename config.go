@@ -67,7 +67,7 @@ type Config struct {
 
 	// réglages du logiciel (pas du projet)
 	Audio        AudioCfg `json:"audio"`
-	Lang         string   `json:"lang,omitempty"`         // "fr", "en", "es"
+	Lang         string   `json:"lang,omitempty"`         // "fr", "en", "es", "pt"
 	Notation     string   `json:"notation,omitempty"`     // "abc" ou "solfege"
 	AudioPending bool     `json:"audioPending,omitempty"` // vrai pendant l'ouverture d'un pilote audio (détection de plantage)
 
@@ -159,7 +159,7 @@ func (c *Config) sanitize() {
 		}
 	}
 	c.Audio.sanitize()
-	if c.Lang != "en" && c.Lang != "es" {
+	if c.Lang != "en" && c.Lang != "es" && c.Lang != "pt" {
 		c.Lang = "fr"
 	}
 	if c.Notation != "abc" && c.Notation != "solfege" {

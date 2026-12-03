@@ -1,6 +1,6 @@
 package main
 
-// Langues de l'interface : français (par défaut), anglais, espagnol.
+// Langues de l'interface : français (par défaut), anglais, espagnol, portugais.
 // Les textes du logiciel sont écrits en français ; T() les traduit selon la langue choisie.
 
 import (
@@ -12,6 +12,7 @@ const (
 	langFR = iota
 	langEN
 	langES
+	langPT
 )
 
 var curLang int32
@@ -19,7 +20,7 @@ var curLang int32
 func SetLang(l int) { atomic.StoreInt32(&curLang, int32(l)) }
 func CurLang() int  { return int(atomic.LoadInt32(&curLang)) }
 func langCode(l int) string {
-	return [...]string{"fr", "en", "es"}[clamp(l, 0, 2)]
+	return [...]string{"fr", "en", "es", "pt"}[clamp(l, 0, 3)]
 }
 func langFromCode(s string) int {
 	switch s {
@@ -27,6 +28,8 @@ func langFromCode(s string) int {
 		return langEN
 	case "es":
 		return langES
+	case "pt":
+		return langPT
 	}
 	return langFR
 }
@@ -37,7 +40,11 @@ func T(fr string) string {
 	if l == langFR {
 		return fr
 	}
-	if t, ok := trTable[fr]; ok {
+	if l == langPT {
+		if s, ok := ptTable[fr]; ok && s != "" {
+			return s
+		}
+	} else if t, ok := trTable[fr]; ok {
 		if s := t[l-1]; s != "" {
 			return s
 		}
