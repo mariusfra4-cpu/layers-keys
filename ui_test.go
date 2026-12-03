@@ -48,6 +48,7 @@ func newTestUI(t testing.TB, cfgPath string) (*UI, *fakeHost, *Engine) {
 	e.revAmt = 0
 	h := &fakeHost{}
 	u := NewUI(e, h, cfgPath)
+	u.firstRunDone = true // le premier démarrage (analyse automatique) a ses propres tests
 	return u, h, e
 }
 

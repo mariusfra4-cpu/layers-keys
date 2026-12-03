@@ -98,16 +98,18 @@ type overlay struct {
 }
 
 type UI struct {
-	lic       *License
-	licSt     LicStatus
-	licShow   bool   // l'écran « Autoriser le logiciel » est affiché
-	licKey    string // clé en cours de saisie
-	licMsg    string
-	licMsgOK  bool
-	licNext   time.Time
-	licLeft   string
-	Plugin    bool    // vrai quand le logiciel tourne comme plugin VST3 dans un DAW
-	liveWheel float64 // dernière position de la molette affichée
+	lic          *License
+	licSt        LicStatus
+	licShow      bool   // l'écran « Autoriser le logiciel » est affiché
+	licKey       string // clé en cours de saisie
+	licMsg       string
+	licMsgOK     bool
+	licNext      time.Time
+	licLeft      string
+	Plugin       bool    // vrai quand le logiciel tourne comme plugin VST3 dans un DAW
+	firstRunDone bool    // premier Tick passé (analyse automatique du dossier de sons)
+	welcome      bool    // fenêtre « Analyse des sons… » du premier démarrage
+	liveWheel    float64 // dernière position de la molette affichée
 	// plugin Audio Unit : état affiché dans l'en-tête (notes reçues du logiciel hôte, son qui sort, refus)
 	PluginInfo  func() (notes int, sound bool, refused int)
 	OnShowLog   func() // ouvre le Finder sur le fichier journal (à envoyer au support)
@@ -1104,6 +1106,10 @@ func (u *UI) midiMark(n int) {
 
 // appelé régulièrement (environ 25 fois par seconde) par la plateforme
 func (u *UI) Tick() {
+	if !u.firstRunDone {
+		u.firstRunDone = true
+		u.firstRun()
+	}
 	if u.tickLicense() {
 		u.host.Invalidate()
 	}

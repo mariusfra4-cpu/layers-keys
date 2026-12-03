@@ -213,6 +213,10 @@ func (u *UI) Draw(c *Canvas) {
 	u.drawToast(c)
 	u.drawLearnMarks(c)
 	c.FlushText() // première passe : le texte du fond
+	if u.welcome && u.ov == nil {
+		u.drawWelcome(c)
+		c.FlushText()
+	}
 	if u.ov != nil {
 		u.drawOverlay(c)
 		c.FlushText() // seconde passe : le texte de la fenêtre

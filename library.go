@@ -50,7 +50,8 @@ type Library struct {
 	Scanned string     `json:"scanned,omitempty"` // date de la dernière analyse
 	Sounds  []LibSound `json:"sounds,omitempty"`
 	Pads    PadCfg     `json:"pads"`
-	Favs    []string   `json:"favs,omitempty"` // sons favoris (★), partagés entre le logiciel et les plugins
+	Favs    []string   `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
+	Setup   string     `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
 }
 
 // favKey : identité d'un son pour les favoris (le même fichier SF2 contient plusieurs sons)

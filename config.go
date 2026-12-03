@@ -47,12 +47,13 @@ type PresetCfg struct {
 const nPresets = 8
 
 type Config struct {
-	Version int                 `json:"version"`
-	Setup   [nCh]ChanCfg        `json:"setup"`
-	Presets [nPresets]PresetCfg `json:"presets"`
-	Cur     int                 `json:"cur"`
-	Master  float64             `json:"master"`
-	Reverb  float64             `json:"reverb"`
+	Version     int                 `json:"version"`
+	SoundsAsked bool                `json:"soundsAsked,omitempty"` // Mac : « Choisis ton dossier de sons » déjà proposé au premier démarrage
+	Setup       [nCh]ChanCfg        `json:"setup"`
+	Presets     [nPresets]PresetCfg `json:"presets"`
+	Cur         int                 `json:"cur"`
+	Master      float64             `json:"master"`
+	Reverb      float64             `json:"reverb"`
 	// Leslie : vitesse rapide (commune à toutes les pistes dont le Leslie est allumé)
 	LeslieFast bool     `json:"leslieFast,omitempty"`
 	FX         *FXCfg   `json:"fx,omitempty"`  // ancien format (un seul jeu pour tout) : converti au chargement

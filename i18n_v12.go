@@ -134,6 +134,12 @@ func init() {
 		// favoris
 		"FAVORIS": {"FAVORITES", "FAVORITOS"},
 		"Clique sur un son pour le charger · ★ = favori · molette = faire défiler une rangée · ◀ ▶ = autres familles · Échap pour fermer": {"Click a sound to load it · ★ = favorite · wheel = scroll a row · ◀ ▶ = more families · Esc to close", "Haz clic en un sonido para cargarlo · ★ = favorito · rueda = desplazar una fila · ◀ ▶ = más familias · Esc para cerrar"},
+		"Bienvenue dans Layers Keys": {"Welcome to Layers Keys", "Bienvenido a Layers Keys"},
+		"Analyse des sons…": {"Scanning sounds…", "Analizando sonidos…"},
+		"%d fichiers lus": {"%d files read", "%d archivos leídos"},
+		"Une seule fois : ensuite tes sons sont gardés. Tu peux déjà jouer.": {"Only once: your sounds are kept afterwards. You can already play.", "Solo una vez: después tus sonidos se guardan. Ya puedes tocar."},
+		"CONTINUER": {"CONTINUE", "CONTINUAR"},
+		"Mets tes sons dans le dossier « %s » (dans Musique), ou choisis ton dossier.": {"Put your sounds in the “%s” folder (in Music), or choose your folder.", "Pon tus sonidos en la carpeta «%s» (en Música), o elige tu carpeta."},
 	} {
 		trTable[k] = v
 	}
