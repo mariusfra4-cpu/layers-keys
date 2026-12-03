@@ -14,6 +14,10 @@ import (
 )
 
 func newTestDroid(t *testing.T) *droidApp {
+	// sur le Mac de test, la fenêtre « Choisis ton dossier de sons » du premier démarrage ne doit pas gêner les gestes
+	old := askSoundsAtStart
+	askSoundsAtStart = false
+	t.Cleanup(func() { askSoundsAtStart = old })
 	d := newDroid(t.TempDir(), "TESTID123", 48000)
 	d.SetView(2160, 1080)
 	d.post(func() {
