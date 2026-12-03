@@ -63,10 +63,12 @@ jobs:
           $setup = (Resolve-Path nsis\Layers-Keys-Setup-1.0.1.exe).Path
           $p = Start-Process $setup -PassThru
           Start-Sleep 6
+          Snap "0_langue"
+          $wsh.SendKeys("{ENTER}"); Start-Sleep 4
           $null = $wsh.AppActivate($p.Id)
           Snap "1_bienvenue"
           $n = 2
-          foreach ($page in "2_composants","3_dossier") {
+          foreach ($page in "2_composants","3_dossier","3b_sons") {
             $null = $wsh.AppActivate($p.Id); Start-Sleep 1
             $wsh.SendKeys("{ENTER}"); Start-Sleep 3
             Snap $page
@@ -86,8 +88,14 @@ jobs:
           $data = Join-Path $env:APPDATA "LayersKeys"
           New-Item -ItemType Directory -Force -Path $data | Out-Null
           Set-Content -Path "$data\config.json" -Value '{"test":"preset"}'
-          $p = Start-Process $setup -ArgumentList "/S" -Wait -PassThru
+          $sons = "C:\Sons Louange é"
+          $p = Start-Process $setup -ArgumentList "/S","/LANGUE=pt","/SONS=$sons" -Wait -PassThru
           "code installation: $($p.ExitCode)" | Tee-Object $log
+          $sh = "$env:ProgramData\JB Praise\Layers Keys"
+          "dossier de sons créé : " + (Test-Path -LiteralPath $sons) | Tee-Object -Append $log
+          "dossier-sons.txt : " + (Get-Content -LiteralPath "$sh\dossier-sons.txt" -Encoding Unicode) | Tee-Object -Append $log
+          "langue.txt : " + (Get-Content -LiteralPath "$sh\langue.txt" -Encoding Unicode) | Tee-Object -Append $log
+          Remove-Item -LiteralPath "$sh\dossier-sons.txt","$sh\langue.txt" -ErrorAction SilentlyContinue
           $pf = ${env:ProgramFiles}
           $cf = ${env:CommonProgramW6432}
           $sm = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Layers Keys"
