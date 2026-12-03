@@ -45,13 +45,14 @@ func (s LibSound) src() SrcCfg {
 
 // Library : contenu du fichier bibliotheque.json.
 type Library struct {
-	Version int        `json:"version"`
-	Dir     string     `json:"dir,omitempty"`     // dossier de sons choisi
-	Scanned string     `json:"scanned,omitempty"` // date de la dernière analyse
-	Sounds  []LibSound `json:"sounds,omitempty"`
-	Pads    PadCfg     `json:"pads"`
-	Favs    []string   `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
-	Setup   string     `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
+	Version int            `json:"version"`
+	Dir     string         `json:"dir,omitempty"`     // dossier de sons choisi
+	Scanned string         `json:"scanned,omitempty"` // date de la dernière analyse
+	Sounds  []LibSound     `json:"sounds,omitempty"`
+	Pads    PadCfg         `json:"pads"`
+	Favs    []string       `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
+	Setup   string         `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
+	Moves   map[string]int `json:"moves,omitempty"` // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
 }
 
 // favKey : identité d'un son pour les favoris (le même fichier SF2 contient plusieurs sons)
@@ -264,9 +265,51 @@ func (l *Library) relabel() {
 func (l *Library) byCat() [nCat][]LibSound {
 	var out [nCat][]LibSound
 	for _, s := range l.Sounds {
+		if m, ok := l.Moves[s.favKey()]; ok && m >= 0 && m < nCat {
+			s.Cat = m // rangée choisie à la main
+		}
 		out[s.Cat] = append(out[s.Cat], s)
 	}
 	return out
+}
+
+// libMoveSound : range un son dans une autre rangée (glisser-déposer). Enregistré à part, comme les favoris.
+func (u *UI) libMoveSound(s LibSound, k int) {
+	if k < 0 || k >= nCat {
+		return
+	}
+	u.libRefresh()
+	key := s.favKey()
+	u.libs.mu.Lock()
+	l := u.libs.lib
+	if l == nil {
+		u.libs.mu.Unlock()
+		return
+	}
+	cp := *l
+	cp.Moves = make(map[string]int, len(l.Moves)+1)
+	for a, b := range l.Moves {
+		cp.Moves[a] = b
+	}
+	orig := -1
+	for _, x := range l.Sounds {
+		if x.favKey() == key {
+			orig = x.Cat
+			break
+		}
+	}
+	if k == orig {
+		delete(cp.Moves, key) // remis dans sa rangée d'origine
+	} else {
+		cp.Moves[key] = k
+	}
+	u.libs.lib = &cp
+	u.libs.mu.Unlock()
+	u.host.Invalidate()
+	go func() {
+		defer recoverLib()
+		u.libSave()
+	}()
 }
 
 // ---------------------------------------------------------------- côté interface
@@ -281,6 +324,18 @@ type libState struct {
 	scroll   [nCat + 1]int // [0] = rangée des favoris, puis une par famille
 	colOff   int           // première famille affichée (les rangées glissent)
 	mod      time.Time     // date du fichier lu : s'il change (analyse faite dans le logiciel autonome), on le relit
+	// glisser-déposer d'un son vers une autre rangée (interface seulement)
+	drag      *LibSound
+	dragFrom  int
+	dragX     int
+	dragY     int
+	drops     []libDrop
+	dragSlide time.Time
+}
+
+type libDrop struct {
+	r rect
+	k int
 }
 
 func (u *UI) libLoad() {

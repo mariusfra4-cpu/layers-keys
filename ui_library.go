@@ -7,6 +7,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // ---------------------------------------------------------------- « Charger un son » : les sons du dossier, rangés en colonnes
@@ -15,7 +16,7 @@ func (u *UI) openSoundMenu(ch int) {
 	u.libRefresh() // bibliothèque partagée avec le logiciel autonome : toujours la dernière
 	u.libTrack = ch
 	u.ov = &overlay{title: Tf("Choisir le son de la piste %d", ch+1), wide: true, sel: -1,
-		hint: T("Clique sur un son pour le charger · ★ = favori · molette = faire défiler une rangée · ◀ ▶ = autres familles · Échap pour fermer")}
+		hint: T("Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger · ◀ ▶ = autres familles · Échap pour fermer")}
 	u.ov.custom = u.drawLibrary
 	u.host.Invalidate()
 }
@@ -151,6 +152,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	}
 	gap := 10
 	cw := (r.w - gap*(nVis-1)) / nVis
+	u.libs.drops = u.libs.drops[:0]
 	listTop := top + 40
 	rows := (r.y + r.h - 6 - listTop) / libRowH
 	cur := u.srcCfg[ch]
@@ -186,6 +188,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 		u.libs.scroll[k+1] = sc
 		u.libs.mu.Unlock()
 		colR := rect{x, listTop - 4, cw, rows*libRowH + 8}
+		u.libs.drops = append(u.libs.drops, libDrop{rect{x, top, cw, listTop - 4 - top + colR.h}, k})
 		u.reg(region{r: colR, id: fmt.Sprintf("libcol%d", k), down: func(int, int) {}, wheel: func(d int) {
 			u.libs.mu.Lock()
 			u.libs.scroll[k+1] -= d / 40
@@ -211,10 +214,53 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 				fg = colDark
 			}
 			c.Text(rr.x+8, rr.y, rr.w-34, rr.h, s.Name, fontSm, fg, 0)
-			u.reg(region{r: rr, id: fmt.Sprintf("lib%d_%d", k, i), down: func(int, int) {
-				u.loadSource(ch, s.src())
-				u.addRecent(s.File)
-				u.closeOverlay()
+			// clic = charger le son ; on le garde appuyé et on le glisse vers une autre rangée = le ranger là-bas
+			sx, sy := 0, 0
+			from := k
+			u.reg(region{r: rr, id: fmt.Sprintf("lib%d_%d", k, i), down: func(px, py int) {
+				sx, sy = px, py
+				u.libs.drag = nil
+			}, drag: func(px, py int) {
+				if u.libs.drag == nil && (px-sx)*(px-sx)+(py-sy)*(py-sy) > 100 {
+					cp := s
+					u.libs.drag, u.libs.dragFrom = &cp, from
+				}
+				if u.libs.drag != nil {
+					u.libs.dragX, u.libs.dragY = px, py
+					// au bord de la fenêtre : les familles cachées défilent
+					if t := u.now(); t.Sub(u.libs.dragSlide) > 600*time.Millisecond {
+						if px > r.x+r.w-30 {
+							slide(1)
+							u.libs.dragSlide = t
+						} else if px < r.x+30 {
+							slide(-1)
+							u.libs.dragSlide = t
+						}
+					}
+				}
+			}, up: func(px, py int) {
+				d := u.libs.drag
+				u.libs.drag = nil
+				if d == nil {
+					u.loadSource(ch, s.src())
+					u.addRecent(s.File)
+					u.closeOverlay()
+					return
+				}
+				for _, dz := range u.libs.drops {
+					if !dz.r.has(px, py) || dz.k == u.libs.dragFrom {
+						continue
+					}
+					if dz.k == libFavCol {
+						if !favSet[d.favKey()] {
+							u.libToggleFav(*d)
+						}
+					} else {
+						u.libMoveSound(*d, dz.k)
+						u.Toast(Tf("« %s » rangé dans %s", d.Name, T(catNames[dz.k])))
+					}
+					return
+				}
 			}})
 			// ★ : un clic met le son en favori (étoile jaune) ou l'enlève (étoile grise) ; le son ne se charge pas
 			fav := favSet[s.favKey()]
@@ -269,6 +315,20 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 				place(py)
 			}, drag: func(px, py int) { place(py) }})
 		}
+	}
+	// son en train d'être glissé : la rangée visée s'allume, le nom suit la souris
+	if d := u.libs.drag; d != nil && u.active != nil {
+		for _, dz := range u.libs.drops {
+			if dz.r.has(u.libs.dragX, u.libs.dragY) && dz.k != u.libs.dragFrom {
+				c.RRectStroke(float64(dz.r.x), float64(dz.r.y), float64(dz.r.w), float64(dz.r.h), 8, 2.5, colGoldHi, 1)
+			}
+		}
+		gw := 220
+		gx, gy := u.libs.dragX-gw/2, u.libs.dragY-14
+		c.RRect(float64(gx), float64(gy), float64(gw), float64(libRowH), 6, colGold, 0.92)
+		c.Text(gx+10, gy, gw-20, libRowH, d.Name, fontSm, colDark, 0)
+	} else if u.active == nil {
+		u.libs.drag = nil
 	}
 }
 
