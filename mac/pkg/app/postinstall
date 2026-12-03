@@ -6,4 +6,17 @@ done
 # dossier commun de la licence (partagé par l'application, le VST3 et l'AU)
 mkdir -p "/Library/Application Support/JB Praise/Layers Keys" 2>/dev/null
 chmod 777 "/Library/Application Support/JB Praise" "/Library/Application Support/JB Praise/Layers Keys" 2>/dev/null
+
+# dossier de sons « Layers Keys Sounds » dans Musique (au nom de l'utilisateur connecté) et langue du Mac pour le logiciel
+U=$(stat -f%Su /dev/console 2>/dev/null)
+if [ -n "$U" ] && [ "$U" != root ] && [ "$U" != loginwindow ]; then
+  H=$(dscl . -read "/Users/$U" NFSHomeDirectory 2>/dev/null | awk '{print $2}')
+  if [ -d "$H/Music" ] && [ ! -e "$H/Music/Layers Keys Sounds" ]; then
+    mkdir "$H/Music/Layers Keys Sounds" 2>/dev/null && chown "$U" "$H/Music/Layers Keys Sounds" 2>/dev/null
+  fi
+  L=$(sudo -u "$U" defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d ' ",' | cut -c1-2)
+  case "$L" in fr|en|es|pt) ;; *) L=en ;; esac
+  printf '%s\n' "$L" > "/Library/Application Support/JB Praise/Layers Keys/langue.txt" 2>/dev/null
+  chmod 666 "/Library/Application Support/JB Praise/Layers Keys/langue.txt" 2>/dev/null
+fi
 exit 0

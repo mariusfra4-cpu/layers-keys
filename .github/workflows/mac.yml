@@ -176,6 +176,21 @@ jobs:
           echo "=== journal du plugin (diagnostic du son)" >> /tmp/lklogs/05h_son.txt
           grep 'AU son' ~/Library/Logs/LayersKeys.log | tail -12 >> /tmp/lklogs/05h_son.txt
           cat /tmp/lklogs/05h_son.txt
+      - name: Test de l'installateur .pkg (langues, dossier de sons)
+        continue-on-error: true
+        run: |
+          set +e
+          L=/tmp/lklogs/08b_pkg_test.txt
+          rm -rf /tmp/pkx && pkgutil --expand dist/Layers-Keys-1.0.1.pkg /tmp/pkx
+          echo "=== langues de l'assistant" > $L
+          ls /tmp/pkx/Resources /tmp/pkx/Resources/*.lproj >> $L 2>&1
+          grep -h "<h1>" /tmp/pkx/Resources/*.lproj/welcome.html >> $L
+          sudo installer -pkg dist/Layers-Keys-1.0.1.pkg -target / >> $L 2>&1; echo "EXIT installer $?" >> $L
+          echo "utilisateur : $(stat -f%Su /dev/console)" >> $L
+          ls -ld ~/Music/"Layers Keys Sounds" >> $L 2>&1
+          echo "langue.txt : $(cat '/Library/Application Support/JB Praise/Layers Keys/langue.txt' 2>&1)" >> $L
+          sudo rm -rf "/Applications/Layers Keys.app" "/Applications/Désinstaller Layers Keys.app" /Library/Audio/Plug-Ins/VST3/LayersKeys.vst3 /Library/Audio/Plug-Ins/Components/LayersKeys.component
+          cat $L
       - name: Paquet
         run: |
           cd dist && rm -rf paquet && mkdir paquet

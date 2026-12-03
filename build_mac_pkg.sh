@@ -1,5 +1,5 @@
 #!/bin/bash
-# Assemble l'installateur Mac « Layers-Keys-1.0.1.pkg » : assistant en français avec choix des composants
+# Assemble l'installateur Mac « Layers-Keys-1.0.1.pkg » : assistant en français, anglais, espagnol ou portugais (langue du Mac), avec choix des composants
 # (application, plugin VST3, plugin Audio Unit). À lancer sur un Mac après build_mac.sh, build_mac_vst3.sh et build_mac_au.sh.
 set -e
 cd "$(dirname "$0")"
@@ -32,7 +32,8 @@ mk vst3 com.jbpraise.layerskeys.vst3
 mk au com.jbpraise.layerskeys.au
 
 mkdir -p "$OUT/res"
-cp mac/pkgres/* "$OUT/res/"
+cp -R mac/pkgres/* "$OUT/res/"
+for d in "$OUT"/res/*.lproj; do cp "$OUT"/res/background*.png "$d/"; done
 cat > "$OUT/distribution.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
@@ -53,13 +54,13 @@ cat > "$OUT/distribution.xml" <<'XML'
     <line choice="vst3"/>
     <line choice="au"/>
   </choices-outline>
-  <choice id="app" title="Layers Keys (obligatoire)" description="Le logiciel Layers Keys, installé dans le dossier Applications, avec « Désinstaller Layers Keys »." enabled="false" selected="true">
+  <choice id="app" title="APP_T" description="APP_D" enabled="false" selected="true">
     <pkg-ref id="com.jbpraise.layerskeys.app"/>
   </choice>
-  <choice id="vst3" title="Plugin VST3 (Ableton Live et autres)" description="Le plugin VST3, installé dans /Library/Audio/Plug-Ins/VST3." start_selected="true">
+  <choice id="vst3" title="VST_T" description="VST_D" start_selected="true">
     <pkg-ref id="com.jbpraise.layerskeys.vst3"/>
   </choice>
-  <choice id="au" title="Plugin Audio Unit (Logic Pro, GarageBand)" description="Le plugin Audio Unit, installé dans /Library/Audio/Plug-Ins/Components." start_selected="true">
+  <choice id="au" title="AU_T" description="AU_D" start_selected="true">
     <pkg-ref id="com.jbpraise.layerskeys.au"/>
   </choice>
   <pkg-ref id="com.jbpraise.layerskeys.app" version="1.0.1" onConclusion="none">LayersKeys_app.pkg</pkg-ref>
