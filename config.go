@@ -48,6 +48,7 @@ const nPresets = 8
 
 type Config struct {
 	Version     int                 `json:"version"`
+	LangSetup   string              `json:"langSetup,omitempty"`   // langue de l'installateur déjà appliquée
 	SoundsAsked bool                `json:"soundsAsked,omitempty"` // Mac : « Choisis ton dossier de sons » déjà proposé au premier démarrage
 	Setup       [nCh]ChanCfg        `json:"setup"`
 	Presets     [nPresets]PresetCfg `json:"presets"`

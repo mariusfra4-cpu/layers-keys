@@ -19,13 +19,23 @@ import (
 
 const soundsFolderName = "Layers Keys Sounds"
 const setupFolderFile = "dossier-sons.txt"
+const setupLangFile = "langue.txt" // langue choisie dans l'installateur : fr, en, es ou pt
 
 // dossier choisi dans l'installateur ("" s'il n'y en a pas) et sa « signature » (chemin + date du fichier)
 var setupDirs = licenseDirs // dossiers où l'installateur laisse le fichier (remplaçable dans les tests)
 
 func setupFolder() (dir, stamp string) {
+	s, stamp := setupLine(setupFolderFile)
+	if s == "" {
+		return "", ""
+	}
+	return filepath.Clean(s), stamp
+}
+
+// première ligne d'un fichier laissé par l'installateur, et sa signature (texte + date du fichier)
+func setupLine(name string) (line, stamp string) {
 	for _, d := range setupDirs() {
-		p := filepath.Join(d, setupFolderFile)
+		p := filepath.Join(d, name)
 		b, err := os.ReadFile(p)
 		if err != nil {
 			continue
@@ -35,7 +45,7 @@ func setupFolder() (dir, stamp string) {
 		if s == "" {
 			continue
 		}
-		return filepath.Clean(s), s + "|" + fileModTime(p).UTC().Format("2006-01-02T15:04:05")
+		return s, s + "|" + fileModTime(p).UTC().Format("2006-01-02T15:04:05")
 	}
 	return "", ""
 }
@@ -104,6 +114,16 @@ func isDir(p string) bool {
 func (u *UI) firstRun() {
 	if u.cfgPath == "" {
 		return
+	}
+	// 0. la langue de l'installateur (une seule fois par installation ; ensuite c'est le choix dans Paramètres)
+	if l, stamp := setupLine(setupLangFile); stamp != u.cfg.LangSetup {
+		if code := strings.ToLower(l); code == "fr" || code == "en" || code == "es" || code == "pt" {
+			u.cfg.Lang = code
+			SetLang(langFromCode(code))
+			u.setNotation()
+		}
+		u.cfg.LangSetup = stamp
+		u.dirty = true
 	}
 	lib := u.library()
 	u.libs.mu.Lock()

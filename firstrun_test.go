@@ -116,3 +116,31 @@ func TestFirstRunAskMac(t *testing.T) {
 		t.Fatal("proposé une deuxième fois")
 	}
 }
+
+// la langue choisie dans l'installateur est appliquée une fois, puis le choix de l'utilisateur reste
+func TestFirstRunLangue(t *testing.T) {
+	tmp := t.TempDir()
+	share := filepath.Join(tmp, "share")
+	os.MkdirAll(share, 0755)
+	os.WriteFile(filepath.Join(share, setupLangFile), []byte("pt\r\n"), 0644)
+	oldS, oldC, oldA := setupDirs, soundsCandidates, askSoundsAtStart
+	setupDirs = func() []string { return []string{share} }
+	soundsCandidates = func() []string { return nil }
+	askSoundsAtStart = false
+	defer func() { setupDirs, soundsCandidates, askSoundsAtStart = oldS, oldC, oldA; SetLang(langFR) }()
+	cfg := filepath.Join(tmp, "config.json")
+	u, _, _ := newTestUI(t, cfg)
+	u.firstRunDone = false
+	u.Tick()
+	if CurLang() != langPT || u.cfg.Lang != "pt" {
+		t.Fatalf("langue %d %q", CurLang(), u.cfg.Lang)
+	}
+	u.cfg.Lang = "en" // l'utilisateur change dans Paramètres
+	saveConfig(cfg, u.cfg)
+	v, _, _ := newTestUI(t, cfg)
+	v.firstRunDone = false
+	v.Tick()
+	if v.cfg.Lang != "en" {
+		t.Fatalf("le choix de l'utilisateur est écrasé : %q", v.cfg.Lang)
+	}
+}
