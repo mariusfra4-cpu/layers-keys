@@ -167,7 +167,7 @@ func TestLibraryBars(t *testing.T) {
 	u.MouseMove(x, bar.r.y+10, false)
 	u.MouseDown(x, bar.r.y+10)
 	u.MouseMove(x, bar.r.y+bar.r.h/2, true)
-	if u.libs.scroll[catLead] == 0 {
+	if u.libs.scroll[catLead+1] == 0 {
 		t.Fatal("en tirant la barre, la rangée LEAD devrait descendre")
 	}
 	if dir := os.Getenv("LOOKSHOTS"); dir != "" {

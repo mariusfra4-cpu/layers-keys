@@ -131,6 +131,9 @@ func init() {
 		"Autre numéro (0 à 127)…":        {"Other number (0 to 127)…", "Otro número (0 a 127)…"},
 		"Numéro du CC (0 à 127)":         {"CC number (0 to 127)", "Número del CC (0 a 127)"},
 		"Numéro invalide : choisis un nombre de 0 à 127.": {"Invalid number: choose a number from 0 to 127.", "Número no válido: elige un número de 0 a 127."},
+		// favoris
+		"FAVORIS": {"FAVORITES", "FAVORITOS"},
+		"Clique sur un son pour le charger · ★ = favori · molette = faire défiler une rangée · ◀ ▶ = autres familles · Échap pour fermer": {"Click a sound to load it · ★ = favorite · wheel = scroll a row · ◀ ▶ = more families · Esc to close", "Haz clic en un sonido para cargarlo · ★ = favorito · rueda = desplazar una fila · ◀ ▶ = más familias · Esc para cerrar"},
 	} {
 		trTable[k] = v
 	}

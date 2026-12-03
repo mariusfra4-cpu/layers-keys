@@ -10,6 +10,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -49,6 +50,23 @@ type Library struct {
 	Scanned string     `json:"scanned,omitempty"` // date de la dernière analyse
 	Sounds  []LibSound `json:"sounds,omitempty"`
 	Pads    PadCfg     `json:"pads"`
+	Favs    []string   `json:"favs,omitempty"` // sons favoris (★), partagés entre le logiciel et les plugins
+}
+
+// favKey : identité d'un son pour les favoris (le même fichier SF2 contient plusieurs sons)
+func (s LibSound) favKey() string {
+	if s.Kind == "sf2" {
+		return fmt.Sprintf("sf2|%s|%d|%d", s.File, s.Bank, s.Prog)
+	}
+	return "audio|" + s.File
+}
+
+func (l *Library) favSet() map[string]bool {
+	m := make(map[string]bool, len(l.Favs))
+	for _, k := range l.Favs {
+		m[k] = true
+	}
+	return m
 }
 
 // Le logiciel et les plugins partagent le même fichier : une bibliothèque analysée dans l'un est dans l'autre.
@@ -258,10 +276,10 @@ type libState struct {
 	lib      *Library
 	path     string
 	scanning bool
-	files    int // fichiers lus pendant l'analyse
-	scroll   [nCat]int
-	colOff   int       // première famille affichée (les rangées glissent)
-	mod      time.Time // date du fichier lu : s'il change (analyse faite dans le logiciel autonome), on le relit
+	files    int           // fichiers lus pendant l'analyse
+	scroll   [nCat + 1]int // [0] = rangée des favoris, puis une par famille
+	colOff   int           // première famille affichée (les rangées glissent)
+	mod      time.Time     // date du fichier lu : s'il change (analyse faite dans le logiciel autonome), on le relit
 }
 
 func (u *UI) libLoad() {
@@ -320,6 +338,39 @@ func (u *UI) libSave() {
 	u.libs.mu.Unlock()
 }
 
+// libToggleFav : met un son en favori ou l'enlève. On relit d'abord le fichier (le plugin ou le logiciel
+// a pu changer les favoris entre-temps), puis on enregistre à part : le jeu n'est jamais ralenti.
+func (u *UI) libToggleFav(s LibSound) {
+	u.libRefresh()
+	key := s.favKey()
+	u.libs.mu.Lock()
+	l := u.libs.lib
+	if l == nil {
+		u.libs.mu.Unlock()
+		return
+	}
+	cp := *l
+	cp.Favs = make([]string, 0, len(l.Favs)+1)
+	found := false
+	for _, k := range l.Favs {
+		if k == key {
+			found = true
+			continue
+		}
+		cp.Favs = append(cp.Favs, k)
+	}
+	if !found {
+		cp.Favs = append(cp.Favs, key)
+	}
+	u.libs.lib = &cp
+	u.libs.mu.Unlock()
+	u.host.Invalidate()
+	go func() {
+		defer recoverLib()
+		u.libSave()
+	}()
+}
+
 func (u *UI) libScanning() (bool, int) {
 	u.libs.mu.Lock()
 	defer u.libs.mu.Unlock()
@@ -367,7 +418,7 @@ func (u *UI) libScan(dir string) {
 			cp := *l
 			cp.Dir, cp.Sounds, cp.Scanned = dir, sounds, time.Now().Format("2006-01-02 15:04")
 			u.libs.lib = &cp
-			u.libs.scroll = [nCat]int{}
+			u.libs.scroll = [nCat + 1]int{}
 		}
 		u.libs.mu.Unlock()
 		lklog("bibliothèque : %s → %d sons en %v (erreur : %v)", dir, len(sounds), time.Since(t0).Round(time.Millisecond), err)

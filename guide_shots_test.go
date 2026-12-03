@@ -82,6 +82,19 @@ func TestGuideShots(t *testing.T) {
 		u.libs.mu.Unlock()
 		u.openSoundMenu(0)
 		shotPNG(t, dir, l.code+"_bibliotheque", u)
+		// favoris : 4 sons étoilés, la rangée ★ FAVORIS en premier
+		u.libs.mu.Lock()
+		for _, s := range ss {
+			switch s.Name {
+			case "Yamaha C7", "Rhodes Suitcase", "Worship Pad", "Hammond B3":
+				u.libs.lib.Favs = append(u.libs.lib.Favs, s.favKey())
+			}
+		}
+		u.libs.mu.Unlock()
+		shotPNG(t, dir, l.code+"_favoris", u)
+		u.libs.mu.Lock()
+		u.libs.lib.Favs = nil
+		u.libs.mu.Unlock()
 		u.closeOverlay()
 		u.OpenFXWin()
 		shotPNG(t, dir, l.code+"_effets", u)

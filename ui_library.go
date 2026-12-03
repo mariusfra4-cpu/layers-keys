@@ -15,7 +15,7 @@ func (u *UI) openSoundMenu(ch int) {
 	u.libRefresh() // bibliothèque partagée avec le logiciel autonome : toujours la dernière
 	u.libTrack = ch
 	u.ov = &overlay{title: Tf("Choisir le son de la piste %d", ch+1), wide: true, sel: -1,
-		hint: T("Clique sur un son pour le charger · molette = faire défiler une rangée · ◀ ▶ = autres familles · Échap pour fermer")}
+		hint: T("Clique sur un son pour le charger · ★ = favori · molette = faire défiler une rangée · ◀ ▶ = autres familles · Échap pour fermer")}
 	u.ov.custom = u.drawLibrary
 	u.host.Invalidate()
 }
@@ -23,6 +23,28 @@ func (u *UI) openSoundMenu(ch int) {
 const libRowH = 26
 
 const libVisCols = 6 // familles visibles à la fois dans la fenêtre des sons
+
+const libFavCol = -1 // la rangée ★ FAVORIS (avant les familles)
+
+// étoile à 5 branches : pleine (favori) ou contour
+func drawStar(c *Canvas, cx, cy, r float64, filled bool, col uint32) {
+	var px, py [10]float64
+	for i := 0; i < 10; i++ {
+		rr := r
+		if i%2 == 1 {
+			rr = r * 0.45
+		}
+		a := -math.Pi/2 + float64(i)*math.Pi/5
+		px[i], py[i] = cx+rr*math.Cos(a), cy+rr*math.Sin(a)
+	}
+	for i := 0; i < 10; i++ {
+		j := (i + 1) % 10
+		if filled {
+			c.Tri(cx, cy, px[i], py[i], px[j], py[j], col, 1)
+		}
+		c.Line(px[i], py[i], px[j], py[j], 1.3, col, 1)
+	}
+}
 
 // libPickFile : bouton « Ouvrir un fichier… » (un son hors du dossier de sons)
 func (u *UI) libPickFile(ch int) {
@@ -37,6 +59,17 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	u.libs.mu.Lock()
 	dir, sounds := lib.Dir, len(lib.Sounds)
 	cats := lib.byCat()
+	favSet := lib.favSet()
+	var favs []LibSound
+	if len(favSet) > 0 {
+		for k := 0; k < nCat; k++ {
+			for _, s := range cats[k] {
+				if favSet[s.favKey()] {
+					favs = append(favs, s)
+				}
+			}
+		}
+	}
 	u.libs.mu.Unlock()
 	scanning, nfiles := u.libScanning()
 
@@ -66,7 +99,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	case dir != "":
 		info = Tf("%d sons · %s", sounds, dir)
 	}
-	c.Text(bx, r.y-6, r.x+r.w-bx-96, 28, info, fontXs, colText2, 0)
+	c.Text(r.x+380, r.y-40, r.w-380, 24, info, fontXs, colText2, 2) // sur la ligne du titre, à droite : rien ne se chevauche
 
 	top := r.y + 32
 	if dir == "" && sounds == 0 {
@@ -82,6 +115,9 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 
 	// rangées : une par famille trouvée (les familles vides sont cachées), 6 à l'écran, on fait glisser pour voir les autres
 	var shown []int
+	if len(favs) > 0 {
+		shown = append(shown, libFavCol) // ★ FAVORIS : toujours la première rangée
+	}
 	for k := 0; k < nCat; k++ {
 		if len(cats[k]) > 0 {
 			shown = append(shown, k)
@@ -123,27 +159,36 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	for vi := 0; vi < nVis; vi++ {
 		k := shown[off+vi]
 		x := r.x + vi*(cw+gap)
-		list := cats[k]
-		// titre de la colonne
-		c.RRect(float64(x), float64(top), float64(cw), 32, 8, 0x162238, 1)
-		drawIcon(c, catIcons[k], float64(x+20), float64(top+16), 18, colGold, 0.9)
-		c.Text(x+34, top, cw-40, 32, fmt.Sprintf("%s  ·  %d", T(catNames[k]), len(list)), fontSm, colGold, 0)
+		var list []LibSound
+		if k == libFavCol {
+			list = favs
+			c.RRect(float64(x), float64(top), float64(cw), 32, 8, 0x2a2410, 1)
+			c.RRectStroke(float64(x), float64(top), float64(cw), 32, 8, 1.2, colGoldDim, 1)
+			drawStar(c, float64(x+20), float64(top+16), 9, true, colGoldHi)
+			c.Text(x+34, top, cw-40, 32, fmt.Sprintf("%s  ·  %d", T("FAVORIS"), len(list)), fontSm, colGoldHi, 0)
+		} else {
+			list = cats[k]
+			// titre de la colonne
+			c.RRect(float64(x), float64(top), float64(cw), 32, 8, 0x162238, 1)
+			drawIcon(c, catIcons[k], float64(x+20), float64(top+16), 18, colGold, 0.9)
+			c.Text(x+34, top, cw-40, 32, fmt.Sprintf("%s  ·  %d", T(catNames[k]), len(list)), fontSm, colGold, 0)
+		}
 		// liste
 		c.RRect(float64(x), float64(listTop-4), float64(cw), float64(rows*libRowH+8), 8, 0x0b111b, 1)
 		u.libs.mu.Lock()
-		sc := u.libs.scroll[k]
+		sc := u.libs.scroll[k+1]
 		if max := len(list) - rows; sc > max {
 			sc = max
 		}
 		if sc < 0 {
 			sc = 0
 		}
-		u.libs.scroll[k] = sc
+		u.libs.scroll[k+1] = sc
 		u.libs.mu.Unlock()
 		colR := rect{x, listTop - 4, cw, rows*libRowH + 8}
 		u.reg(region{r: colR, id: fmt.Sprintf("libcol%d", k), down: func(int, int) {}, wheel: func(d int) {
 			u.libs.mu.Lock()
-			u.libs.scroll[k] -= d / 40
+			u.libs.scroll[k+1] -= d / 40
 			u.libs.mu.Unlock()
 			u.host.Invalidate()
 		}})
@@ -165,12 +210,26 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			c.Text(rr.x+8, rr.y, rr.w-12, rr.h, s.Name, fontSm, fg, 0)
+			c.Text(rr.x+8, rr.y, rr.w-34, rr.h, s.Name, fontSm, fg, 0)
 			u.reg(region{r: rr, id: fmt.Sprintf("lib%d_%d", k, i), down: func(int, int) {
 				u.loadSource(ch, s.src())
 				u.addRecent(s.File)
 				u.closeOverlay()
 			}})
+			// ★ : un clic met le son en favori (étoile jaune) ou l'enlève (étoile grise) ; le son ne se charge pas
+			fav := favSet[s.favKey()]
+			star := rect{rr.x + rr.w - 28, rr.y, 28, rr.h}
+			sc := uint32(0x5d6b85)
+			switch {
+			case on:
+				sc = colDark
+			case fav:
+				sc = colGoldHi
+			case star.has(u.mx, u.my):
+				sc = colGold
+			}
+			drawStar(c, float64(rr.x+rr.w-14), float64(rr.y+rr.h/2), 7, fav, sc)
+			u.reg(region{r: star, id: fmt.Sprintf("libstar%d_%d", k, i), down: func(int, int) { u.libToggleFav(s) }})
 		}
 		// barre de défilement de la rangée : on l'attrape et on la fait glisser ; elle grossit sous la souris
 		if len(list) > rows {
@@ -192,13 +251,13 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			place := func(py int) {
 				f := float64(py-listTop-grab) / (float64(trackH) - th)
 				u.libs.mu.Lock()
-				u.libs.scroll[k] = clamp(int(math.Round(f*float64(maxS))), 0, maxS)
+				u.libs.scroll[k+1] = clamp(int(math.Round(f*float64(maxS))), 0, maxS)
 				u.libs.mu.Unlock()
 				u.host.Invalidate()
 			}
 			u.reg(region{r: hit, id: id, wheel: func(d int) {
 				u.libs.mu.Lock()
-				u.libs.scroll[k] -= d / 40
+				u.libs.scroll[k+1] -= d / 40
 				u.libs.mu.Unlock()
 				u.host.Invalidate()
 			}, down: func(px, py int) {
