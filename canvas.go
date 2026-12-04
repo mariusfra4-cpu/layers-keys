@@ -740,3 +740,47 @@ func (c *Canvas) triPx(ax, ay, bx, by, cx, cy float64, col uint32, a float64) {
 		}
 	}
 }
+
+// Blur : flou de ce qui est déjà dessiné dans le rectangle (effet « verre dépoli » derrière une fenêtre).
+// Deux passes de moyenne glissante (horizontale puis verticale), répétées deux fois : proche d'un flou gaussien.
+func (c *Canvas) Blur(x, y, w, h int, radius float64) {
+	x0, y0, x1, y1 := c.px(x), c.px(y), c.px(x+w), c.px(y+h)
+	if !c.clipBox(&x0, &y0, &x1, &y1) {
+		return
+	}
+	r := int(radius*c.sc() + 0.5)
+	if r < 1 {
+		return
+	}
+	n := maxi(x1-x0, y1-y0)
+	tmp := make([]uint32, n)
+	pass := func(get func(i int) uint32, set func(i int, v uint32), cnt int) {
+		var sr, sg, sb int
+		at := func(i int) uint32 { return get(clamp(i, 0, cnt-1)) }
+		for i := -r; i <= r; i++ {
+			p := at(i)
+			sr, sg, sb = sr+int(p>>16&255), sg+int(p>>8&255), sb+int(p&255)
+		}
+		d := 2*r + 1
+		for i := 0; i < cnt; i++ {
+			tmp[i] = uint32(sr/d)<<16 | uint32(sg/d)<<8 | uint32(sb/d)
+			a, b := at(i-r), at(i+r+1)
+			sr += int(b>>16&255) - int(a>>16&255)
+			sg += int(b>>8&255) - int(a>>8&255)
+			sb += int(b&255) - int(a&255)
+		}
+		for i := 0; i < cnt; i++ {
+			set(i, tmp[i])
+		}
+	}
+	for it := 0; it < 2; it++ {
+		for py := y0; py < y1; py++ {
+			row := c.Pix[py*c.PW+x0 : py*c.PW+x1]
+			pass(func(i int) uint32 { return row[i] }, func(i int, v uint32) { row[i] = v }, x1-x0)
+		}
+		for px := x0; px < x1; px++ {
+			col := px
+			pass(func(i int) uint32 { return c.Pix[(y0+i)*c.PW+col] }, func(i int, v uint32) { c.Pix[(y0+i)*c.PW+col] = v }, y1-y0)
+		}
+	}
+}

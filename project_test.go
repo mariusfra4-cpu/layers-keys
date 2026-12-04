@@ -157,18 +157,20 @@ func TestSettingsLanguageAudioChords(t *testing.T) {
 		}
 		t.Fatalf("choix %q introuvable", sub)
 	}
-	pick("English")
+	u.setTab = setTabLangue
+	clickID(t, u, "setlang1") // English
 	if CurLang() != langEN || u.cfg.Lang != "en" {
 		t.Fatal("langue non changée")
 	}
 	if u.namer.Names[0] != "C" {
 		t.Fatalf("en anglais, les accords s'écrivent par défaut avec des lettres : %q", u.namer.Names[0])
 	}
-	pick("Chord notation")
+	u.setTab = setTabJeu
+	clickID(t, u, "setnot0")
 	if u.namer.Names[0] != "Do" {
 		t.Fatalf("notation : %q", u.namer.Names[0])
 	}
-	pick("Chord notation")
+	clickID(t, u, "setnot1")
 	if u.namer.Names[0] != "C" {
 		t.Fatalf("notation : %q", u.namer.Names[0])
 	}
@@ -198,8 +200,7 @@ func TestSettingsLanguageAudioChords(t *testing.T) {
 	}
 	SetLang(langFR)
 	// audio : choisir ASIO, la carte, 48000 Hz, tampon 128, puis appliquer
-	u.openAudioMenu()
-	pick("Pilote")
+	u.openAPIMenu()
 	for k, it := range u.ov.items {
 		if strings.Contains(it.text, "ASIO") {
 			u.overlayChoose(k)
@@ -209,11 +210,10 @@ func TestSettingsLanguageAudioChords(t *testing.T) {
 	if u.cfg.Audio.API != apiASIO || u.cfg.Audio.Buffer != 128 {
 		t.Fatalf("ASIO : %+v", u.cfg.Audio)
 	}
-	pick("Carte son")
+	u.openDeviceMenu()
 	pick("Carte B")
-	pick("Fréquence")
-	pick("96000")
-	pick("Appliquer")
+	u.openRateMenu()
+	pick("96000") // chaque choix redémarre l'audio tout de suite
 	last := h.audio[len(h.audio)-1]
 	if last.API != apiASIO || last.Device != "Carte B" || last.Rate != 96000 || last.Buffer != 128 {
 		t.Fatalf("réglages audio envoyés : %+v", last)

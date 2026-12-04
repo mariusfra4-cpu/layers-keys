@@ -199,10 +199,15 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			c.Text(x, listTop+8, cw, 18, "aucun son", fontXs, colText2, 1)
 			continue
 		}
+		// la barre de défilement a son propre couloir, à droite des étoiles : elle ne les recouvre jamais
+		lane := 0
+		if len(list) > rows {
+			lane = 12
+		}
 		for i := 0; i < rows && sc+i < len(list); i++ {
 			s := list[sc+i]
 			ry := listTop + i*libRowH
-			rr := rect{x + 4, ry, cw - 8, libRowH - 2}
+			rr := rect{x + 4, ry, cw - 8 - lane, libRowH - 2}
 			on := cur.File == s.File && cur.Kind == s.Kind && (s.Kind != "sf2" || cur.Bank == s.Bank && cur.Prog == s.Prog)
 			if on {
 				c.RRect(float64(rr.x), float64(rr.y), float64(rr.w), float64(rr.h), 6, colGold, 1)
@@ -282,11 +287,11 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			trackH := rows * libRowH
 			maxS := len(list) - rows
 			id := fmt.Sprintf("libbar%d", k)
-			hit := rect{x + cw - 22, listTop, 22, trackH}
+			hit := rect{x + cw - 4 - lane, listTop, lane + 4, trackH}
 			hot := hit.has(u.mx, u.my) || (u.active != nil && u.active.id == id)
-			bw, col := 8.0, uint32(colGoldDim)
+			bw, col := 5.0, uint32(colGoldDim)
 			if hot {
-				bw, col = 14, colGold
+				bw, col = 10, colGold
 			}
 			bx := float64(x+cw-4) - bw
 			th := math.Max(36, float64(trackH)*float64(rows)/float64(len(list)))

@@ -985,6 +985,10 @@ func (u *UI) drawOverlay(c *Canvas) {
 		u.drawPopup(c, o)
 		return
 	}
+	if o.settings {
+		u.drawSettingsWin(c)
+		return
+	}
 	c.Rect(0, 0, c.W, c.H, 0x000000, 0.62)
 	w, h := 640, 540
 	if o.input {

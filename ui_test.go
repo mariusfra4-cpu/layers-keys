@@ -422,7 +422,14 @@ func TestUIBadFiles(t *testing.T) {
 
 func TestOverlayNavigation(t *testing.T) {
 	u, _, _ := newTestUI(t, "")
-	u.OpenSettings()
+	u.ov = &overlay{title: "Liste", hint: "test"}
+	for i := 0; i < 40; i++ {
+		if i%10 == 0 {
+			u.ov.items = append(u.ov.items, olItem{text: "Titre", header: true})
+		}
+		u.ov.items = append(u.ov.items, olItem{text: fmt.Sprintf("Réglage %d", i), action: func() {}})
+	}
+	u.ov.sel = u.ov.firstSelectable()
 	o := u.ov
 	start := o.sel
 	if o.items[start].header {

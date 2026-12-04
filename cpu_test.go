@@ -162,7 +162,7 @@ func TestSettingsBackAndVelocity(t *testing.T) {
 		t.Fatal("pas de bouton Retour dans le menu audio")
 	}
 	u.ov.back()
-	if u.ov == nil || u.ov.title != T("Paramètres de Layers Keys") {
+	if u.ov == nil || !u.ov.settings {
 		t.Fatal("Retour doit revenir aux Paramètres")
 	}
 	u.OpenVelocity()

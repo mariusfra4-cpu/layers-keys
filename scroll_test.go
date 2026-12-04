@@ -1,11 +1,21 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
-// Paramètres : la barre de défilement s'attrape et fait descendre la liste, la molette aussi
+// longue liste (sons, presets…) : la barre de défilement s'attrape et fait descendre la liste, la molette aussi
 func TestSettingsScrollBar(t *testing.T) {
 	u, _, _ := newTestUI(t, "")
-	u.OpenSettings()
+	u.ov = &overlay{title: "Liste", hint: "test"}
+	for i := 0; i < 40; i++ {
+		if i%10 == 0 {
+			u.ov.items = append(u.ov.items, olItem{text: "Titre", header: true})
+		}
+		u.ov.items = append(u.ov.items, olItem{text: fmt.Sprintf("Réglage %d", i), action: func() {}})
+	}
+	u.ov.sel = u.ov.firstSelectable()
 	cv := NewCanvas(WinW, WinH)
 	u.Draw(cv)
 	var sb *region
@@ -16,7 +26,7 @@ func TestSettingsScrollBar(t *testing.T) {
 		}
 	}
 	if sb == nil {
-		t.Fatal("la liste des Paramètres devrait avoir une barre de défilement")
+		t.Fatal("une longue liste devrait avoir une barre de défilement")
 	}
 	x := sb.r.x + sb.r.w/2
 	u.MouseDown(x, sb.r.y+2)

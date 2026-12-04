@@ -91,6 +91,7 @@ type overlay struct {
 	back       func()                  // bouton « Retour » : revient à l'écran précédent
 	custom     func(c *Canvas, r rect) // contenu dessiné à la place de la liste
 	wide       bool                    // grande fenêtre (bibliothèque de sons, pads)
+	settings   bool                    // fenêtre des Paramètres (onglets)
 	live       bool                    // redessiné en continu (molette en direct)
 	follow     bool                    // la sélection a bougé au clavier : la liste défile jusqu'à elle
 	pop        bool                    // petit menu à côté de la souris (clic droit)
@@ -98,6 +99,7 @@ type overlay struct {
 }
 
 type UI struct {
+	setTab       int // onglet ouvert dans les Paramètres
 	lic          *License
 	licSt        LicStatus
 	licShow      bool   // l'écran « Autoriser le logiciel » est affiché
@@ -206,6 +208,8 @@ const (
 	vkEnd    = 0x23
 	vkHome   = 0x24
 	vkUp     = 0x26
+	vkLeft   = 0x25
+	vkRight  = 0x27
 	vkDown   = 0x28
 )
 
@@ -705,6 +709,25 @@ func (u *UI) overlayChoose(idx int) {
 
 func (u *UI) overlayKey(vk int) {
 	o := u.ov
+	if o.settings { // Paramètres : Échap ferme, les flèches changent d'onglet
+		tabs := u.setTabs()
+		k := 0
+		for i, t := range tabs {
+			if t == u.setTab {
+				k = i
+			}
+		}
+		switch vk {
+		case vkEscape:
+			u.closeOverlay()
+		case vkUp, vkLeft:
+			u.setTab = tabs[(k+len(tabs)-1)%len(tabs)]
+		case vkDown, vkRight:
+			u.setTab = tabs[(k+1)%len(tabs)]
+		}
+		u.host.Invalidate()
+		return
+	}
 	switch vk {
 	case vkEscape:
 		u.closeOverlay()

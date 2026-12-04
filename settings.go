@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 )
 
 func (u *UI) setNotation() {
@@ -132,7 +131,7 @@ func firstNonEmpty(a ...string) string {
 }
 
 func (u *UI) subMenu(title string, items []olItem) {
-	u.ov = &overlay{title: T(title), items: items, hint: T("Clique sur un réglage · Échap pour fermer"), back: u.openAudioMenu}
+	u.ov = &overlay{title: T(title), items: items, hint: T("Clique sur un réglage · Échap pour fermer"), back: u.OpenSettings}
 	u.ov.sel = u.ov.firstSelectable()
 	u.host.Invalidate()
 }
@@ -156,15 +155,15 @@ func (u *UI) openAPIMenu() {
 					u.cfg.Audio.Device = names[0]
 				}
 			}
-			u.touchAudio()
-			u.openAudioMenu()
+			u.afterAudio()
+			u.OpenSettings()
 		}})
 	}
 	u.subMenu("Choisir le pilote audio", items)
 }
 
 func (u *UI) openDeviceMenu() {
-	items := []olItem{{text: T(defaultDeviceName), action: func() { u.cfg.Audio.Device = ""; u.touchAudio(); u.openAudioMenu() }}}
+	items := []olItem{{text: T(defaultDeviceName), action: func() { u.cfg.Audio.Device = ""; u.afterAudio(); u.OpenSettings() }}}
 	if u.audioAPI() == apiASIO {
 		items = nil
 	}
@@ -175,10 +174,10 @@ func (u *UI) openDeviceMenu() {
 		if n == u.cfg.Audio.Device {
 			mark = "•  "
 		}
-		items = append(items, olItem{text: mark + n, action: func() { u.cfg.Audio.Device = n; u.touchAudio(); u.openAudioMenu() }})
+		items = append(items, olItem{text: mark + n, action: func() { u.cfg.Audio.Device = n; u.afterAudio(); u.OpenSettings() }})
 	}
 	if len(items) == 0 {
-		items = []olItem{{text: T("Aucun pilote trouvé"), action: u.openAudioMenu}}
+		items = []olItem{{text: T("Aucun pilote trouvé"), action: u.OpenSettings}}
 	}
 	u.subMenu("Choisir la carte son", items)
 }
@@ -191,7 +190,7 @@ func (u *UI) openRateMenu() {
 		if r == u.cfg.Audio.Rate {
 			mark = "•  "
 		}
-		items = append(items, olItem{text: mark + fmt.Sprintf("%d Hz", r), action: func() { u.cfg.Audio.Rate = r; u.touchAudio(); u.openAudioMenu() }})
+		items = append(items, olItem{text: mark + fmt.Sprintf("%d Hz", r), action: func() { u.cfg.Audio.Rate = r; u.afterAudio(); u.OpenSettings() }})
 	}
 	u.subMenu("Choisir la fréquence", items)
 }
@@ -205,9 +204,9 @@ func (u *UI) openBufferMenu() {
 			mark = "•  "
 		}
 		items = append(items, olItem{text: mark + Tf("Tampon : %d échantillons (%.1f ms)", b, u.bufferMs(b)),
-			action: func() { u.cfg.Audio.Buffer = b; u.touchAudio(); u.openAudioMenu() }})
+			action: func() { u.cfg.Audio.Buffer = b; u.afterAudio(); u.OpenSettings() }})
 	}
-	items = append(items, olItem{text: "   " + T("Tampon : automatique"), action: func() { u.cfg.Audio.Buffer = 0; u.touchAudio(); u.openAudioMenu() }})
+	items = append(items, olItem{text: "   " + T("Tampon : automatique"), action: func() { u.cfg.Audio.Buffer = 0; u.afterAudio(); u.OpenSettings() }})
 	u.subMenu("Choisir la taille du tampon", items)
 }
 
@@ -219,7 +218,7 @@ func (u *UI) openPairMenu() {
 		if p == u.cfg.Audio.Pair {
 			mark = "•  "
 		}
-		items = append(items, olItem{text: mark + Tf("Sorties ASIO : %d-%d", p*2+1, p*2+2), action: func() { u.cfg.Audio.Pair = p; u.touchAudio(); u.openAudioMenu() }})
+		items = append(items, olItem{text: mark + Tf("Sorties ASIO : %d-%d", p*2+1, p*2+2), action: func() { u.cfg.Audio.Pair = p; u.afterAudio(); u.OpenSettings() }})
 	}
 	u.subMenu("Choisir les sorties", items)
 }
@@ -227,89 +226,6 @@ func (u *UI) openPairMenu() {
 func (u *UI) touchAudio() {
 	u.cfg.Audio.sanitize()
 	u.dirty = true // enregistre dans les réglages du logiciel (pas dans le projet)
-}
-
-// ---------------------------------------------------------------- fenêtre principale des paramètres
-
-func (u *UI) OpenSettings() {
-	u.libRefresh()
-	langs := []struct {
-		l    int
-		name string
-	}{{langFR, "Français"}, {langEN, "English"}, {langES, "Español"}, {langPT, "Português"}}
-	var items []olItem
-	if !u.Plugin {
-		items = append(items, olItem{text: T("Sortie audio"), header: true})
-		sub := firstNonEmpty(u.audioInfo, u.audioErr)
-		items = append(items, olItem{text: T("Pilote, carte son, fréquence, tampon"), sub: sub, action: u.openAudioMenu})
-	}
-	items = append(items, olItem{text: T("Langue"), header: true})
-	for _, l := range langs {
-		l := l
-		mark := "   "
-		if CurLang() == l.l {
-			mark = "•  "
-		}
-		items = append(items, olItem{text: mark + l.name, action: func() {
-			SetLang(l.l)
-			u.cfg.Lang = langCode(l.l)
-			u.setNotation()
-			u.dirty = true
-			u.OpenSettings()
-		}})
-	}
-	items = append(items, olItem{text: T("Accords"), header: true})
-	notTxt := T("Notation des accords : Do Ré Mi")
-	if strings.HasPrefix(u.namer.Names[0], "C") && u.namer.Names[0] == "C" {
-		notTxt = T("Notation des accords : lettres (C D E)")
-	}
-	items = append(items, olItem{text: notTxt, sub: T("touche pour changer"), action: func() {
-		if u.namer.Names[0] == "C" {
-			u.cfg.Notation = "solfege"
-		} else {
-			u.cfg.Notation = "abc"
-		}
-		u.setNotation()
-		u.dirty = true
-		u.OpenSettings()
-	}})
-	items = append(items, olItem{text: T("Personnalisation"), header: true})
-	items = append(items, olItem{text: T("Personnaliser l'interface…"), sub: u.lookText(), action: u.OpenLook})
-	items = append(items, u.libSettingsItems()...)
-	items = append(items, u.playingSettingsItems()...)
-	items = append(items, olItem{text: T("Télécommande Android"), header: true})
-	remTxt := T("Associer la télécommande Layers Remote")
-	if u.remoteLinked() {
-		remTxt = T("Télécommande Layers Remote : associée")
-	}
-	items = append(items, olItem{text: remTxt, sub: T("faders, M / S / H, Leslie, presets"), action: func() { u.remoteLink(); u.OpenSettings() }})
-	if !u.Plugin {
-		items = append(items, olItem{text: "MIDI", header: true})
-		ms := u.midiStatus
-		if ms == "" {
-			ms = T("MIDI : aucun clavier")
-		}
-		items = append(items, olItem{text: T("Actualiser MIDI"), sub: ms, action: func() {
-			if u.OnRescan != nil {
-				u.OnRescan()
-			}
-			u.OpenSettings()
-		}})
-		if u.OnBluetooth != nil { // Android : clavier MIDI Bluetooth à rechercher
-			items = append(items, olItem{text: T("Connecter un clavier MIDI Bluetooth…"), sub: T("USB : branche-le, il est reconnu tout seul"), action: func() {
-				u.ov = nil
-				u.OnBluetooth()
-			}})
-		}
-	}
-	if u.Plugin && u.OnShowLog != nil {
-		items = append(items, olItem{text: T("Aide"), header: true})
-		items = append(items, olItem{text: "Layers Keys " + buildTag, sub: T("version de ce plugin"), action: func() {}})
-		items = append(items, olItem{text: T("Journal du plugin"), sub: T("à envoyer à JB Praise en cas de problème"), action: func() { u.ov = nil; u.OnShowLog() }})
-	}
-	u.ov = &overlay{title: T("Paramètres de Layers Keys"), items: items, hint: T("Clique sur un réglage · Échap pour fermer")}
-	u.ov.sel = u.ov.firstSelectable()
-	u.host.Invalidate()
 }
 
 // texte de diagnostic du son : la carte son demande-t-elle du son ? le moteur en produit-il ? la licence l'autorise-t-elle ?

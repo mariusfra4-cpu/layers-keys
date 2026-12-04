@@ -109,16 +109,11 @@ func TestMidiLearn(t *testing.T) {
 		t.Fatal("associations non restaurées dans le plugin")
 	}
 	u.OpenSettings()
-	found := false
-	for _, it := range u.ov.items {
-		if it.action != nil && it.sub != "" && len(it.text) > 10 && it.text[:10] == "MIDI Learn" {
-			found = true
-		}
-	}
-	if !found {
+	u.setTab = setTabJeu
+	clickID(t, u, "setlearn") // Paramètres › Jeu au clavier › MIDI Learn
+	if u.ov == nil || u.ov.title != T("MIDI Learn") {
 		t.Fatal("pas d'entrée MIDI Learn dans les Paramètres")
 	}
-	u.openLearnList()
 	u.Draw(c)
 	n := len(u.learnMap())
 	u.learnClear()

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // le bouton TOUT ARRÊTER coupe les notes tenues, la pédale et le HOLD ; il n'y a plus de « Sous… »
 func TestToutArreter(t *testing.T) {
@@ -20,4 +23,46 @@ func TestToutArreter(t *testing.T) {
 	if u.find("psaveas") != nil || u.find("savepreset") != nil {
 		t.Fatal("« Sous… » et l'ancien bouton Enregistrer des presets doivent avoir disparu")
 	}
+}
+
+// fenêtre des Paramètres : chaque onglet s'affiche, les flèches changent d'onglet, Échap ferme
+func TestParametresOnglets(t *testing.T) {
+	u, _, _ := newTestUI(t, "")
+	u.OpenSettings()
+	for _, tab := range u.setTabs() {
+		clickID(t, u, fmt.Sprintf("settab%d", tab))
+		if u.setTab != tab || u.ov == nil || !u.ov.settings {
+			t.Fatalf("onglet %d", tab)
+		}
+	}
+	u.setTab = setTabLook
+	clickID(t, u, "setsize2") // 125 %
+	if u.cfg.UIScale != 125 {
+		t.Fatalf("taille de l'interface : %d", u.cfg.UIScale)
+	}
+	clickID(t, u, "setth9")
+	if look.theme != 9 {
+		t.Fatal("thème non choisi")
+	}
+	u.setLook(func(c *Config) { c.LookTheme = 0 })
+	u.setTab = setTabJeu
+	clickID(t, u, "setat1")
+	if u.cfg.ATMode != 1 {
+		t.Fatal("aftertouch")
+	}
+	u.overlayKey(vkDown)
+	if u.setTab != setTabLangue {
+		t.Fatalf("flèche bas : onglet %d", u.setTab)
+	}
+	u.KeyDown(vkEscape, 0, false, false)
+	if u.ov != nil {
+		t.Fatal("Échap doit fermer les Paramètres")
+	}
+	// le plugin n'a pas d'onglet Audio
+	u.Plugin = true
+	u.OpenSettings()
+	if u.setTabs()[0] == setTabAudio {
+		t.Fatal("pas d'onglet Audio dans le plugin")
+	}
+	drawUI(u)
 }
