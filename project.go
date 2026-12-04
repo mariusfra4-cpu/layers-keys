@@ -37,6 +37,10 @@ func (u *UI) writeProject(path string) bool {
 	if strings.ToLower(filepath.Ext(path)) != projectExt {
 		path += projectExt
 	}
+	// « Enregistrer » range aussi le son actuel dans le preset actif (il n'y a plus de bouton à part)
+	if u.cfg.Cur >= 0 && u.cfg.Cur < len(u.cfg.Presets) {
+		u.cfg.Presets[u.cfg.Cur].Chans = u.snapshot()
+	}
 	c := *u.cfg
 	c.Setup = u.snapshot()
 	c.Master, c.Reverb = u.eng.master, u.eng.revAmt

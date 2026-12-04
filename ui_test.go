@@ -236,13 +236,14 @@ func TestUIChannelControls(t *testing.T) {
 func TestUIPresetsAndPersistence(t *testing.T) {
 	dir := t.TempDir()
 	cp := filepath.Join(dir, "cfg", "config.json")
-	u, _, e := newTestUI(t, cp)
+	u, h, e := newTestUI(t, cp)
+	h.save = filepath.Join(dir, "projet")
 	clickID(t, u, "preset2")
 	u.loadSource(0, SrcCfg{Kind: "builtin", Builtin: iGrand})
 	u.loadSource(2, SrcCfg{Kind: "builtin", Builtin: iPad})
 	e.ch[1].Mute = true
 	e.ch[2].Vol = -6
-	clickID(t, u, "savepreset")
+	clickID(t, u, "psave") // « Enregistrer » range aussi le preset actif
 	clickID(t, u, "preset0")
 	if srcOf(e, 0) != nil || srcOf(e, 2) != nil {
 		t.Fatal("un preset vide doit vider les pistes")
@@ -259,7 +260,7 @@ func TestUIPresetsAndPersistence(t *testing.T) {
 	// modifier puis enregistrer dans le preset
 	e.ch[2].Vol = -12
 	e.ch[2].Pan = 0.5
-	clickID(t, u, "savepreset")
+	clickID(t, u, "psave") // « Enregistrer » range aussi le preset actif
 	clickID(t, u, "preset0")
 	clickID(t, u, "preset2")
 	if e.ch[2].Vol != -12 || e.ch[2].Pan != 0.5 {

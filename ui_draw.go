@@ -159,30 +159,46 @@ func drawLock(c *Canvas, cx, cy float64, col uint32) {
 	c.RRect(cx-4.5, cy-0.5, 9, 6.5, 1.5, col, 1)
 }
 
-// curseur horizontal
+// curseur horizontal (fader de console, doré)
 func (u *UI) slider(c *Canvas, id string, x, y, w, h int, v float64, set func(float64), def float64) {
+	u.sliderCol(c, id, x, y, w, h, v, set, def, colGold)
+}
+
+// sliderCol : fader de console dans une couleur donnée (couleur de la piste) :
+// rainure fine graduée, trait lumineux, capuchon métal avec un repère de couleur
+func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func(float64), def float64, col uint32) {
 	v = clamp01(v)
+	fx, fw := float64(x), float64(w)
 	ty := float64(y) + float64(h)/2
 	hot := u.isActive(id) || u.hover(rect{x, y, w, h})
-	c.RRectGrad(float64(x), ty-3.5, float64(w), 7, 3.5, 0x04070c, 0x0d1522, 1)
-	c.RRectStroke(float64(x), ty-3.5, float64(w), 7, 3.5, 1, 0x26364f, 0.7)
+	// graduations sous la rainure (tous les 10 %, plus longues au milieu)
+	for k := 0; k <= 10; k++ {
+		gx := fx + fw*float64(k)/10
+		th := 2.0
+		if k == 5 {
+			th = 4
+		}
+		c.Line(gx, ty+5, gx, ty+5+th, 1, 0x56647d, 0.7)
+	}
+	// rainure
+	c.RRect(fx, ty-2, fw, 4, 2, 0x02040a, 1)
+	c.RRectStroke(fx, ty-2.5, fw, 5, 2.5, 1, 0x26364f, 0.6)
 	if v > 0.004 {
-		fw := float64(w) * v
-		c.Glow(float64(x), ty-3.5, fw, 7, 3.5, 6, colGold, 0.2)
-		c.RRectHGrad(float64(x), ty-3, fw, 6, 3, colGoldDim, colGoldHi, 1)
-		c.Rect(x+3, int(ty)-2, maxi(int(fw)-6, 0), 1, 0xffffff, 0.3)
+		lw := fw * v
+		c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.25)
+		c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.35), lerpColor(col, 0xffffff, 0.15), 1)
 	}
-	tx := float64(x) + float64(w)*v
-	rad := 7.5
+	// capuchon
+	tx := fx + fw*v
+	cw, chh := 11.0, 18.0
 	if hot {
-		rad = 8.5
+		cw, chh = 12, 19
 	}
-	c.GlowCircle(tx, ty+1, rad, 5, 0x000000, 0.55)
-	c.Circle(tx, ty, rad+1.2, 0x05080d, 1)
-	c.Circle(tx, ty, rad, 0xdfe6f3, 1)
-	c.Circle(tx, ty+0.8, rad-1.6, 0x9aa7bd, 1)
-	c.Circle(tx, ty, rad-3, colGoldHi, 1)
-	c.Circle(tx-1, ty-1.2, rad-5, 0xfff2b0, 0.8)
+	c.Glow(tx-cw/2, ty-chh/2+1, cw, chh, 2.5, 5, 0x000000, 0.6)
+	c.RRectGrad(tx-cw/2, ty-chh/2, cw, chh, 2.5, 0xf1f4f9, 0x8a95a8, 1)
+	c.RRectStroke(tx-cw/2, ty-chh/2, cw, chh, 2.5, 1, 0x1a2230, 0.9)
+	c.Rect(int(tx-cw/2)+2, int(ty-chh/2)+2, int(cw)-4, 1, 0xffffff, 0.7)
+	c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1)
 	pos := func(px int) float64 { return clamp01(float64(px-x) / float64(w)) }
 	u.reg(region{r: rect{x - 6, y, w + 12, h}, id: id,
 		down:  func(px, py int) { set(pos(px)) },
@@ -271,13 +287,12 @@ func (u *UI) drawHeader(c *Canvas) {
 	}
 	if u.Plugin { // ouvrir / enregistrer un fichier .lkeys : le même qu'en standalone
 		u.button(c, "popen", rect{396, 14, 84, 30}, "Ouvrir…", false, fontSm, func() { u.OpenProjectMenu() })
-		u.button(c, "psaveas", rect{486, 14, 98, 30}, "Enregistrer…", false, fontSm, func() { u.SaveProjectAs() })
+		u.button(c, "psaveas", rect{486, 14, 98, 30}, "Enregistrer", false, fontSm, func() { u.pluginSaveMenu() })
 	}
 	if !u.Plugin {
 		u.button(c, "pnew", rect{236, 14, 76, 30}, "Nouveau", false, fontSm, func() { u.NewProject() })
 		u.button(c, "popen", rect{318, 14, 76, 30}, "Ouvrir", false, fontSm, func() { u.OpenProjectMenu() })
-		u.button(c, "psave", rect{400, 14, 106, 30}, "Enregistrer", u.changed, fontSm, func() { u.SaveProject() })
-		u.button(c, "psaveas", rect{512, 14, 72, 30}, "Sous…", false, fontSm, func() { u.SaveProjectAs() })
+		u.button(c, "psave", rect{400, 14, 120, 30}, "Enregistrer", u.changed, fontSm, func() { u.SaveProject() })
 	}
 
 	if u.OnPiano != nil { // Android : bouton du piano tactile
@@ -405,17 +420,50 @@ func (u *UI) drawPresets(c *Canvas) {
 			down: func(x, y int) { u.applyPreset(i) },
 			dbl:  func() { u.openRename(i) }})
 	}
-	sr := rect{1064, 68, 120, 44}
-	u.buttonC(c, "savepreset", sr, "Enregistrer", false, colGold, colDark, fontMdB, func() { u.savePreset() })
-	c.GlowCircle(1078, 90, 5, 8, colRed, 0.5)
-	c.Circle(1078, 90, 5.5, colRed, 1)
-	c.Circle(1076.8, 88.6, 2, 0xffffff, 0.35)
+	u.drawStopAll(c, rect{1064, 68, 120, 44})
+}
+
+// bouton TOUT ARRÊTER : coupe tout le son d'un clic (notes bloquées, pédale, HOLD, pads) — comme Échap
+func (u *UI) drawStopAll(c *Canvas, r rect) {
+	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
+	hot := u.hover(r)
+	top, bot := uint32(0x1a2538), uint32(0x0f1625)
+	if hot {
+		top, bot = 0x3a1c22, 0x24121a
+	}
+	if u.isActive("stopall") {
+		top, bot = 0x5a1a22, 0x3a1018
+	}
+	c.Glow(x, y+1, w, h, 9, 5, 0x000000, 0.4)
+	c.RRectGrad(x, y, w, h, 9, top, bot, 1)
+	sc, sa := uint32(0x2b3b57), 1.0
+	if hot {
+		sc, sa = colRed, 0.8
+	}
+	c.RRectStroke(x, y, w, h, 9, 1, sc, sa)
+	c.Text(r.x, r.y+7, r.w, 16, "TOUT ARRÊTER", fontMdB, colText, 1)
+	c.Text(r.x, r.y+25, r.w, 12, "notes bloquées", fontXs, colText2, 1)
+	u.reg(region{r: r, id: "stopall", down: func(int, int) {
+		u.PanicAll()
+		u.Toast(T("Tout le son est coupé"))
+	}})
 }
 
 func (u *UI) applyPreset(i int) {
 	u.cfg.Cur = i
 	u.applySetup(u.cfg.Presets[i].Chans)
 	u.markDirty()
+}
+
+// plugin : « Enregistrer » range le preset (gardé dans le projet du logiciel hôte) ou écrit un fichier .lkeys
+func (u *UI) pluginSaveMenu() {
+	items := []olItem{
+		{text: Tf("Enregistrer le preset %d", u.cfg.Cur+1), sub: "gardé dans le projet du logiciel hôte", action: func() { u.savePreset() }},
+		{text: "Enregistrer dans un fichier…", sub: "fichier .lkeys", action: func() { u.SaveProjectAs() }},
+	}
+	u.ov = &overlay{title: "Enregistrer", items: items, hint: "Clique sur un choix · Échap pour fermer"}
+	u.ov.sel = u.ov.firstSelectable()
+	u.host.Invalidate()
 }
 
 func (u *UI) savePreset() {
@@ -567,13 +615,11 @@ func (u *UI) drawRow(c *Canvas, i int) {
 
 	// volume et vumètre
 	c.Text(x+582, y+3, 154, 12, "VOLUME", fontXs, colText2, 0)
-	c.Rect(x+582+77, y+14, 1, 4, 0x8090a8, 0.8) // repère du milieu : 0 dB
-	c.Rect(x+582+77, y+28, 1, 4, 0x8090a8, 0.8)
-	u.slider(c, fmt.Sprintf("vol%d", i), x+582, y+14, 154, 18, volToPos(ch.Vol),
+	u.sliderCol(c, fmt.Sprintf("vol%d", i), x+582, y+14, 154, 18, volToPos(ch.Vol),
 		func(v float64) {
 			u.with(func() { ch.Vol = posToVol(v) })
 			u.markDirty()
-		}, 0.5)
+		}, 0.5, acc)
 	c.RRectGrad(float64(x+582), float64(y+36), 154, 5, 2.5, 0x03060a, 0x0c1320, 1)
 	if lv := meterLevel(ch.peak); lv > 0 {
 		mc := uint32(colGreen)
