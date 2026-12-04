@@ -122,6 +122,7 @@ type vbase struct {
 	flt                                                   biquad
 	fltActive                                             bool
 	press                                                 float64 // pression sur la touche de cette voix (aftertouch par touche)
+	dynG                                                  float64 // gain du bouton DYNAMIQUE (sons intégrés) ; 0 = 1
 }
 
 func (b *vbase) base() *vbase { return b }
@@ -139,8 +140,11 @@ func (b *vbase) applyEnv(buf []float64, att float64) {
 	for i := range buf {
 		t := b.age + float64(i)/SR
 		g := 1.0
+		if b.dynG > 0 {
+			g = b.dynG
+		}
 		if att > 0 && t < att {
-			g = t / att
+			g *= t / att
 		}
 		if b.released {
 			g *= math.Exp(-6.9 * math.Max(t-b.trel, 0) / b.rel)

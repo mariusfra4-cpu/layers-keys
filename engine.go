@@ -122,6 +122,19 @@ type Source interface {
 type builtinSource struct{ inst int }
 
 func (s builtinSource) Spawn(e *Engine, ch *Channel, n, vel int) []voiceI {
+	vs := s.spawn(e, ch, n, vel)
+	// DYNAMIQUE : réglage du milieu = toucher d'origine ; à 0 toutes les notes sonnent comme une note forte (orgue),
+	// au maximum l'écart entre doux et fort est doublé. Le toucher d'origine des sons intégrés ≈ 0,15 + 0,85 × vitesse.
+	nat := 0.15 + 0.85*float64(vel)/127
+	if g := math.Pow(nat, -(1 - 2*ch.P[pDyn])); g != 1 {
+		for _, v := range vs {
+			v.base().dynG = g
+		}
+	}
+	return vs
+}
+
+func (s builtinSource) spawn(e *Engine, ch *Channel, n, vel int) []voiceI {
 	v := float64(vel) / 127
 	switch s.inst {
 	case iGrand, iUpright:
