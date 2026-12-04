@@ -14,3 +14,36 @@ func init() {
 		ptTable[k] = v[2]
 	}
 }
+
+// noms et ambiances des nouveaux thèmes
+func init() {
+	for k, v := range map[string][3]string{
+		"Noir & Or":              {"Black & Gold", "Negro y Oro", "Preto e Ouro"},
+		"studio noir":            {"black studio", "estudio negro", "estúdio preto"},
+		"Noir & Vert LED":        {"Black & LED Green", "Negro y Verde LED", "Preto e Verde LED"},
+		"console, lumière verte": {"console, green light", "consola, luz verde", "console, luz verde"},
+		"Noir & Rouge scène":     {"Black & Stage Red", "Negro y Rojo escenario", "Preto e Vermelho palco"},
+		"clavier de scène":       {"stage keyboard", "teclado de escenario", "teclado de palco"},
+		"Noir & Orange ampli":    {"Black & Amp Orange", "Negro y Naranja ampli", "Preto e Laranja amplificador"},
+		"ampli à lampes":         {"tube amp", "amplificador de válvulas", "amplificador valvulado"},
+		"Acier & Cyan":           {"Steel & Cyan", "Acero y Cian", "Aço e Ciano"},
+		"synthé moderne":         {"modern synth", "sintetizador moderno", "sintetizador moderno"},
+		"Carbone & Blanc":        {"Carbon & White", "Carbono y Blanco", "Carbono e Branco"},
+		"sobre, pro":             {"sober, pro", "sobrio, pro", "sóbrio, profissional"},
+		"Noir & Bleu électrique": {"Black & Electric Blue", "Negro y Azul eléctrico", "Preto e Azul elétrico"},
+		"nuit, néon":             {"night, neon", "noche, neón", "noite, neon"},
+		"Vert console":           {"Console Green", "Verde consola", "Verde console"},
+		"Le thème change les fonds, les cadres, les boutons et les curseurs.": {"The theme changes backgrounds, frames, buttons and sliders.", "El tema cambia los fondos, los marcos, los botones y los cursores.", "O tema muda os fundos, as molduras, os botões e os cursores."},
+		"Le clavier garde ses couleurs (onglet Clavier).":                     {"The keyboard keeps its colors (Keyboard tab).", "El teclado conserva sus colores (pestaña Teclado).", "O teclado mantém suas cores (aba Teclado)."},
+		"table de mixage":  {"mixing desk", "mesa de mezcla", "mesa de som"},
+		"Bleu nuit":        {"Midnight Blue", "Azul noche", "Azul noite"},
+		"presque noir":     {"almost black", "casi negro", "quase preto"},
+		"Bleu royal":       {"Royal Blue", "Azul real", "Azul royal"},
+		"bleu vif, noir":   {"bright blue, black", "azul vivo, negro", "azul vivo, preto"},
+		"Bleu acier":       {"Steel Blue", "Azul acero", "Azul aço"},
+		"bleu clair, noir": {"light blue, black", "azul claro, negro", "azul claro, preto"},
+	} {
+		trTable[k] = [2]string{v[0], v[1]}
+		ptTable[k] = v[2]
+	}
+}

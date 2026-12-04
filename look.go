@@ -172,19 +172,20 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 	switch look.tab {
 	case 0: // thème de l'interface
 		row(T("Thème de l'interface"), T(curTheme().name))
-		cw, ch := (r.w-12-3*10)/4, 70
+		const cols = 5
+		cw, ch := (r.w-12-(cols-1)*10)/cols, 50
 		for i, th := range uiThemes {
 			i, th := i, th
-			bx, by := x+(i%4)*(cw+10), y+(i/4)*(ch+42)
+			bx, by := x+(i%cols)*(cw+10), y+(i/cols)*(ch+38)
 			m := func(col uint32) uint32 { return mapThemeColor(col, th, textThemes[0]) }
 			bg, pn, ac, acd, tx, tx2 := m(colBg), m(colRow), m(colGold), m(colGoldDim), m(colText), m(colText2)
 			c.NoTheme = true
 			c.RRectGrad(float64(bx), float64(by), float64(cw), float64(ch), 8, pn, bg, 1)
-			c.RRectGrad(float64(bx+10), float64(by+10), float64(cw-20), 12, 4, m(colGoldHi), ac, 1)
-			c.RRect(float64(bx+10), float64(by+30), float64(cw/2), 7, 3, tx, 0.85)
-			c.RRect(float64(bx+10), float64(by+44), float64(cw/3), 7, 3, tx2, 0.7)
-			c.Circle(float64(bx+cw-24), float64(by+46), 11, bg, 1)
-			c.Arc(float64(bx+cw-24), float64(by+46), 11, 2.4, 5.6, 3, ac, 1)
+			c.RRectGrad(float64(bx+8), float64(by+8), float64(cw-16), 10, 4, m(colGoldHi), ac, 1)
+			c.RRect(float64(bx+8), float64(by+24), float64(cw/2), 6, 3, tx, 0.85)
+			c.RRect(float64(bx+8), float64(by+35), float64(cw/3), 6, 3, tx2, 0.7)
+			c.Circle(float64(bx+cw-20), float64(by+33), 9, bg, 1)
+			c.Arc(float64(bx+cw-20), float64(by+33), 9, 2.4, 5.6, 3, ac, 1)
 			c.Rect(bx+10, by+ch-9, cw-20, 2, acd, 0.8)
 			sel := m(colLine)
 			if i == look.theme {
@@ -192,12 +193,13 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 			}
 			c.RRectStroke(float64(bx), float64(by), float64(cw), float64(ch), 8, 2, sel, 1)
 			c.NoTheme = false
-			c.Text(bx-4, by+ch+3, cw+8, 16, T(th.name), fontXs, colText, 1)
-			c.Text(bx-4, by+ch+18, cw+8, 13, T(th.desc), fontXs, colText2, 1)
-			u.reg(region{r: rect{bx, by, cw, ch + 22}, id: fmt.Sprintf("lookTh%d", i), down: func(int, int) { u.setLook(func(c *Config) { c.LookTheme = i }) }})
+			c.Text(bx-4, by+ch+2, cw+8, 15, T(th.name), fontXs, colText, 1)
+			c.Text(bx-4, by+ch+17, cw+8, 13, T(th.desc), fontXs, colText2, 1)
+			u.reg(region{r: rect{bx, by, cw, ch + 30}, id: fmt.Sprintf("lookTh%d", i), down: func(int, int) { u.setLook(func(c *Config) { c.LookTheme = i }) }})
 		}
-		y += 2 * (ch + 42)
-		c.Text(x, y+6, r.w-12, 16, T("Le thème change les fonds, les cadres, les boutons et les curseurs. Le clavier garde ses couleurs (onglet Clavier)."), fontXs, colText2, 0)
+		y += (len(uiThemes) + cols - 1) / cols * (ch + 38)
+		c.Text(x, y+2, r.w-240, 14, T("Le thème change les fonds, les cadres, les boutons et les curseurs."), fontXs, colText2, 0)
+		c.Text(x, y+16, r.w-240, 14, T("Le clavier garde ses couleurs (onglet Clavier)."), fontXs, colText2, 0)
 	case 1: // écritures
 		row(T("Couleur des écritures"), T(curTextTh().name))
 		for i, tt := range textThemes {
