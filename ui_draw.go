@@ -749,7 +749,9 @@ func (u *UI) drawPanel(c *Canvas) {
 	} else if u.labels[u.sel] != "" {
 		cat = name + " · " + T(cat)
 	}
-	c.Text(px+16, py+50, panW-100, 14, cat, fontXs, colText2, 0)
+	if chSrc == nil && u.srcCfg[u.sel].Kind == "" { // un seul nom : la petite ligne n'apparaît que pour une piste vide
+		c.Text(px+16, py+50, panW-100, 14, cat, fontXs, colText2, 0)
+	}
 	sel := u.sel
 	bw := (panW - 32 - 8) / 2
 	u.button(c, "changeSound", rect{px + 16, py + 70, bw, 32}, "CHARGER UN SON", false, fontSm, func() {
