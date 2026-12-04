@@ -33,7 +33,40 @@ const (
 )
 
 // couleur d'accent de chaque piste (comme sur la maquette)
-var trackCols = [nCh]uint32{0xffc21a, 0x3b82f6, 0x22c7b8, 0x4ade80, 0x38bdf8, 0x5a9bff, 0x8cc8ff, 0x94a3b8}
+// une vraie couleur par piste (or, bleu, vert, rouge, cyan, orange, violet, rose) : gardée telle quelle, quel que soit le thème
+var trackCols = [nCh]uint32{0xf5b82e, 0x4c8df6, 0x34c77b, 0xef5350, 0x22b8cf, 0xf7893b, 0xa86bf0, 0xec5fa8}
+
+// acc / accHi : couleur d'accent en cours (couleur de la piste, sinon l'or du thème)
+func (u *UI) acc() uint32 {
+	if u.accCol != 0 {
+		return u.accCol | rawCol
+	}
+	return colGold
+}
+
+func (u *UI) accHi() uint32 {
+	if u.accCol != 0 {
+		return lerpColor(u.accCol, 0xffffff, 0.2) | rawCol
+	}
+	return colGoldHi
+}
+
+// écriture lisible sur une couleur de piste
+func onColor(col uint32) uint32 {
+	r, g, b := float64(col>>16&255), float64(col>>8&255), float64(col&255)
+	if 0.299*r+0.587*g+0.114*b > 150 {
+		return colDark
+	}
+	return 0xffffff
+}
+
+// raw : dessine avec les vraies couleurs (sans le thème)
+func raw(c *Canvas, f func()) {
+	old := c.NoTheme
+	c.NoTheme = true
+	f()
+	c.NoTheme = old
+}
 
 func clamp(v, lo, hi int) int {
 	if v < lo {
@@ -63,6 +96,10 @@ func (u *UI) isActive(id string) bool { return u.active != nil && u.active.id ==
 // ---------------------------------------------------------------- éléments d'interface
 
 func (u *UI) button(c *Canvas, id string, r rect, label string, on bool, font int, click func()) {
+	if u.accCol != 0 { // dans le panneau Réglages, les Effets et l'EQ : la couleur de la piste
+		u.buttonC(c, id, r, label, on, u.accCol, onColor(u.accCol), font, click)
+		return
+	}
 	u.buttonC(c, id, r, label, on, colGold, colDark, font, click)
 }
 
@@ -81,13 +118,20 @@ func (u *UI) buttonC(c *Canvas, id string, r rect, label string, on bool, onBg, 
 	}
 	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
 	c.Glow(x, y+1, w, h, 7, 5, 0x000000, 0.35)
-	if on {
-		c.Glow(x, y, w, h, 7, 7, onBg, 0.22)
+	draw := func() {
+		if on {
+			c.Glow(x, y, w, h, 7, 7, onBg, 0.22)
+		}
+		c.RRectGrad(x, y, w, h, 7, top, bot, 1)
+		c.RRectStroke(x, y, w, h, 7, 1, edge, 0.55)
+		c.Rect(r.x+5, r.y+1, r.w-10, 1, 0xffffff, 0.13)
+		c.Text(r.x, r.y, r.w, r.h, label, font, fg, 1)
 	}
-	c.RRectGrad(x, y, w, h, 7, top, bot, 1)
-	c.RRectStroke(x, y, w, h, 7, 1, edge, 0.55)
-	c.Rect(r.x+5, r.y+1, r.w-10, 1, 0xffffff, 0.13)
-	c.Text(r.x, r.y, r.w, r.h, label, font, fg, 1)
+	if on && isTrackCol(onBg) {
+		raw(c, draw)
+	} else {
+		draw()
+	}
 	if click != nil {
 		u.reg(region{r: r, id: id, down: func(x, y int) { click() }})
 	}
@@ -108,9 +152,18 @@ func (u *UI) stepper(c *Canvas, id string, x, y, w, h int, text string, dec, inc
 		}
 		c.Text(b.x, b.y, b.w, b.h, s, fontMdB, colText, 1)
 	}
-	c.Text(x+bw, y, w-2*bw, h, text, fontMdB, colGold, 1)
+	c.Text(x+bw, y, w-2*bw, h, text, fontMdB, u.acc(), 1)
 	u.reg(region{r: l, id: id + "-", down: func(int, int) { dec() }})
 	u.reg(region{r: rr, id: id + "+", down: func(int, int) { inc() }})
+}
+
+func isTrackCol(col uint32) bool {
+	for _, t := range trackCols {
+		if t == col {
+			return true
+		}
+	}
+	return false
 }
 
 // bouton rotatif : v de 0 à 1 ; bipolar = l'arc part du milieu
@@ -128,9 +181,15 @@ func (u *UI) knob(c *Canvas, id string, cx, cy, r float64, get func() float64, s
 	c.GlowCircle(cx, cy+1, r+3, 6, 0x000000, 0.5)
 	c.Circle(cx, cy, r+4, 0x05080d, 1)
 	c.Arc(cx, cy, r+2, a0, a1, 3, 0x1e2a3f, 1)
+	acc, accHi := uint32(colGold), uint32(colGoldHi)
+	if u.accCol != 0 {
+		acc, accHi = u.accCol, lerpColor(u.accCol, 0xffffff, 0.2)
+	}
 	if lit {
-		c.Arc(cx, cy, r+2, lo, hi, 7, colGold, 0.16) // lueur
-		c.Arc(cx, cy, r+2, lo, hi, 3, colGoldHi, 1)
+		raw(c, func() {
+			c.Arc(cx, cy, r+2, lo, hi, 7, acc, 0.16) // lueur
+			c.Arc(cx, cy, r+2, lo, hi, 3, accHi, 1)
+		})
 	}
 	// corps métal : anneau clair, puis face sombre avec reflet en haut à gauche
 	rim := uint32(0x6b7a93)
@@ -142,7 +201,9 @@ func (u *UI) knob(c *Canvas, id string, cx, cy, r float64, get func() float64, s
 	c.Circle(cx-r*0.12, cy-r*0.14, r-4.5, 0x2c3850, 1)
 	c.Circle(cx+r*0.06, cy+r*0.08, r-6.5, 0x1b2436, 1)
 	c.Circle(cx-r*0.28, cy-r*0.32, r*0.32, 0xffffff, 0.07)
-	c.Line(cx+(r-13)*math.Cos(av), cy+(r-13)*math.Sin(av), cx+(r-5)*math.Cos(av), cy+(r-5)*math.Sin(av), 2.6, colGoldHi, 1)
+	raw(c, func() {
+		c.Line(cx+(r-13)*math.Cos(av), cy+(r-13)*math.Sin(av), cx+(r-5)*math.Cos(av), cy+(r-5)*math.Sin(av), 2.6, accHi, 1)
+	})
 	ir := rect{int(cx - r - 4), int(cy - r - 4), int(2*r + 8), int(2*r + 8)}
 	u.reg(region{r: ir, id: id,
 		down:  func(x, y int) { u.dragY, u.dragV = y, clamp01(get()) },
@@ -183,10 +244,18 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	// rainure
 	c.RRect(fx, ty-2, fw, 4, 2, 0x02040a, 1)
 	c.RRectStroke(fx, ty-2.5, fw, 5, 2.5, 1, 0x26364f, 0.6)
+	tcol := isTrackCol(col)
 	if v > 0.004 {
 		lw := fw * v
-		c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.25)
-		c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.35), lerpColor(col, 0xffffff, 0.15), 1)
+		f := func() {
+			c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.3)
+			c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.25), lerpColor(col, 0xffffff, 0.15), 1)
+		}
+		if tcol {
+			raw(c, f)
+		} else {
+			f()
+		}
 	}
 	// capuchon
 	tx := fx + fw*v
@@ -198,7 +267,11 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	c.RRectGrad(tx-cw/2, ty-chh/2, cw, chh, 2.5, 0xf1f4f9, 0x8a95a8, 1)
 	c.RRectStroke(tx-cw/2, ty-chh/2, cw, chh, 2.5, 1, 0x1a2230, 0.9)
 	c.Rect(int(tx-cw/2)+2, int(ty-chh/2)+2, int(cw)-4, 1, 0xffffff, 0.7)
-	c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1)
+	if tcol {
+		raw(c, func() { c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1) })
+	} else {
+		c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1)
+	}
 	pos := func(px int) float64 { return clamp01(float64(px-x) / float64(w)) }
 	u.reg(region{r: rect{x - 6, y, w + 12, h}, id: id,
 		down:  func(px, py int) { set(pos(px)) },
@@ -490,6 +563,8 @@ func dbText(v float64) string {
 
 func (u *UI) drawRow(c *Canvas, i int) {
 	ch := u.eng.ch[i]
+	u.accCol = trackCols[i] // pan, octave, transpo : à la couleur de la piste
+	defer func() { u.accCol = 0 }()
 	x, y := rowX, rowY0+i*(rowH+rowGap)
 	r := rect{x, y, rowW, rowH}
 	sel := u.sel == i
@@ -497,13 +572,13 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	top, bot := uint32(0x16203a), uint32(0x0d1424)
 	if sel {
 		top, bot = 0x1e2c4a, 0x111b30
-		c.Glow(fx, fy, fw, fh, 9, 11, colGold, 0.22)
+		raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 11, trackCols[i], 0.22) })
 	} else {
 		c.Glow(fx, fy+1, fw, fh, 9, 6, 0x000000, 0.45)
 	}
 	c.RRectGrad(fx, fy, fw, fh, 9, top, bot, 1)
 	if sel {
-		c.RRectStroke(fx, fy, fw, fh, 9, 1.8, colGoldHi, 0.95)
+		raw(c, func() { c.RRectStroke(fx, fy, fw, fh, 9, 1.8, lerpColor(trackCols[i], 0xffffff, 0.15), 0.95) })
 	} else {
 		c.RRectStroke(fx, fy, fw, fh, 9, 1, 0x26364f, 0.9)
 	}
@@ -517,11 +592,13 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	case ch.Mute:
 		acc = lerpColor(acc, 0x2a3446, 0.55)
 	}
-	c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.3), acc, 1)
-	if !empty && !ch.Mute {
-		c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 7, acc, 0.35)
-	}
-	c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
+	raw(c, func() {
+		c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.3), acc, 1)
+		if !empty && !ch.Mute {
+			c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 7, acc, 0.35)
+		}
+		c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
+	})
 
 	_, name, cat := u.eng.ChInfo(i)
 	if empty {
@@ -535,8 +612,12 @@ func (u *UI) drawRow(c *Canvas, i int) {
 			name = u.labels[i]
 		}
 	}
+	if u.labels[i] == "" && !empty {
+		name = soundName(name)
+	}
+	showCat := empty // le nom seul, sans « SF2 · … » en dessous
 	if u.isLoading(i) {
-		cat = "CHARGEMENT…"
+		cat, showCat = "CHARGEMENT…", true
 	}
 	tc, ic := uint32(colText), uint32(0xdbe6fb)
 	if ch.Mute || empty {
@@ -549,7 +630,12 @@ func (u *UI) drawRow(c *Canvas, i int) {
 		c.RRect(float64(x+194), float64(y+9), 52, 15, 7.5, colBlue, 0.9)
 		c.Text(x+194, y+9, 52, 15, zoneLabel(z), fontXs, colDark, 1)
 	}
-	c.Text(x+86, y+7, nw, 20, name, fontMdB, tc, 0)
+	hold := len(u.eng.HoldChord(i)) > 0
+	if showCat || hold {
+		c.Text(x+86, y+7, nw, 20, name, fontMdB, tc, 0)
+	} else {
+		c.Text(x+86, y, nw, rowH, name, fontMdB, tc, 0)
+	}
 	if hc := u.eng.HoldChord(i); len(hc) > 0 { // HOLD verrouillé : cadenas + nom de l'accord gardé, à la place de la catégorie
 		lbl := u.namer.Detect(hc).Name
 		if lbl == "" {
@@ -559,7 +645,7 @@ func (u *UI) drawRow(c *Canvas, i int) {
 		c.RRect(float64(x+86), float64(y+26), float64(bw), 17, 8.5, colBlue, 0.95)
 		drawLock(c, float64(x+97), float64(y)+34.5, colDark)
 		c.Text(x+105, y+26, bw-22, 17, lbl, fontSm, colDark, 0)
-	} else {
+	} else if showCat {
 		c.Text(x+86, y+27, 160, 14, cat, fontXs, colText2, 0)
 	}
 
@@ -636,6 +722,9 @@ func (u *UI) drawRow(c *Canvas, i int) {
 func (u *UI) drawPanel(c *Canvas) {
 	ch := u.eng.ch[u.sel]
 	px, py := panX, panY
+	pc := trackCols[u.sel] // le panneau prend la couleur de la piste sélectionnée
+	u.accCol = pc
+	defer func() { u.accCol = 0 }()
 	c.Glow(float64(px), float64(py+1), panW, panH, 12, 8, 0x000000, 0.45)
 	c.RRectGrad(float64(px), float64(py), panW, panH, 12, 0x131d31, 0x0b121f, 1)
 	c.RRectStroke(float64(px), float64(py), panW, panH, 12, 1, 0x2b3b57, 1)
@@ -644,9 +733,12 @@ func (u *UI) drawPanel(c *Canvas) {
 		chSrc0, _, _ := u.eng.ChInfo(u.sel)
 		emp := chSrc0 == nil && u.srcCfg[u.sel].Kind == ""
 		gx, gy := float64(px+panW-62), float64(py+40)
-		drawIcon(c, u.rowIcon(u.sel, emp), gx, gy, 50, colGold, 0.55)
+		raw(c, func() { drawIcon(c, u.rowIcon(u.sel, emp), gx, gy, 50, pc, 0.55) })
 	}
-	c.Text(px+16, py+12, 200, 12, Tf("RÉGLAGES · SON %d", u.sel+1), fontXs, colGold, 0)
+	raw(c, func() {
+		c.RRect(float64(px+1), float64(py+10), 3, 40, 1.5, pc, 1)
+		c.Text(px+16, py+12, 200, 12, Tf("RÉGLAGES · SON %d", u.sel+1), fontXs, pc, 0)
+	})
 	chSrc, name, cat := u.eng.ChInfo(u.sel)
 	if chSrc == nil && u.srcCfg[u.sel].Kind == "" {
 		name, cat = "Vide", "AUCUN SON"
@@ -678,26 +770,26 @@ func (u *UI) drawPanel(c *Canvas) {
 				u.markDirty()
 			}, paramDefault[k], false)
 		c.Text(int(cx)-40, int(cy)+27, 80, 12, paramNames[k], fontXs, colText2, 1)
-		c.Text(int(cx)-40, int(cy)+40, 80, 14, paramText(k, ch.P[k]), fontSm, colGold, 1)
+		raw(c, func() { c.Text(int(cx)-40, int(cy)+40, 80, 14, paramText(k, ch.P[k]), fontSm, pc, 1) })
 	}
 	tw := (panW - 32 - 24) / 4
 	ty := py + 280
-	u.button(c, "tgPedal", rect{px + 16, ty, tw, 28}, "PÉDALE", ch.Pedal, fontSm, func() {
+	u.buttonC(c, "tgPedal", rect{px + 16, ty, tw, 28}, "PÉDALE", ch.Pedal, pc, onColor(pc), fontSm, func() {
 		u.eng.SetPedalAware(sel, !ch.Pedal)
 		u.markDirty()
 	})
-	u.button(c, "tgFilter", rect{px + 24 + tw, ty, tw, 28}, "FILTRE", ch.Filter, fontSm, func() {
+	u.buttonC(c, "tgFilter", rect{px + 24 + tw, ty, tw, 28}, "FILTRE", ch.Filter, pc, onColor(pc), fontSm, func() {
 		u.with(func() { ch.Filter = !ch.Filter })
 		u.markDirty()
 	})
-	u.button(c, "tgModFX", rect{px + 32 + 2*tw, ty, tw, 28}, "MOD FX", ch.ModFX, fontSm, func() {
+	u.buttonC(c, "tgModFX", rect{px + 32 + 2*tw, ty, tw, 28}, "MOD FX", ch.ModFX, pc, onColor(pc), fontSm, func() {
 		u.with(func() { ch.ModFX = !ch.ModFX })
 		u.markDirty()
 		if ch.ModFX {
 			u.Toast("Effet planant activé : la molette de droite (MOD) ouvre le son de cette piste.")
 		}
 	})
-	u.button(c, "tgAT", rect{px + 40 + 3*tw, ty, tw, 28}, "AFTER", ch.AT && u.eng.atMode != 3, fontSm, func() {
+	u.buttonC(c, "tgAT", rect{px + 40 + 3*tw, ty, tw, 28}, "AFTER", ch.AT && u.eng.atMode != 3, pc, onColor(pc), fontSm, func() {
 		u.with(func() { ch.AT = !ch.AT })
 		u.markDirty()
 		if ch.AT && u.eng.atMode == 3 {
@@ -706,18 +798,18 @@ func (u *UI) drawPanel(c *Canvas) {
 	})
 	fx := u.fxAt(u.sel)
 	tw3 := (panW - 32 - 16) / 3
-	u.button(c, "btnEQ", rect{px + 16, py + 314, tw3, 30}, "EQ", fx.EQ.On, fontSm, u.OpenEQ)
+	u.buttonC(c, "btnEQ", rect{px + 16, py + 314, tw3, 30}, "EQ", fx.EQ.On, pc, onColor(pc), fontSm, u.OpenEQ)
 	fxLbl := "EFFETS"
 	if n := u.fxActiveCount(); n > 0 {
 		fxLbl = fmt.Sprintf("EFFETS·%d", n)
 	}
-	u.button(c, "btnFX", rect{px + 24 + tw3, py + 314, tw3, 30}, fxLbl, u.fxActiveCount() > 0, fontSm, u.OpenFXWin)
+	u.buttonC(c, "btnFX", rect{px + 24 + tw3, py + 314, tw3, 30}, fxLbl, u.fxActiveCount() > 0, pc, onColor(pc), fontSm, u.OpenFXWin)
 	// Leslie (cabine tournante de l'orgue) : sur cette piste, la molette règle la vitesse (en haut rapide, en bas lent)
 	lesLbl := "LESLIE"
 	if fx.Leslie.On && u.eng.LeslieFast() {
 		lesLbl = T("LESLIE") + " · " + T("RAPIDE")
 	}
-	u.button(c, "tgLeslie", rect{px + 32 + 2*tw3, py + 314, tw3, 30}, lesLbl, fx.Leslie.On, fontSm, func() {
+	u.buttonC(c, "tgLeslie", rect{px + 32 + 2*tw3, py + 314, tw3, 30}, lesLbl, fx.Leslie.On, pc, onColor(pc), fontSm, func() {
 		on := !u.fxAt(sel).Leslie.On
 		u.fxSetAt(sel, func(c *FXCfg) { c.Leslie.On = on })
 		if on {
@@ -989,7 +1081,6 @@ func (u *UI) drawOverlay(c *Canvas) {
 		u.drawSettingsWin(c)
 		return
 	}
-	c.Rect(0, 0, c.W, c.H, 0x000000, 0.62)
 	w, h := 640, 540
 	if o.input {
 		h = 170
@@ -1004,12 +1095,15 @@ func (u *UI) drawOverlay(c *Canvas) {
 	}
 	u.reg(region{r: rect{0, 0, c.W, c.H}, id: "ovbg", down: func(int, int) { u.closeOverlay() }})
 	u.reg(region{r: rect{x, y, w, h}, id: "ovpanel", down: func(int, int) {}})
-	c.RRect(float64(x), float64(y), float64(w), float64(h), 12, colPanel, 1)
-	c.RRectStroke(float64(x), float64(y), float64(w), float64(h), 12, 1.5, colGoldDim, 1)
+	glassPanel(c, x, y, w, h, 12, 0.5)
 	c.Text(x+20, y+14, w-40, 24, o.title, fontLg, colGold, 0)
 	if o.back != nil && !o.input {
 		back := o.back
 		u.buttonC(c, "ovback", rect{x + w - 112, y + 10, 96, 30}, T("◀ Retour"), false, colGold, colDark, fontSm, back)
+	}
+	if o.custom != nil && o.trackCol {
+		u.accCol = trackCols[clamp(u.fxTr, 0, nCh-1)]
+		defer func() { u.accCol = 0 }()
 	}
 	if o.custom != nil {
 		o.custom(c, rect{x + 20, y + 52, w - 40, h - 90})

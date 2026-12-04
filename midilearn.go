@@ -454,9 +454,7 @@ func (u *UI) drawPopup(c *Canvas, o *overlay) {
 	}
 	u.reg(region{r: rect{0, 0, c.W, c.H}, id: "ovbg", down: func(int, int) { u.closeOverlay() }})
 	u.reg(region{r: rect{x, y, w, h}, id: "ovpanel", down: func(int, int) {}})
-	c.Glow(float64(x), float64(y), float64(w), float64(h), 10, 12, 0x000000, 0.6)
-	c.RRect(float64(x), float64(y), float64(w), float64(h), 10, colPanel, 1)
-	c.RRectStroke(float64(x), float64(y), float64(w), float64(h), 10, 1.5, colGold, 1)
+	glassPanel(c, x, y, w, h, 10, 0)
 	inside := rect{x, y, w, h}.has(u.mx, u.my)
 	for k, ii := range vis {
 		it := o.items[ii]

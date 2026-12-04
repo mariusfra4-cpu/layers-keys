@@ -138,7 +138,7 @@ func (u *UI) fxKnob(c *Canvas, cx, cy, r float64, k fxK) {
 		func(v float64) { u.fxSet(func(f *FXCfg) { *k.ptr(f) = fxMap(v, k.lo, k.hi, k.log) }) },
 		fxUnmap(k.def, k.lo, k.hi, k.log), k.bipolar)
 	c.Text(int(cx)-34, int(cy+r+6), 68, 12, k.label, fontXs, colText2, 1)
-	c.Text(int(cx)-34, int(cy+r+19), 68, 14, k.text(cur), fontSm, colGold, 1)
+	c.Text(int(cx)-34, int(cy+r+19), 68, 14, k.text(cur), fontSm, u.acc(), 1)
 }
 
 func hzText(v float64) string {
@@ -173,6 +173,7 @@ func (u *UI) OpenEQ() {
 	u.fxTr = u.sel
 	u.ov = &overlay{title: Tf("Égaliseur · %s", u.trackTitle(u.fxTr)), hint: T("Glisse les points · molette sur un point = largeur · double-clic = valeur d'origine · Échap"), sel: -1}
 	u.ov.custom = u.drawEQ
+	u.ov.trackCol = true
 	u.host.Invalidate()
 }
 
@@ -180,6 +181,7 @@ func (u *UI) OpenFXWin() {
 	u.fxTr = u.sel
 	u.ov = &overlay{title: Tf("Effets · %s", u.trackTitle(u.fxTr)), hint: T("Allume un effet, puis tourne les potards · double-clic = valeur d'origine · Échap pour fermer"), sel: -1}
 	u.ov.custom = u.drawFXWin
+	u.ov.trackCol = true
 	u.host.Invalidate()
 }
 
@@ -232,8 +234,8 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 			if !eq.On {
 				al = 0.35
 			}
-			c.Line(px, py, x, y, 2.6, colGoldHi, al)
-			c.Line(x, y, x, yOf(0), 1, colGold, 0.07*al)
+			c.Line(px, py, x, y, 2.6, u.accHi(), al)
+			c.Line(x, y, x, yOf(0), 1, u.acc(), 0.07*al)
 		}
 		px, py = x, y
 	}
@@ -243,11 +245,11 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 		b := *eqBandPtr(fx, i)
 		hx, hy := xOf(b.F), yOf(b.G)
 		sel := u.fxBand == i
-		c.GlowCircle(hx, hy, 9, 9, colGold, 0.45)
+		c.GlowCircle(hx, hy, 9, 9, u.acc(), 0.45)
 		c.Circle(hx, hy, 9, 0x05080e, 1)
 		col := uint32(0xdfe6f3)
 		if sel {
-			col = colGoldHi
+			col = u.accHi()
 		}
 		c.Circle(hx, hy, 7.5, col, 1)
 		c.Text(int(hx)-5, int(hy)-7, 10, 14, fmt.Sprint(i+1), fontXs, colDark, 1)
@@ -270,7 +272,7 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 	colW := r.w / 6
 	cx := func(k int) float64 { return float64(r.x + k*colW + colW/2) }
 	c.Rect(r.x, ky-38, r.w, 1, 0x2b3b57, 1)
-	c.Text(r.x, ky-32, colW, 12, "COUPE-BAS", fontXs, colGold, 1)
+	c.Text(r.x, ky-32, colW, 12, "COUPE-BAS", fontXs, u.acc(), 1)
 	u.fxKnob(c, cx(0), float64(ky), 15, fxK{id: "eqhp", label: "Fréquence", lo: 20, hi: 500, log: true, def: 20,
 		ptr: func(f *FXCfg) *float64 { return &f.EQ.HP }, text: func(v float64) string {
 			if v <= 25 {
@@ -278,7 +280,7 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 			}
 			return hzText(v)
 		}})
-	c.Text(r.x+5*colW, ky-32, colW, 12, "COUPE-HAUT", fontXs, colGold, 1)
+	c.Text(r.x+5*colW, ky-32, colW, 12, "COUPE-HAUT", fontXs, u.acc(), 1)
 	u.fxKnob(c, cx(5), float64(ky), 15, fxK{id: "eqlp", label: "Fréquence", lo: 2000, hi: 20000, log: true, def: 20000,
 		ptr: func(f *FXCfg) *float64 { return &f.EQ.LP }, text: func(v float64) string {
 			if v >= 19500 {
@@ -291,9 +293,9 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 	for i := 0; i < 4; i++ {
 		i := i
 		x0 := r.x + (i+1)*colW
-		col := uint32(colGold)
+		col := u.acc()
 		if u.fxBand == i {
-			col = colGoldHi
+			col = u.accHi()
 		}
 		c.Text(x0, ky-32, colW, 12, fmt.Sprintf("%d · %s", i+1, eqNames[i]), fontXs, col, 1)
 		d := defaultFX()
@@ -386,12 +388,12 @@ func (u *UI) drawFXWin(c *Canvas, r rect) {
 		func() float64 { return u.eng.revAmt },
 		func(v float64) { u.eng.SetReverb(v); u.markDirty() }, 0.15, false)
 	c.Text(x1+cw/2-34, y3+72+22, 68, 12, "Quantité", fontXs, colText2, 1)
-	c.Text(x1+cw/2-34, y3+72+35, 68, 14, pctT(u.eng.revAmt), fontSm, colGold, 1)
+	c.Text(x1+cw/2-34, y3+72+35, 68, 14, pctT(u.eng.revAmt), fontSm, u.acc(), 1)
 	c.Text(x1+8, y3+ch-18, cw-16, 12, "commune à toutes les pistes", fontXs, colText2, 1)
 
 	// bas à droite : ordre des effets + remise à zéro
 	c.RRect(float64(x2), float64(y3), float64(cw), float64(ch), 8, 0x0d1424, 1)
-	c.Text(x2+12, y3+10, cw-24, 16, "Ordre du signal", fontXs, colGold, 0)
+	c.Text(x2+12, y3+10, cw-24, 16, "Ordre du signal", fontXs, u.acc(), 0)
 	c.Text(x2+12, y3+28, cw-24, 14, "Compresseur → Égaliseur → Chorus", fontXs, colText2, 0)
 	c.Text(x2+12, y3+43, cw-24, 14, "→ Trémolo → Delay → Réverbération", fontXs, colText2, 0)
 	u.button(c, "fxEQ", rect{x2 + 12, y3 + 72, cw - 24, 26}, "OUVRIR L'ÉGALISEUR", fx.EQ.On, fontSm, u.OpenEQ)

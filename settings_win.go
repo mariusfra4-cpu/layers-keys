@@ -173,18 +173,10 @@ func (s *setRow) value(cy int, text string, col uint32) {
 
 func (u *UI) drawSettingsWin(c *Canvas) {
 	W := setWin
-	x, y, w, h := float64(W.x), float64(W.y), float64(W.w), float64(W.h)
 	// fond : l'interface floutée et assombrie, vue à travers le verre
-	c.Rect(0, 0, c.W, c.H, 0x000000, 0.45)
-	c.Blur(W.x, W.y, W.w, W.h, 7)
+	glassPanel(c, W.x, W.y, W.w, W.h, 14, 0.45)
 	u.reg(region{r: rect{0, 0, c.W, c.H}, id: "ovbg", down: func(int, int) { u.closeOverlay() }})
 	u.reg(region{r: W, id: "ovpanel", down: func(int, int) {}})
-	c.Glow(x, y+6, w, h, 14, 26, 0x000000, 0.55)
-	c.RRectGrad(x, y, w, h, 14, 0x16213a, 0x0a1120, 0.84)
-	// reflet du verre : une lueur en haut
-	c.RRectGrad(x+1, y+1, w-2, h*0.45, 13, 0xffffff, 0x0a1120, 0.05)
-	c.RRectStroke(x, y, w, h, 14, 1, colGold, 0.55)
-	c.Rect(W.x+14, W.y+1, W.w-28, 1, 0xffffff, 0.12)
 
 	// en-tête
 	c.Text(W.x+24, W.y, 400, setHeadH, T("Paramètres"), fontXl, colGold, 0)

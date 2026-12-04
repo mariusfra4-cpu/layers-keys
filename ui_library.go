@@ -105,7 +105,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	top := r.y + 32
 	if dir == "" && sounds == 0 {
 		// aucun dossier : explication
-		c.RRect(float64(r.x), float64(top), float64(r.w), float64(r.h-40), 10, 0x0c121d, 1)
+		c.RRect(float64(r.x), float64(top), float64(r.w), float64(r.h-40), 10, 0x0c121d, 0.5)
 		drawIcon(c, icDownload, float64(r.x+r.w/2), float64(top+90), 64, colGold, 0.8)
 		c.Text(r.x, top+140, r.w, 26, "Choisis ton dossier de sons", fontLg, colText, 1)
 		c.Text(r.x, top+172, r.w, 20, "Layers Keys l'analyse (sous-dossiers compris) et range tout seul les pianos, orgues, synthés, pads et strings.", fontMd, colText2, 1)
@@ -171,12 +171,12 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 		} else {
 			list = cats[k]
 			// titre de la colonne
-			c.RRect(float64(x), float64(top), float64(cw), 32, 8, 0x162238, 1)
+			c.RRect(float64(x), float64(top), float64(cw), 32, 8, 0x162238, 0.7)
 			drawIcon(c, catIcons[k], float64(x+20), float64(top+16), 18, colGold, 0.9)
 			c.Text(x+34, top, cw-40, 32, fmt.Sprintf("%s  ·  %d", T(catNames[k]), len(list)), fontSm, colGold, 0)
 		}
 		// liste
-		c.RRect(float64(x), float64(listTop-4), float64(cw), float64(rows*libRowH+8), 8, 0x0b111b, 1)
+		c.RRect(float64(x), float64(listTop-4), float64(cw), float64(rows*libRowH+8), 8, 0x0b111b, 0.5)
 		u.libs.mu.Lock()
 		sc := u.libs.scroll[k+1]
 		if max := len(list) - rows; sc > max {
@@ -218,7 +218,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			c.Text(rr.x+8, rr.y, rr.w-34, rr.h, s.Name, fontSm, fg, 0)
+			c.Text(rr.x+8, rr.y, rr.w-34, rr.h, soundName(s.Name), fontSm, fg, 0)
 			// clic = charger le son ; on le garde appuyé et on le glisse vers une autre rangée = le ranger là-bas
 			sx, sy := 0, 0
 			from := k
@@ -262,7 +262,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 						}
 					} else {
 						u.libMoveSound(*d, dz.k)
-						u.Toast(Tf("« %s » rangé dans %s", d.Name, T(catNames[dz.k])))
+						u.Toast(Tf("« %s » rangé dans %s", soundName(d.Name), T(catNames[dz.k])))
 					}
 					return
 				}
@@ -331,7 +331,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 		gw := 220
 		gx, gy := u.libs.dragX-gw/2, u.libs.dragY-14
 		c.RRect(float64(gx), float64(gy), float64(gw), float64(libRowH), 6, colGold, 0.92)
-		c.Text(gx+10, gy, gw-20, libRowH, d.Name, fontSm, colDark, 0)
+		c.Text(gx+10, gy, gw-20, libRowH, soundName(d.Name), fontSm, colDark, 0)
 	} else if u.active == nil {
 		u.libs.drag = nil
 	}

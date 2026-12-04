@@ -90,6 +90,7 @@ type overlay struct {
 	onOK       func(string)
 	back       func()                  // bouton « Retour » : revient à l'écran précédent
 	custom     func(c *Canvas, r rect) // contenu dessiné à la place de la liste
+	trackCol   bool                    // fenêtre d'une piste (EQ, Effets) : boutons et potards à la couleur de la piste
 	wide       bool                    // grande fenêtre (bibliothèque de sons, pads)
 	settings   bool                    // fenêtre des Paramètres (onglets)
 	live       bool                    // redessiné en continu (molette en direct)
@@ -99,7 +100,8 @@ type overlay struct {
 }
 
 type UI struct {
-	setTab       int // onglet ouvert dans les Paramètres
+	setTab       int    // onglet ouvert dans les Paramètres
+	accCol       uint32 // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
 	lic          *License
 	licSt        LicStatus
 	licShow      bool   // l'écran « Autoriser le logiciel » est affiché
@@ -600,7 +602,7 @@ func (u *UI) trackTitle(i int) string {
 		return u.labels[i]
 	}
 	if _, n, _ := u.eng.ChInfo(i); n != "" {
-		return n
+		return soundName(n)
 	}
 	return Tf("Piste %d", i+1)
 }

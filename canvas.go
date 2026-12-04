@@ -45,8 +45,14 @@ type Canvas struct {
 	blurBuf  []uint32
 }
 
+// rawCol : marque une couleur à ne pas faire passer par le thème
+const rawCol = 0x01000000
+
 // tc : couleur passée par le thème de l'interface choisi dans la Personnalisation
 func (c *Canvas) tc(col uint32) uint32 {
+	if col&rawCol != 0 { // couleur marquée « vraie couleur » (couleur d'une piste)
+		return col & 0xffffff
+	}
 	if c.NoTheme || themeIdentity() {
 		return col
 	}

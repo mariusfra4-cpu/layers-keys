@@ -195,10 +195,7 @@ func (u *UI) drawWelcome(c *Canvas) {
 	u.libs.mu.Unlock()
 	w, h := 600, 230
 	x, y := (c.W-w)/2, 190
-	c.Rect(0, 0, c.W, c.H, 0x000000, 0.45)
-	c.Glow(float64(x), float64(y), float64(w), float64(h), 14, 18, 0x000000, 0.6)
-	c.RRect(float64(x), float64(y), float64(w), float64(h), 14, colPanel, 1)
-	c.RRectStroke(float64(x), float64(y), float64(w), float64(h), 14, 2, colGold, 1)
+	glassPanel(c, x, y, w, h, 14, 0.45)
 	c.Text(x+30, y+22, w-60, 30, T("Bienvenue dans Layers Keys"), fontLg, colGold, 0)
 	c.Text(x+30, y+62, w-60, 22, T("Analyse des sons…"), fontMdB, colText, 0)
 	c.Text(x+30, y+86, w-60, 16, dir, fontXs, colText2, 0)
