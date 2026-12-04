@@ -60,11 +60,16 @@ type textStyle struct{ main, alt *textFace }
 
 // TextRenderer dessine les TextCmd d'un Canvas dans ses pixels.
 type TextRenderer struct {
+	sets map[int]*fontSet // une série de tailles de police par échelle (100 = 100 %)
+	sym  *sfnt.Font
+	mu   sync.Mutex
+	buf  sfnt.Buffer
+}
+
+type fontSet struct {
+	k      float64
 	styles [nFams][nFonts]textStyle
 	built  [nFams]bool
-	sym    *sfnt.Font
-	mu     sync.Mutex
-	buf    sfnt.Buffer
 }
 
 var (
@@ -88,22 +93,33 @@ func newTextFace(f *sfnt.Font, size float64) *textFace {
 }
 
 func newTextRenderer() *TextRenderer {
-	r := &TextRenderer{}
+	r := &TextRenderer{sets: map[int]*fontSet{}}
 	sym, err := opentype.Parse(fontSymbolData)
 	if err != nil {
 		return r // sans polices : aucun texte, mais pas de plantage
 	}
 	r.sym = sym
-	r.build(famModern)
+	r.build(r.set(1), famModern)
 	return r
 }
 
+// set : les polices pour l'échelle k (créées la première fois)
+func (r *TextRenderer) set(k float64) *fontSet {
+	key := int(k*100 + 0.5)
+	fs := r.sets[key]
+	if fs == nil {
+		fs = &fontSet{k: float64(key) / 100}
+		r.sets[key] = fs
+	}
+	return fs
+}
+
 // build prépare une police (lue seulement la première fois qu'on la choisit)
-func (r *TextRenderer) build(fam int) {
-	if r.built[fam] || r.sym == nil {
+func (r *TextRenderer) build(fs *fontSet, fam int) {
+	if fs.built[fam] || r.sym == nil {
 		return
 	}
-	r.built[fam] = true
+	fs.built[fam] = true
 	data := [nFams][2][]byte{
 		{fontRegularData, fontBoldData},
 		{fontSerifData, fontSerifBoldData},
@@ -114,8 +130,8 @@ func (r *TextRenderer) build(fam int) {
 	bold, e2 := opentype.Parse(data[1])
 	if e1 != nil || e2 != nil {
 		if fam != famModern {
-			r.build(famModern)
-			r.styles[fam] = r.styles[famModern]
+			r.build(fs, famModern)
+			fs.styles[fam] = fs.styles[famModern]
 		}
 		return
 	}
@@ -132,16 +148,17 @@ func (r *TextRenderer) build(fam int) {
 		if fam != famModern && px >= 13 { // DejaVu est plus large qu'Inter : un peu plus petit pour garder la même place
 			px = px * 0.92
 		}
-		r.styles[fam][i] = textStyle{main: newTextFace(f, px), alt: newTextFace(r.sym, s.px)}
+		fs.styles[fam][i] = textStyle{main: newTextFace(f, px*fs.k), alt: newTextFace(r.sym, s.px*fs.k)}
 	}
 }
 
-func (r *TextRenderer) style(fam, font int) textStyle {
+func (r *TextRenderer) style(k float64, fam, font int) textStyle {
 	if fam < 0 || fam >= nFams {
 		fam = famModern
 	}
-	r.build(fam)
-	return r.styles[fam][font]
+	fs := r.set(k)
+	r.build(fs, fam)
+	return fs.styles[fam][font]
 }
 
 // glyph : l'image d'une lettre (mise en mémoire), posée à un quart de pixel près
@@ -205,9 +222,15 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 	if t.Font < 0 || t.Font >= nFonts || t.S == "" {
 		return
 	}
-	st := r.style(t.Fam, t.Font)
+	k := c.sc()
+	st := r.style(k, t.Fam, t.Font)
 	if st.main == nil {
 		return
+	}
+	if k != 1 { // la boîte du texte passe aux pixels réels
+		x0, y0 := c.px(t.X), c.px(t.Y)
+		t.W, t.H = c.px(t.X+t.W)-x0, c.px(t.Y+t.H)-y0
+		t.X, t.Y = x0, y0
 	}
 	rs := []rune(t.S)
 	maxW := fixed.I(t.W)
@@ -243,7 +266,7 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 			gy := by + g.dy
 			for yy := 0; yy < g.h; yy++ {
 				py := gy + yy
-				if py < 0 || py >= c.H {
+				if py < 0 || py >= c.PH {
 					continue
 				}
 				for xx := 0; xx < g.w; xx++ {
@@ -252,10 +275,10 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 						continue
 					}
 					px := gx + xx
-					if px < 0 || px >= c.W {
+					if px < 0 || px >= c.PW {
 						continue
 					}
-					i := py*c.W + px
+					i := py*c.PW + px
 					d := c.Pix[i]
 					dr, dg, db := int(d>>16&255), int(d>>8&255), int(d&255)
 					c.Pix[i] = uint32(dr+((cr-dr)*a+127)/255)<<16 | uint32(dg+((cg-dg)*a+127)/255)<<8 | uint32(db+((cb-db)*a+127)/255)

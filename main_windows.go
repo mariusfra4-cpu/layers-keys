@@ -8,6 +8,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"strings"
 	"sync"
@@ -59,6 +60,11 @@ var (
 	pGetKeyState       = user32.NewProc("GetKeyState")
 	pSetWindowText     = user32.NewProc("SetWindowTextW")
 	pDestroyWindow     = user32.NewProc("DestroyWindow")
+	pFillRect          = user32.NewProc("FillRect")
+	pSetWindowPos      = user32.NewProc("SetWindowPos")
+	pIsZoomed          = user32.NewProc("IsZoomed")
+	pGetClientRect     = user32.NewProc("GetClientRect")
+	pSetProcessDPIAw   = user32.NewProc("SetProcessDPIAware")
 
 	pCreateCompatibleDC = gdi32.NewProc("CreateCompatibleDC")
 	pCreateDIBSection   = gdi32.NewProc("CreateDIBSection")
@@ -72,6 +78,8 @@ var (
 	pSetTextColor       = gdi32.NewProc("SetTextColor")
 	pCreateFont         = gdi32.NewProc("CreateFontW")
 	pGdiFlush           = gdi32.NewProc("GdiFlush")
+	pCreateSolidBrush   = gdi32.NewProc("CreateSolidBrush")
+	pGetDeviceCaps      = gdi32.NewProc("GetDeviceCaps")
 
 	pGetModuleHandle     = kernel32.NewProc("GetModuleHandleW")
 	pCreateEvent         = kernel32.NewProc("CreateEventW")
@@ -242,6 +250,8 @@ const (
 	wsCaption     = 0x00C00000
 	wsSysMenu     = 0x00080000
 	wsMinimizeBox = 0x00020000
+	wsMaximizeBox = 0x00010000
+	winStyle      = wsCaption | wsSysMenu | wsMinimizeBox | wsMaximizeBox // fenêtre du logiciel : le bouton Agrandir agrandit l'interface
 	cwUseDefault  = 0x80000000
 
 	callbackWindow   = 0x00010000
@@ -275,8 +285,10 @@ type winApp struct {
 	oldBmp uintptr
 	canvas *Canvas
 	fonts  [nFams][nFonts]uintptr // une série par police (Personnalisation), créée à la demande
-	scale  float64
+	scale  float64 // échelle du dessin (taille de l'interface)
+	base   float64 // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
 	cw, ch int
+	ox, oy int // décalage de l'image (fenêtre agrandie : l'interface est centrée)
 
 	pending int32
 	tick    int
@@ -445,7 +457,8 @@ func (a *winApp) flushText(texts []TextCmd) {
 		}
 		call(pSelectObject, a.memDC, a.font(t.Fam, t.Font))
 		call(pSetTextColor, a.memDC, colorRef(t.Col))
-		rc := rectT{int32(t.X), int32(t.Y), int32(t.X + t.W), int32(t.Y + t.H)}
+		c := a.canvas
+		rc := rectT{int32(c.px(t.X)), int32(c.px(t.Y)), int32(c.px(t.X + t.W)), int32(c.px(t.Y + t.H))}
 		flags := uintptr(dtSingle | dtVCenter | dtNoPrefix | dtEndEllipsis)
 		switch t.Align {
 		case 1:
@@ -462,28 +475,63 @@ func (a *winApp) flushText(texts []TextCmd) {
 func (a *winApp) setupGraphics() bool {
 	hdc := call(pGetDC, a.hwnd)
 	a.memDC = call(pCreateCompatibleDC, hdc)
-	var bmi bitmapInfo
-	bmi.hdr = bitmapInfoHeader{size: uint32(unsafe.Sizeof(bmi.hdr)), width: WinW, height: -WinH, planes: 1, bitCount: 32}
-	var bits unsafe.Pointer
-	a.bmp = call(pCreateDIBSection, hdc, ptr(&bmi), 0, ptr(&bits), 0, 0)
 	call(pReleaseDC, a.hwnd, hdc)
-	runtime.KeepAlive(&bmi)
-	if a.bmp == 0 || bits == nil || a.memDC == 0 {
+	if a.memDC == 0 {
 		return false
 	}
-	a.oldBmp = call(pSelectObject, a.memDC, a.bmp)
 	call(pSetBkMode, a.memDC, 1) // TRANSPARENT
-	a.canvas = &Canvas{W: WinW, H: WinH, Pix: unsafe.Slice((*uint32)(bits), WinW*WinH)}
+	a.canvas = &Canvas{W: WinW, H: WinH}
 	a.canvas.FlushHook = a.flushText
+	return a.makeBitmap(a.scale)
+}
+
+// makeBitmap (re)crée l'image de l'interface à l'échelle s
+func (a *winApp) makeBitmap(s float64) bool {
+	if s <= 0 {
+		s = 1
+	}
+	pw, ph := scaledSize(WinW, s), scaledSize(WinH, s)
+	hdc := call(pGetDC, a.hwnd)
+	var bmi bitmapInfo
+	bmi.hdr = bitmapInfoHeader{size: uint32(unsafe.Sizeof(bmi.hdr)), width: int32(pw), height: -int32(ph), planes: 1, bitCount: 32}
+	var bits unsafe.Pointer
+	bmp := call(pCreateDIBSection, hdc, ptr(&bmi), 0, ptr(&bits), 0, 0)
+	call(pReleaseDC, a.hwnd, hdc)
+	runtime.KeepAlive(&bmi)
+	if bmp == 0 || bits == nil {
+		return false
+	}
+	old := call(pSelectObject, a.memDC, bmp)
+	if a.bmp != 0 {
+		call(pDeleteObject, a.bmp)
+	} else {
+		a.oldBmp = old
+	}
+	a.bmp = bmp
+	a.scale = s
+	a.canvas.SetScale(s, unsafe.Slice((*uint32)(bits), pw*ph))
+	a.freeFonts() // les polices suivent la taille
 	a.makeFonts(famModern)
 	return true
+}
+
+func (a *winApp) freeFonts() {
+	for f := range a.fonts {
+		for i, h := range a.fonts[f] {
+			if h != 0 {
+				call(pDeleteObject, h)
+				a.fonts[f][i] = 0
+			}
+		}
+	}
 }
 
 // makeFonts crée les 7 tailles d'une police de Windows (Segoe UI, Georgia, Verdana, Consolas)
 func (a *winApp) makeFonts(fam int) {
 	face := u16(lookFamWin[fam])
 	mk := func(h, w int) uintptr {
-		return call(pCreateFont, i32(-h), 0, 0, 0, uintptr(w), 0, 0, 0, 1, 0, 0, 5, 0, ptr(face))
+		ph := int(float64(h)*a.canvas.sc() + 0.5)
+		return call(pCreateFont, i32(-ph), 0, 0, 0, uintptr(w), 0, 0, 0, 1, 0, 0, 5, 0, ptr(face))
 	}
 	f := &a.fonts[fam]
 	f[fontXs] = mk(10, 700)
@@ -517,12 +565,14 @@ func (a *winApp) paint(hwnd uintptr) {
 	hdc := call(pBeginPaint, hwnd, ptr(&ps))
 	if a.canvas != nil {
 		a.ui.Draw(a.canvas)
-		if a.scale >= 0.999 {
-			call(pBitBlt, hdc, 0, 0, WinW, WinH, a.memDC, 0, 0, srcCopy)
-		} else {
-			call(pSetStretchBltMode, hdc, 4) // HALFTONE : réduction de bonne qualité
-			call(pStretchBlt, hdc, 0, 0, uintptr(a.cw), uintptr(a.ch), a.memDC, 0, 0, WinW, WinH, srcCopy)
+		if a.ox > 0 || a.oy > 0 { // fenêtre agrandie : bandes sombres autour de l'interface centrée
+			var rc rectT
+			call(pGetClientRect, hwnd, ptr(&rc))
+			br := call(pCreateSolidBrush, colorRef(0x05080e))
+			call(pFillRect, hdc, ptr(&rc), br)
+			call(pDeleteObject, br)
 		}
+		call(pBitBlt, hdc, uintptr(a.ox), uintptr(a.oy), uintptr(a.canvas.PW), uintptr(a.canvas.PH), a.memDC, 0, 0, srcCopy)
 	}
 	call(pEndPaint, hwnd, ptr(&ps))
 }
@@ -609,11 +659,11 @@ func (a *winApp) scanMidi(force bool) {
 // ---- messages de la fenêtre
 
 func (a *winApp) pt(lp uintptr) (int, int) {
-	x, y := float64(int16(lp&0xFFFF)), float64(int16((lp>>16)&0xFFFF))
-	if a.scale < 0.999 {
+	x, y := float64(int16(lp&0xFFFF)-int16(a.ox)), float64(int16((lp>>16)&0xFFFF)-int16(a.oy))
+	if a.scale > 0 && a.scale != 1 {
 		x, y = x/a.scale, y/a.scale
 	}
-	return int(x + 0.5), int(y + 0.5)
+	return int(math.Floor(x)), int(math.Floor(y))
 }
 
 func (a *winApp) cleanup() {
@@ -657,6 +707,9 @@ func (a *winApp) wndProc(hwnd, msg, wp, lp uintptr) uintptr {
 		return 0
 	case wmEraseBkgnd:
 		return 1
+	case 0x0005: // WM_SIZE : fenêtre agrandie ou rendue à sa taille
+		a.onSize(wp, int(lp&0xFFFF), int((lp>>16)&0xFFFF))
+		return 0
 	case wmApp + 2: // le pilote ASIO demande un redémarrage (ex. tampon modifié dans son panneau)
 		a.ui.StartAudio()
 		return 0
@@ -770,4 +823,60 @@ func wndProcThunk(hwnd, msg, wp, lp uintptr) (ret uintptr) {
 
 func fatal(msg string) {
 	call(pMessageBox, 0, uintptr(unsafe.Pointer(u16(msg))), uintptr(unsafe.Pointer(u16("Layers Keys"))), 0x10)
+}
+
+// ---- taille de l'interface
+
+// dpiScale : densité de l'écran (1 = 96 ppp, 1.5 = Windows réglé sur 150 %)
+func dpiScale() float64 {
+	hdc := call(pGetDC, 0)
+	d := float64(call(pGetDeviceCaps, hdc, 88)) / 96 // LOGPIXELSX
+	call(pReleaseDC, 0, hdc)
+	if d < 1 || d > 4 {
+		return 1
+	}
+	return d
+}
+
+// fitScale : échelle choisie dans les Paramètres, limitée à la place libre de l'écran (moins les marges données)
+func (a *winApp) fitScale(marginW, marginH float64) float64 {
+	dpi := dpiScale()
+	var work rectT
+	if call(pSystemParamInfo, 0x0030, 0, ptr(&work), 0) == 0 {
+		return dpi
+	}
+	return pickUIScale(a.ui.cfg.UIScale, dpi, float64(work.right-work.left)-marginW*dpi, float64(work.bottom-work.top)-marginH*dpi)
+}
+
+// onSize : la fenêtre agrandie utilise toute la place (interface centrée) ; sinon la taille choisie
+func (a *winApp) onSize(kind uintptr, w, h int) {
+	if a.canvas == nil || w <= 0 || h <= 0 || kind == 1 { // 1 = réduite dans la barre des tâches
+		return
+	}
+	s := a.base
+	if kind == 2 { // SIZE_MAXIMIZED
+		s = fitIn(float64(w), float64(h))
+	}
+	if s > 0 && s != a.scale {
+		a.makeBitmap(s) // même fil que le dessin : pas de verrou (l'appel peut venir d'un clic dans l'interface)
+	}
+	a.ox, a.oy = maxi((w-a.canvas.PW)/2, 0), maxi((h-a.canvas.PH)/2, 0)
+	call(pInvalidateRect, a.hwnd, 0, 0)
+}
+
+// ApplyUIScale : le réglage « Taille de l'interface » a changé
+func (a *winApp) ApplyUIScale() {
+	if a.plugin || a.hwnd == 0 {
+		return // plugin : à la prochaine ouverture (le logiciel hôte décide de la taille de sa fenêtre)
+	}
+	a.base = a.fitScale(24, 56)
+	if call(pIsZoomed, a.hwnd) != 0 {
+		return // fenêtre agrandie : elle garde toute la place
+	}
+	a.cw, a.ch = scaledSize(WinW, a.base), scaledSize(WinH, a.base)
+	rc := rectT{0, 0, int32(a.cw), int32(a.ch)}
+	call(pAdjustWindowRect, ptr(&rc), uintptr(winStyle), 0, 0)
+	const swpNoMove, swpNoZOrder = 0x0002, 0x0004
+	call(pSetWindowPos, a.hwnd, 0, 0, 0, uintptr(rc.right-rc.left), uintptr(rc.bottom-rc.top), swpNoMove|swpNoZOrder)
+	a.onSize(0, a.cw, a.ch)
 }

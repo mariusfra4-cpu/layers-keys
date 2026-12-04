@@ -21,15 +21,9 @@ const (
 
 // editorSize : taille de la fenêtre (réduite si l'écran est petit)
 func (a *winApp) editorSize() (int, int) {
-	a.scale = 1
-	var work rectT
-	if call(pSystemParamInfo, 0x0030, 0, ptr(&work), 0) != 0 {
-		sw, sh := float64(work.right-work.left)-24, float64(work.bottom-work.top)-90
-		if s := min(sw/WinW, sh/WinH); s < 1 && s > 0.3 {
-			a.scale = s
-		}
-	}
-	a.cw, a.ch = int(WinW*a.scale+0.5), int(WinH*a.scale+0.5)
+	a.scale = a.fitScale(24, 90)
+	a.base = a.scale
+	a.cw, a.ch = scaledSize(WinW, a.scale), scaledSize(WinH, a.scale)
 	return a.cw, a.ch
 }
 

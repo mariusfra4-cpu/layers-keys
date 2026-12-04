@@ -50,6 +50,7 @@ type Config struct {
 	Version     int                 `json:"version"`
 	LangSetup   string              `json:"langSetup,omitempty"`   // langue de l'installateur déjà appliquée
 	SoundsAsked bool                `json:"soundsAsked,omitempty"` // Mac : « Choisis ton dossier de sons » déjà proposé au premier démarrage
+	UIScale     int                 `json:"uiScale,omitempty"`     // taille de l'interface : 0 = Auto (remplit l'écran), 100, 125 ou 150 %
 	Setup       [nCh]ChanCfg        `json:"setup"`
 	Presets     [nPresets]PresetCfg `json:"presets"`
 	Cur         int                 `json:"cur"`
@@ -151,6 +152,9 @@ func (c *ChanCfg) sanitize() {
 func (c *Config) sanitize() {
 	c.sanitizeLook()
 	c.WheelMode = clamp(c.WheelMode, 0, 2)
+	if c.UIScale != 100 && c.UIScale != 125 && c.UIScale != 150 {
+		c.UIScale = 0
+	}
 	for i := range c.Setup {
 		c.Setup[i].sanitize()
 	}

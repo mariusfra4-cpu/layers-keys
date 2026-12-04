@@ -34,8 +34,9 @@ type macApp struct {
 	cgCtx            uintptr
 	canvas           *Canvas
 
-	scale  float64 // réduction si l'écran est petit
-	cw, ch float64 // taille de la fenêtre en points
+	scale  float64 // taille de l'interface (échelle du dessin)
+	cw, ch float64 // taille de la vue en points
+	ox, oy float64 // décalage de l'interface centrée (plein écran / fenêtre agrandie)
 
 	pending  int32
 	tick     int
@@ -208,17 +209,35 @@ func (a *macApp) runPanel(panel objc.ID) string {
 // ---- dessin
 
 func (a *macApp) setupGraphics() bool {
-	a.canvas = NewCanvas(WinW, WinH)
+	a.canvas = NewCanvasScaled(WinW, WinH, a.scale)
 	SharedTextRenderer().Attach(a.canvas)
+	return a.makeContext()
+}
+
+// makeContext : contexte d'image du Mac branché sur les pixels de l'interface (PW×PH)
+func (a *macApp) makeContext() bool {
 	cs := cgColorSpaceCreateDeviceRGB()
 	if cs == 0 {
 		return false
 	}
 	// pixels 0x00RRGGBB en mémoire little-endian = « alpha ignoré en premier » + ordre 32 bits petit-boutiste
 	const info = 6 | 8192
-	a.cgCtx = cgBitmapContextCreate(addrOf(a.canvas.Pix), WinW, WinH, 8, WinW*4, cs, info)
+	c := a.canvas
+	a.cgCtx = cgBitmapContextCreate(addrOf(c.Pix), uintptr(c.PW), uintptr(c.PH), 8, uintptr(c.PW*4), cs, info)
 	cfRelease(cs)
 	return a.cgCtx != 0
+}
+
+// rescale : redessine l'interface à l'échelle s (nouvelle taille de fenêtre)
+func (a *macApp) rescale(s float64) {
+	if a.canvas == nil || s <= 0 || s == a.canvas.S {
+		return
+	}
+	a.cleanupGraphics()
+	a.scale = s
+	a.canvas.SetScale(s, nil)
+	a.makeContext()
+	a.Invalidate()
 }
 
 func (a *macApp) cleanupGraphics() {
@@ -258,8 +277,8 @@ func (a *macApp) point(ev objc.ID) (int, int) {
 	if a.view != 0 { // la vue d'un plugin n'est pas au coin de la fenêtre du DAW
 		p = objc.Send[nsPoint](a.view, sel("convertPoint:fromView:"), p, objc.ID(0))
 	}
-	x, y := p.X, a.ch-p.Y // l'origine du Mac est en bas, celle de l'interface en haut
-	if a.scale < 0.999 {
+	x, y := p.X-a.ox, a.ch-p.Y-a.oy // l'origine du Mac est en bas, celle de l'interface en haut
+	if a.scale > 0 && a.scale != 1 {
 		x, y = x/a.scale, y/a.scale
 	}
 	return int(math.Floor(x + 0.5)), int(math.Floor(y + 0.5))
@@ -472,7 +491,7 @@ func (a *macApp) makeView(frame nsRect) {
 	view := cls("LKView").Send(sel("alloc")).Send(sel("initWithFrame:"), frame)
 	view.Send(sel("setWantsLayer:"), true)
 	layer := view.Send(sel("layer"))
-	layer.Send(sel("setContentsGravity:"), nsString("resize"))
+	layer.Send(sel("setContentsGravity:"), nsString("resizeAspect")) // plein écran : l'interface reste centrée, sans déformation
 	layer.Send(sel("setMinificationFilter:"), nsString("trilinear"))
 	layer.Send(sel("setOpaque:"), true)
 	a.view, a.layer = view, layer
@@ -488,13 +507,7 @@ func (a *macApp) makeView(frame nsRect) {
 
 // taille de l'éditeur (réduite si l'écran est petit)
 func (a *macApp) editorSize() (int, int) {
-	a.scale = 1
-	vis := objc.Send[nsRect](cls("NSScreen").Send(sel("mainScreen")), sel("visibleFrame"))
-	if vis.Size.W > 0 && vis.Size.H > 0 {
-		if sc := math.Min((vis.Size.W-24)/WinW, (vis.Size.H-130)/WinH); sc < 1 && sc > 0.3 {
-			a.scale = sc
-		}
-	}
+	a.scale = a.fitScale(24, 130)
 	a.cw, a.ch = math.Floor(WinW*a.scale+0.5), math.Floor(WinH*a.scale+0.5)
 	return int(a.cw), int(a.ch)
 }
@@ -550,4 +563,43 @@ func (a *macApp) detachEditor() {
 	a.view, a.layer = 0, 0
 	a.cleanupGraphics()
 	atomic.StoreInt32(&a.pending, 0)
+}
+
+// ---- taille de l'interface
+
+// fitScale : échelle choisie dans les Paramètres, limitée à la place libre de l'écran (en points)
+func (a *macApp) fitScale(marginW, marginH float64) float64 {
+	vis := objc.Send[nsRect](cls("NSScreen").Send(sel("mainScreen")), sel("visibleFrame"))
+	if vis.Size.W <= 0 || vis.Size.H <= 0 {
+		return 1
+	}
+	return pickUIScale(a.ui.cfg.UIScale, 1, vis.Size.W-marginW, vis.Size.H-marginH)
+}
+
+// viewResized : la fenêtre a changé de taille (bouton vert, plein écran, réglage) : l'interface remplit la place, centrée
+func (a *macApp) viewResized() {
+	if a.view == 0 || a.plugin {
+		return
+	}
+	fr := objc.Send[nsRect](a.view, sel("bounds"))
+	if fr.Size.W < 50 || fr.Size.H < 50 {
+		return
+	}
+	a.cw, a.ch = fr.Size.W, fr.Size.H
+	s := fitIn(a.cw, a.ch)
+	a.ox, a.oy = math.Max((a.cw-WinW*s)/2, 0), math.Max((a.ch-WinH*s)/2, 0)
+	a.rescale(s)
+}
+
+// ApplyUIScale : le réglage « Taille de l'interface » a changé
+func (a *macApp) ApplyUIScale() {
+	if a.plugin || a.win == 0 {
+		return // plugin : à la prochaine ouverture
+	}
+	if objc.Send[uint](a.win, sel("styleMask"))&(1<<14) != 0 {
+		return // plein écran : il garde toute la place
+	}
+	s := a.fitScale(16, 40)
+	a.win.Send(sel("setContentSize:"), nsSize{math.Floor(WinW*s + 0.5), math.Floor(WinH*s + 0.5)})
+	a.viewResized()
 }

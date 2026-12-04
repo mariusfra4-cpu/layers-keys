@@ -47,3 +47,14 @@ func init() {
 		ptTable[k] = v[2]
 	}
 }
+
+func init() {
+	for k, v := range map[string][3]string{
+		"La nouvelle taille s'appliquera à la prochaine ouverture du plugin": {"The new size will apply the next time the plugin opens", "El nuevo tamaño se aplicará la próxima vez que abras el plugin", "O novo tamanho será aplicado na próxima abertura do plugin"},
+		"Taille de l'interface": {"Interface size", "Tamaño de la interfaz", "Tamanho da interface"},
+		"Auto":                  {"Auto", "Auto", "Auto"},
+	} {
+		trTable[k] = [2]string{v[0], v[1]}
+		ptTable[k] = v[2]
+	}
+}

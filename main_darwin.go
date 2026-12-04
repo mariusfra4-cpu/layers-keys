@@ -34,6 +34,10 @@ func registerDelegateClass() {
 			a.flush()
 			return ok
 		}},
+		{Cmd: sel("windowDidResize:"), Fn: func(self objc.ID, _cmd objc.SEL, n objc.ID) {
+			theMac.viewResized()
+			theMac.flush()
+		}},
 		{Cmd: sel("windowDidResignKey:"), Fn: func(self objc.ID, _cmd objc.SEL, n objc.ID) {
 			theMac.ui.FocusLost()
 			theMac.flush()
@@ -108,20 +112,18 @@ func main() {
 	app.Send(sel("setDelegate:"), delegate)
 	buildMenu(app)
 
-	// écran petit (MacBook 13") : la fenêtre est réduite pour tenir entièrement
-	vis := objc.Send[nsRect](cls("NSScreen").Send(sel("mainScreen")), sel("visibleFrame"))
-	if vis.Size.W > 0 && vis.Size.H > 0 {
-		if s := math.Min((vis.Size.W-16)/WinW, (vis.Size.H-40)/WinH); s < 1 && s > 0.3 {
-			a.scale = s
-		}
-	}
+	// taille de l'interface (Paramètres) : Auto = la plus grande qui tient sur l'écran ; un petit écran la réduit
+	a.scale = a.fitScale(16, 40)
 	a.cw, a.ch = math.Floor(WinW*a.scale+0.5), math.Floor(WinH*a.scale+0.5)
 
 	frame := nsRect{nsPoint{0, 0}, nsSize{a.cw, a.ch}}
-	const styleMask = 1 | 2 | 4 // titre, fermer, réduire (fenêtre à taille fixe)
+	const styleMask = 1 | 2 | 4 | 8 // titre, fermer, réduire, agrandir (bouton vert : l'interface grandit, net)
 	win := cls("NSWindow").Send(sel("alloc")).Send(sel("initWithContentRect:styleMask:backing:defer:"), frame, styleMask, 2, false)
 	win.Send(sel("setReleasedWhenClosed:"), false)
 	win.Send(sel("setTitle:"), nsString("Layers Keys  ·  By JB Praise"))
+	win.Send(sel("setContentAspectRatio:"), nsSize{WinW, WinH}) // on agrandit sans déformer
+	win.Send(sel("setContentMinSize:"), nsSize{WinW * 0.5, WinH * 0.5})
+	win.Send(sel("setBackgroundColor:"), cls("NSColor").Send(sel("blackColor")))
 	a.makeView(frame)
 	view := a.view
 	a.win = win
@@ -129,6 +131,7 @@ func main() {
 	win.Send(sel("setAcceptsMouseMovedEvents:"), true)
 	win.Send(sel("setDelegate:"), delegate)
 	win.Send(sel("makeFirstResponder:"), view)
+	a.viewResized() // dessin à la taille de l'interface choisie
 	win.Send(sel("center"))
 
 	// empêche macOS de ralentir le logiciel quand une autre fenêtre (le DAW) est au premier plan

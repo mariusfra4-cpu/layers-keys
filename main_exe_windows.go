@@ -13,21 +13,17 @@ func init() { runtime.LockOSThread() }
 
 func main() {
 	call(pCoInitializeEx, 0, 2) // COINIT_APARTMENTTHREADED : nécessaire à la fenêtre « Ouvrir »
+	call(pSetProcessDPIAw)      // dessin net quand Windows agrandit l'affichage (125 %, 150 %)
 	eng := NewEngine()
 	a := &winApp{eng: eng, scale: 1}
 	theApp = a
 	a.ui = NewUI(eng, a, configPath())
 	a.ui.OnRescan = func() { a.scanMidi(true) }
 
-	// si l'écran est petit (portable 1366x768), la fenêtre est réduite pour tenir entièrement
-	var work rectT
-	if call(pSystemParamInfo, 0x0030, 0, ptr(&work), 0) != 0 {
-		sw, sh := float64(work.right-work.left)-24, float64(work.bottom-work.top)-56
-		if s := min(sw/WinW, sh/WinH); s < 1 && s > 0.3 {
-			a.scale = s
-		}
-	}
-	a.cw, a.ch = int(WinW*a.scale+0.5), int(WinH*a.scale+0.5)
+	// taille de l'interface (Paramètres) : Auto = la plus grande qui tient sur l'écran ; un petit écran la réduit
+	a.base = a.fitScale(24, 56)
+	a.scale = a.base
+	a.cw, a.ch = scaledSize(WinW, a.scale), scaledSize(WinH, a.scale)
 
 	hinst := call(pGetModuleHandle, 0)
 	class := u16("LayersKeysWindow")
@@ -43,7 +39,7 @@ func main() {
 	wc.size = uint32(unsafe.Sizeof(wc))
 	call(pRegisterClassEx, ptr(&wc))
 
-	style := uintptr(wsCaption | wsSysMenu | wsMinimizeBox)
+	style := uintptr(winStyle)
 	rc := rectT{0, 0, int32(a.cw), int32(a.ch)}
 	call(pAdjustWindowRect, ptr(&rc), style, 0, 0)
 	hwnd := call(pCreateWindowEx, 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(u16("Layers Keys  ·  By JB Praise"))), style,

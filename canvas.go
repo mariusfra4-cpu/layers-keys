@@ -27,8 +27,11 @@ const (
 )
 
 type Canvas struct {
-	W, H  int
-	Pix   []uint32 // 0x00RRGGBB
+	W, H  int      // taille « logique » : celle que l'interface utilise pour placer ses éléments
+	PW    int      // largeur réelle en pixels (taille de l'interface : W×S)
+	PH    int      // hauteur réelle en pixels
+	S     float64  // échelle (1 = 100 %, 1.25 = 125 %…) : tout est dessiné net à la vraie taille
+	Pix   []uint32 // 0x00RRGGBB, PW×PH
 	Texts []TextCmd
 	// tous les textes déjà affichés (utile pour les aperçus de test)
 	AllTexts []TextCmd
@@ -46,7 +49,46 @@ func (c *Canvas) tc(col uint32) uint32 {
 	return themeColor(col)
 }
 
-func NewCanvas(w, h int) *Canvas { return &Canvas{W: w, H: h, Pix: make([]uint32, w*h)} }
+func NewCanvas(w, h int) *Canvas { return NewCanvasScaled(w, h, 1) }
+
+// NewCanvasScaled : surface logique w×h dessinée à l'échelle s (pixels réels arrondis)
+func NewCanvasScaled(w, h int, s float64) *Canvas {
+	c := &Canvas{W: w, H: h}
+	c.SetScale(s, nil)
+	return c
+}
+
+// SetScale change l'échelle ; pix (facultatif) = mémoire d'image fournie par le système (PW×PH)
+func (c *Canvas) SetScale(s float64, pix []uint32) {
+	if s <= 0 {
+		s = 1
+	}
+	c.S = s
+	c.PW, c.PH = scaledSize(c.W, s), scaledSize(c.H, s)
+	if pix != nil {
+		c.Pix = pix
+	} else if len(c.Pix) != c.PW*c.PH {
+		c.Pix = make([]uint32, c.PW*c.PH)
+	}
+}
+
+func scaledSize(n int, s float64) int { return int(float64(n)*s + 0.5) }
+
+// sc : échelle effective (1 si non réglée)
+func (c *Canvas) sc() float64 {
+	if c.S <= 0 {
+		return 1
+	}
+	return c.S
+}
+
+// px : coordonnée logique entière → pixel réel
+func (c *Canvas) px(v int) int {
+	if c.S == 1 || c.S <= 0 {
+		return v
+	}
+	return int(math.Floor(float64(v)*c.S + 0.5))
+}
 
 func (c *Canvas) Text(x, y, w, h int, s string, font int, col uint32, align int) {
 	col = c.tc(col)
@@ -90,10 +132,10 @@ func mixColor(dst, src uint32, a float64) uint32 {
 }
 
 func (c *Canvas) blend(x, y int, col uint32, a float64) {
-	if x < 0 || y < 0 || x >= c.W || y >= c.H {
+	if x < 0 || y < 0 || x >= c.PW || y >= c.PH {
 		return
 	}
-	i := y*c.W + x
+	i := y*c.PW + x
 	c.Pix[i] = mixColor(c.Pix[i], col, a)
 }
 
@@ -104,18 +146,27 @@ func (c *Canvas) clipBox(x0, y0, x1, y1 *int) bool {
 	if *y0 < 0 {
 		*y0 = 0
 	}
-	if *x1 > c.W {
-		*x1 = c.W
+	if *x1 > c.PW {
+		*x1 = c.PW
 	}
-	if *y1 > c.H {
-		*y1 = c.H
+	if *y1 > c.PH {
+		*y1 = c.PH
 	}
 	return *x0 < *x1 && *y0 < *y1
 }
 
 // rectangle plein (pixels entiers), avec transparence a
 func (c *Canvas) Rect(x, y, w, h int, col uint32, a float64) {
-	c.rect0(x, y, w, h, c.tc(col), a)
+	x0, y0 := c.px(x), c.px(y)
+	c.rect0(x0, y0, maxi(c.px(x+w)-x0, minPx(w)), maxi(c.px(y+h)-y0, minPx(h)), c.tc(col), a)
+}
+
+// une ligne fine d'1 pixel logique reste visible (au moins 1 pixel) à toutes les échelles
+func minPx(n int) int {
+	if n > 0 {
+		return 1
+	}
+	return 0
 }
 
 func (c *Canvas) rect0(x, y, w, h int, col uint32, a float64) {
@@ -125,7 +176,7 @@ func (c *Canvas) rect0(x, y, w, h int, col uint32, a float64) {
 	}
 	if a >= 0.999 {
 		for py := y0; py < y1; py++ {
-			row := c.Pix[py*c.W+x0 : py*c.W+x1]
+			row := c.Pix[py*c.PW+x0 : py*c.PW+x1]
 			for i := range row {
 				row[i] = col
 			}
@@ -138,7 +189,7 @@ func (c *Canvas) rect0(x, y, w, h int, col uint32, a float64) {
 	ia := int(a*256 + 0.5)
 	sr, sg, sb := int(col>>16&255), int(col>>8&255), int(col&255)
 	for py := y0; py < y1; py++ {
-		row := c.Pix[py*c.W+x0 : py*c.W+x1]
+		row := c.Pix[py*c.PW+x0 : py*c.PW+x1]
 		for i, d := range row {
 			dr, dg, db := int(d>>16&255), int(d>>8&255), int(d&255)
 			row[i] = uint32(dr+((sr-dr)*ia)>>8)<<16 | uint32(dg+((sg-dg)*ia)>>8)<<8 | uint32(db+((sb-db)*ia)>>8)
@@ -149,8 +200,10 @@ func (c *Canvas) rect0(x, y, w, h int, col uint32, a float64) {
 // dégradé vertical
 func (c *Canvas) VGrad(x, y, w, h int, top, bottom uint32) {
 	top, bottom = c.tc(top), c.tc(bottom)
-	for i := 0; i < h; i++ {
-		c.rect0(x, y+i, w, 1, mixColor(top, bottom, float64(i)/float64(maxi(h-1, 1))), 1)
+	x0, y0 := c.px(x), c.px(y)
+	pw, ph := c.px(x+w)-x0, c.px(y+h)-y0
+	for i := 0; i < ph; i++ {
+		c.rect0(x0, y0+i, pw, 1, mixColor(top, bottom, float64(i)/float64(maxi(ph-1, 1))), 1)
 	}
 }
 
@@ -238,19 +291,19 @@ func midSpan(cx, hw float64, x0, x1 int) (int, int) {
 
 // fond une couleur sur les pixels [a, b) d'une ligne
 func (c *Canvas) span(py, a, b int, col uint32, al float64) {
-	if al <= 0 || py < 0 || py >= c.H {
+	if al <= 0 || py < 0 || py >= c.PH {
 		return
 	}
 	if a < 0 {
 		a = 0
 	}
-	if b > c.W {
-		b = c.W
+	if b > c.PW {
+		b = c.PW
 	}
 	if a >= b {
 		return
 	}
-	row := c.Pix[py*c.W+a : py*c.W+b]
+	row := c.Pix[py*c.PW+a : py*c.PW+b]
 	if al >= 0.999 {
 		for i := range row {
 			row[i] = col
@@ -285,6 +338,11 @@ func rowSpan(py int, x0, x1 int, x, y, w, h, r, cx, cy, hw, hh float64) (int, in
 }
 
 func (c *Canvas) RRect(x, y, w, h, r float64, col uint32, a float64) {
+	k := c.sc()
+	c.rRectPx(x*k, y*k, w*k, h*k, r*k, col, a)
+}
+
+func (c *Canvas) rRectPx(x, y, w, h, r float64, col uint32, a float64) {
 	col = c.tc(col)
 	if r > w/2 {
 		r = w / 2
@@ -317,6 +375,11 @@ func (c *Canvas) RRect(x, y, w, h, r float64, col uint32, a float64) {
 
 // contour d'épaisseur t, dessiné à l'intérieur du rectangle
 func (c *Canvas) RRectStroke(x, y, w, h, r, t float64, col uint32, a float64) {
+	k := c.sc()
+	c.rRectStrokePx(x*k, y*k, w*k, h*k, r*k, t*k, col, a)
+}
+
+func (c *Canvas) rRectStrokePx(x, y, w, h, r, t float64, col uint32, a float64) {
 	col = c.tc(col)
 	ix, iy, iw, ih := x+t/2, y+t/2, w-t, h-t
 	ir := r - t/2
@@ -366,6 +429,11 @@ func (c *Canvas) RRectStroke(x, y, w, h, r, t float64, col uint32, a float64) {
 }
 
 func (c *Canvas) Circle(cx, cy, r float64, col uint32, a float64) {
+	k := c.sc()
+	c.circlePx(cx*k, cy*k, r*k, col, a)
+}
+
+func (c *Canvas) circlePx(cx, cy, r float64, col uint32, a float64) {
 	col = c.tc(col)
 	x0, y0 := int(math.Floor(cx-r))-1, int(math.Floor(cy-r))-1
 	x1, y1 := int(math.Ceil(cx+r))+1, int(math.Ceil(cy+r))+1
@@ -383,6 +451,11 @@ func (c *Canvas) Circle(cx, cy, r float64, col uint32, a float64) {
 }
 
 func (c *Canvas) Ring(cx, cy, r, t float64, col uint32, a float64) {
+	k := c.sc()
+	c.ringPx(cx*k, cy*k, r*k, t*k, col, a)
+}
+
+func (c *Canvas) ringPx(cx, cy, r, t float64, col uint32, a float64) {
 	col = c.tc(col)
 	x0, y0 := int(math.Floor(cx-r-t))-1, int(math.Floor(cy-r-t))-1
 	x1, y1 := int(math.Ceil(cx+r+t))+1, int(math.Ceil(cy+r+t))+1
@@ -401,6 +474,11 @@ func (c *Canvas) Ring(cx, cy, r, t float64, col uint32, a float64) {
 
 // arc de cercle (angles en radians, sens horaire à l'écran, a1 > a0), extrémités arrondies
 func (c *Canvas) Arc(cx, cy, r, a0, a1, t float64, col uint32, a float64) {
+	k := c.sc()
+	c.arcPx(cx*k, cy*k, r*k, a0, a1, t*k, col, a)
+}
+
+func (c *Canvas) arcPx(cx, cy, r, a0, a1, t float64, col uint32, a float64) {
 	col = c.tc(col)
 	if a1 < a0 {
 		a0, a1 = a1, a0
@@ -440,6 +518,11 @@ func (c *Canvas) Arc(cx, cy, r, a0, a1, t float64, col uint32, a float64) {
 
 // segment d'épaisseur t, extrémités arrondies
 func (c *Canvas) Line(ax, ay, bx, by, t float64, col uint32, a float64) {
+	k := c.sc()
+	c.linePx(ax*k, ay*k, bx*k, by*k, t*k, col, a)
+}
+
+func (c *Canvas) linePx(ax, ay, bx, by, t float64, col uint32, a float64) {
 	col = c.tc(col)
 	x0, y0 := int(math.Floor(math.Min(ax, bx)-t))-1, int(math.Floor(math.Min(ay, by)-t))-1
 	x1, y1 := int(math.Ceil(math.Max(ax, bx)+t))+1, int(math.Ceil(math.Max(ay, by)+t))+1
@@ -469,6 +552,11 @@ func lerpColor(a, b uint32, t float64) uint32 { return mixColor(a, b, clamp01(t)
 
 // rectangle arrondi rempli d'un dégradé vertical (top en haut, bottom en bas)
 func (c *Canvas) RRectGrad(x, y, w, h, r float64, top, bottom uint32, a float64) {
+	k := c.sc()
+	c.rRectGradPx(x*k, y*k, w*k, h*k, r*k, top, bottom, a)
+}
+
+func (c *Canvas) rRectGradPx(x, y, w, h, r float64, top, bottom uint32, a float64) {
 	top, bottom = c.tc(top), c.tc(bottom)
 	if r > w/2 {
 		r = w / 2
@@ -501,6 +589,11 @@ func (c *Canvas) RRectGrad(x, y, w, h, r float64, top, bottom uint32, a float64)
 
 // rectangle arrondi rempli d'un dégradé horizontal
 func (c *Canvas) RRectHGrad(x, y, w, h, r float64, left, right uint32, a float64) {
+	k := c.sc()
+	c.rRectHGradPx(x*k, y*k, w*k, h*k, r*k, left, right, a)
+}
+
+func (c *Canvas) rRectHGradPx(x, y, w, h, r float64, left, right uint32, a float64) {
 	left, right = c.tc(left), c.tc(right)
 	if r > w/2 {
 		r = w / 2
@@ -536,6 +629,11 @@ func (c *Canvas) RRectHGrad(x, y, w, h, r float64, left, right uint32, a float64
 
 // halo lumineux (ou ombre si la couleur est sombre) autour d'un rectangle arrondi
 func (c *Canvas) Glow(x, y, w, h, r, spread float64, col uint32, a float64) {
+	k := c.sc()
+	c.glowPx(x*k, y*k, w*k, h*k, r*k, spread*k, col, a)
+}
+
+func (c *Canvas) glowPx(x, y, w, h, r, spread float64, col uint32, a float64) {
 	col = c.tc(col)
 	if r > w/2 {
 		r = w / 2
@@ -584,6 +682,11 @@ func (c *Canvas) Glow(x, y, w, h, r, spread float64, col uint32, a float64) {
 
 // halo rond
 func (c *Canvas) GlowCircle(cx, cy, r, spread float64, col uint32, a float64) {
+	k := c.sc()
+	c.glowCirclePx(cx*k, cy*k, r*k, spread*k, col, a)
+}
+
+func (c *Canvas) glowCirclePx(cx, cy, r, spread float64, col uint32, a float64) {
 	col = c.tc(col)
 	x0, y0 := int(math.Floor(cx-r-spread))-1, int(math.Floor(cy-r-spread))-1
 	x1, y1 := int(math.Ceil(cx+r+spread))+1, int(math.Ceil(cy+r+spread))+1
@@ -605,6 +708,11 @@ func (c *Canvas) GlowCircle(cx, cy, r, spread float64, col uint32, a float64) {
 
 // triangle plein (pour les icônes)
 func (c *Canvas) Tri(ax, ay, bx, by, cx, cy float64, col uint32, a float64) {
+	k := c.sc()
+	c.triPx(ax*k, ay*k, bx*k, by*k, cx*k, cy*k, col, a)
+}
+
+func (c *Canvas) triPx(ax, ay, bx, by, cx, cy float64, col uint32, a float64) {
 	col = c.tc(col)
 	x0, y0 := int(math.Floor(math.Min(ax, math.Min(bx, cx))))-1, int(math.Floor(math.Min(ay, math.Min(by, cy))))-1
 	x1, y1 := int(math.Ceil(math.Max(ax, math.Max(bx, cx))))+1, int(math.Ceil(math.Max(ay, math.Max(by, cy))))+1
