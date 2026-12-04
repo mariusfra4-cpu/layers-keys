@@ -39,6 +39,10 @@ type Canvas struct {
 	FlushHook func(texts []TextCmd)
 	// NoTheme : dessine les vraies couleurs (touches du piano, pastilles de la Personnalisation)
 	NoTheme bool
+	// dernier flou calculé (la fenêtre des Paramètres le redemande à chaque image : on le réutilise si le fond n'a pas changé)
+	blurKey  [6]int
+	blurHash uint64
+	blurBuf  []uint32
 }
 
 // tc : couleur passée par le thème de l'interface choisi dans la Personnalisation
@@ -742,45 +746,127 @@ func (c *Canvas) triPx(ax, ay, bx, by, cx, cy float64, col uint32, a float64) {
 }
 
 // Blur : flou de ce qui est déjà dessiné dans le rectangle (effet « verre dépoli » derrière une fenêtre).
-// Deux passes de moyenne glissante (horizontale puis verticale), répétées deux fois : proche d'un flou gaussien.
+// Calculé sur une image 4 fois plus petite (moyenne glissante, deux passes), puis agrandie en douceur : rapide.
 func (c *Canvas) Blur(x, y, w, h int, radius float64) {
 	x0, y0, x1, y1 := c.px(x), c.px(y), c.px(x+w), c.px(y+h)
 	if !c.clipBox(&x0, &y0, &x1, &y1) {
 		return
 	}
-	r := int(radius*c.sc() + 0.5)
-	if r < 1 {
+	const f = 4
+	W, H := x1-x0, y1-y0
+	// empreinte du fond (un pixel sur 5) : s'il n'a pas changé, on recopie le flou déjà calculé
+	var hsh uint64 = 1469598103934665603
+	for py := y0; py < y1; py += 3 {
+		row := c.Pix[py*c.PW+x0 : py*c.PW+x1]
+		for i := py % 5; i < len(row); i += 5 {
+			hsh = (hsh ^ uint64(row[i])) * 1099511628211
+		}
+	}
+	key := [6]int{x0, y0, x1, y1, int(radius * 100), c.PW}
+	if key == c.blurKey && hsh == c.blurHash && len(c.blurBuf) == W*H {
+		for py := 0; py < H; py++ {
+			copy(c.Pix[(y0+py)*c.PW+x0:(y0+py)*c.PW+x1], c.blurBuf[py*W:py*W+W])
+		}
 		return
 	}
-	n := maxi(x1-x0, y1-y0)
-	tmp := make([]uint32, n)
-	pass := func(get func(i int) uint32, set func(i int, v uint32), cnt int) {
-		var sr, sg, sb int
-		at := func(i int) uint32 { return get(clamp(i, 0, cnt-1)) }
-		for i := -r; i <= r; i++ {
-			p := at(i)
-			sr, sg, sb = sr+int(p>>16&255), sg+int(p>>8&255), sb+int(p&255)
+	defer func() {
+		if len(c.blurBuf) != W*H {
+			c.blurBuf = make([]uint32, W*H)
 		}
-		d := 2*r + 1
-		for i := 0; i < cnt; i++ {
-			tmp[i] = uint32(sr/d)<<16 | uint32(sg/d)<<8 | uint32(sb/d)
-			a, b := at(i-r), at(i+r+1)
-			sr += int(b>>16&255) - int(a>>16&255)
-			sg += int(b>>8&255) - int(a>>8&255)
-			sb += int(b&255) - int(a&255)
+		for py := 0; py < H; py++ {
+			copy(c.blurBuf[py*W:py*W+W], c.Pix[(y0+py)*c.PW+x0:(y0+py)*c.PW+x1])
 		}
-		for i := 0; i < cnt; i++ {
-			set(i, tmp[i])
+		c.blurKey, c.blurHash = key, hsh
+	}()
+	sw, sh := (W+f-1)/f, (H+f-1)/f
+	if sw < 2 || sh < 2 {
+		return
+	}
+	r := maxi(int(radius*c.sc()/f+0.5), 1)
+	small := make([]uint32, sw*sh)
+	// réduction : moyenne de chaque carré f×f
+	for sy := 0; sy < sh; sy++ {
+		for sx := 0; sx < sw; sx++ {
+			var tr, tg, tb, n int
+			for yy := sy * f; yy < mini(sy*f+f, H); yy++ {
+				row := c.Pix[(y0+yy)*c.PW+x0:]
+				for xx := sx * f; xx < mini(sx*f+f, W); xx++ {
+					p := row[xx]
+					tr += int(p >> 16 & 255)
+					tg += int(p >> 8 & 255)
+					tb += int(p & 255)
+					n++
+				}
+			}
+			small[sy*sw+sx] = uint32(tr/n)<<16 | uint32(tg/n)<<8 | uint32(tb/n)
 		}
 	}
+	tmp := make([]uint32, maxi(sw, sh))
 	for it := 0; it < 2; it++ {
-		for py := y0; py < y1; py++ {
-			row := c.Pix[py*c.PW+x0 : py*c.PW+x1]
-			pass(func(i int) uint32 { return row[i] }, func(i int, v uint32) { row[i] = v }, x1-x0)
+		for sy := 0; sy < sh; sy++ {
+			row := small[sy*sw : sy*sw+sw]
+			copy(tmp, row)
+			boxLine(tmp[:sw], row, 1, r)
 		}
-		for px := x0; px < x1; px++ {
-			col := px
-			pass(func(i int) uint32 { return c.Pix[(y0+i)*c.PW+col] }, func(i int, v uint32) { c.Pix[(y0+i)*c.PW+col] = v }, y1-y0)
+		for sx := 0; sx < sw; sx++ {
+			for i := 0; i < sh; i++ {
+				tmp[i] = small[i*sw+sx]
+			}
+			boxLine(tmp[:sh], small[sx:], sw, r)
 		}
+	}
+	// agrandissement bilinéaire (en 1/256)
+	for py := 0; py < H; py++ {
+		fy := (py*256+128)/f - 128
+		if fy < 0 {
+			fy = 0
+		}
+		iy, wy := fy>>8, fy&255
+		iy2 := mini(iy+1, sh-1)
+		r0, r1 := small[iy*sw:], small[iy2*sw:]
+		out := c.Pix[(y0+py)*c.PW+x0:]
+		for px := 0; px < W; px++ {
+			fx := (px*256+128)/f - 128
+			if fx < 0 {
+				fx = 0
+			}
+			ix, wx := fx>>8, fx&255
+			ix2 := mini(ix+1, sw-1)
+			a, b, cc, d := r0[ix], r0[ix2], r1[ix], r1[ix2]
+			ch := func(sh uint) uint32 {
+				t := int(a>>sh&255)*(256-wx) + int(b>>sh&255)*wx
+				u := int(cc>>sh&255)*(256-wx) + int(d>>sh&255)*wx
+				return uint32((t*(256-wy) + u*wy) >> 16)
+			}
+			out[px] = ch(16)<<16 | ch(8)<<8 | ch(0)
+		}
+	}
+}
+
+// boxLine : moyenne glissante de rayon r de in, écrite dans out (pas = stride) ; les bords sont répétés
+func boxLine(in []uint32, out []uint32, stride, r int) {
+	n := len(in)
+	if n == 0 {
+		return
+	}
+	d := 2*r + 1
+	var sr, sg, sb int
+	for i := -r; i <= r; i++ {
+		p := in[clamp(i, 0, n-1)]
+		sr += int(p >> 16 & 255)
+		sg += int(p >> 8 & 255)
+		sb += int(p & 255)
+	}
+	for i := 0; i < n; i++ {
+		out[i*stride] = uint32(sr/d)<<16 | uint32(sg/d)<<8 | uint32(sb/d)
+		a := in[maxi(i-r, 0)]
+		j := i + r + 1
+		if j > n-1 {
+			j = n - 1
+		}
+		b := in[j]
+		sr += int(b>>16&255) - int(a>>16&255)
+		sg += int(b>>8&255) - int(a>>8&255)
+		sb += int(b&255) - int(a&255)
 	}
 }

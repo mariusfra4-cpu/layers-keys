@@ -285,8 +285,8 @@ type winApp struct {
 	oldBmp uintptr
 	canvas *Canvas
 	fonts  [nFams][nFonts]uintptr // une série par police (Personnalisation), créée à la demande
-	scale  float64 // échelle du dessin (taille de l'interface)
-	base   float64 // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
+	scale  float64                // échelle du dessin (taille de l'interface)
+	base   float64                // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
 	cw, ch int
 	ox, oy int // décalage de l'image (fenêtre agrandie : l'interface est centrée)
 
