@@ -77,6 +77,9 @@ var (
 	pSetBkMode          = gdi32.NewProc("SetBkMode")
 	pSetTextColor       = gdi32.NewProc("SetTextColor")
 	pCreateFont         = gdi32.NewProc("CreateFontW")
+	pAddFontMem         = gdi32.NewProc("AddFontMemResourceEx")
+	pSetCharExtra       = gdi32.NewProc("SetTextCharacterExtra")
+	pGetTextExtent      = gdi32.NewProc("GetTextExtentPoint32W")
 	pGdiFlush           = gdi32.NewProc("GdiFlush")
 	pCreateSolidBrush   = gdi32.NewProc("CreateSolidBrush")
 	pGetDeviceCaps      = gdi32.NewProc("GetDeviceCaps")
@@ -284,9 +287,9 @@ type winApp struct {
 	bmp    uintptr
 	oldBmp uintptr
 	canvas *Canvas
-	fonts  [nFams][nFonts]uintptr // une série par police (Personnalisation), créée à la demande
-	scale  float64                // échelle du dessin (taille de l'interface)
-	base   float64                // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
+	fonts  [nAllFams][nFonts]uintptr // une série par police (Personnalisation), créée à la demande
+	scale  float64                   // échelle du dessin (taille de l'interface)
+	base   float64                   // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
 	cw, ch int
 	ox, oy int // décalage de l'image (fenêtre agrandie : l'interface est centrée)
 
@@ -459,6 +462,17 @@ func (a *winApp) flushText(texts []TextCmd) {
 		call(pSetTextColor, a.memDC, colorRef(t.Col))
 		c := a.canvas
 		rc := rectT{int32(c.px(t.X)), int32(c.px(t.Y)), int32(c.px(t.X + t.W)), int32(c.px(t.Y + t.H))}
+		// petites étiquettes en majuscules : lettres espacées (comme sur Mac), sauf si le texte ne tient plus
+		extra := int(textTracking(t)*c.sc() + 0.5)
+		if extra > 0 {
+			call(pSetCharExtra, a.memDC, uintptr(extra))
+			var sz [2]int32
+			call(pGetTextExtent, a.memDC, ptr(&u[0]), uintptr(len(u)), ptr(&sz))
+			if sz[0] > rc.right-rc.left {
+				call(pSetCharExtra, a.memDC, 0)
+				extra = 0
+			}
+		}
 		flags := uintptr(dtSingle | dtVCenter | dtNoPrefix | dtEndEllipsis)
 		switch t.Align {
 		case 1:
@@ -467,6 +481,9 @@ func (a *winApp) flushText(texts []TextCmd) {
 			flags |= dtRight
 		}
 		call(pDrawText, a.memDC, ptr(&u[0]), uintptr(len(u)), ptr(&rc), flags)
+		if extra > 0 {
+			call(pSetCharExtra, a.memDC, 0)
+		}
 		runtime.KeepAlive(u)
 	}
 	call(pGdiFlush)
@@ -480,6 +497,7 @@ func (a *winApp) setupGraphics() bool {
 		return false
 	}
 	call(pSetBkMode, a.memDC, 1) // TRANSPARENT
+	registerUIFonts()
 	a.canvas = &Canvas{W: WinW, H: WinH}
 	a.canvas.FlushHook = a.flushText
 	return a.makeBitmap(a.scale)
@@ -526,26 +544,61 @@ func (a *winApp) freeFonts() {
 	}
 }
 
-// makeFonts crée les 7 tailles d'une police de Windows (Segoe UI, Georgia, Verdana, Consolas)
+// polices intégrées au logiciel (Jost, Inter, Nunito) : ajoutées pour ce programme seulement, une fois
+var uiFontsOnce sync.Once
+
+func registerUIFonts() {
+	uiFontsOnce.Do(func() {
+		for _, d := range [][]byte{fontRegularData, fontBoldData, fontInterData, fontInterBoldData, fontRoundData, fontRoundBoldData} {
+			var n uint32
+			call(pAddFontMem, ptr(&d[0]), uintptr(len(d)), 0, ptr(&n))
+			runtime.KeepAlive(d)
+		}
+	})
+}
+
+// winFace : nom de police et graisse de Windows pour le texte normal et le texte gras d'une famille
+func winFace(fam int, bold bool) (string, int) {
+	switch fam {
+	case famModern: // Jost : Medium pour le texte normal (comme sur Mac), Bold pour le gras
+		if bold {
+			return "Jost", 700
+		}
+		return "Jost Medium", 400
+	case famRound: // Nunito : Bold pour le texte normal, Black pour le gras
+		if bold {
+			return "Nunito Black", 400
+		}
+		return "Nunito", 700
+	}
+	if bold {
+		return lookFamWin[fam], 700
+	}
+	return lookFamWin[fam], 400
+}
+
+// makeFonts crée les 7 tailles d'une police
 func (a *winApp) makeFonts(fam int) {
-	face := u16(lookFamWin[fam])
-	mk := func(h, w int) uintptr {
+	mk := func(h int, bold bool) uintptr {
+		name, w := winFace(fam, bold)
+		face := u16(name)
 		ph := int(float64(h)*a.canvas.sc() + 0.5)
-		return call(pCreateFont, i32(-ph), 0, 0, 0, uintptr(w), 0, 0, 0, 1, 0, 0, 5, 0, ptr(face))
+		r := call(pCreateFont, i32(-ph), 0, 0, 0, uintptr(w), 0, 0, 0, 1, 0, 0, 5, 0, ptr(face))
+		runtime.KeepAlive(face)
+		return r
 	}
 	f := &a.fonts[fam]
-	f[fontXs] = mk(10, 700)
-	f[fontSm] = mk(11, 700)
-	f[fontMd] = mk(13, 400)
-	f[fontMdB] = mk(13, 700)
-	f[fontLg] = mk(16, 700)
-	f[fontXl] = mk(24, 700)
-	f[fontHg] = mk(34, 700)
-	runtime.KeepAlive(face)
+	f[fontXs] = mk(10, true)
+	f[fontSm] = mk(11, true)
+	f[fontMd] = mk(13, false)
+	f[fontMdB] = mk(13, true)
+	f[fontLg] = mk(16, true)
+	f[fontXl] = mk(24, true)
+	f[fontHg] = mk(34, true)
 }
 
 func (a *winApp) font(fam, font int) uintptr {
-	if fam < 0 || fam >= nFams {
+	if fam < 0 || fam >= nAllFams {
 		fam = famModern
 	}
 	if font < 0 || font >= nFonts {

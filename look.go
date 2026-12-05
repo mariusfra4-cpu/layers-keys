@@ -94,15 +94,19 @@ var lookBlackCols = []lookKeyCol{
 
 // polices : nom affiché, police intégrée (Mac, Android) et police de Windows équivalente
 const (
-	famModern = iota // Inter
+	famModern = iota // Jost (style Futura)
 	famSerif         // DejaVu Serif / Georgia
 	famSans          // DejaVu Sans / Verdana
 	famMono          // DejaVu Sans Mono / Consolas
+	famRound         // Nunito : arrondie et épaisse
+	famInter         // Inter
 	nFams
 )
 
-var lookFamNames = [nFams]string{"Moderne", "Classique", "Lisible", "Machine à écrire"}
-var lookFamWin = [nFams]string{"Segoe UI", "Georgia", "Verdana", "Consolas"}
+const nAllFams = nFams
+
+var lookFamNames = [nFams]string{"Moderne", "Classique", "Lisible", "Machine à écrire", "Arrondie", "Inter"}
+var lookFamWin = [nFams]string{"Jost", "Georgia", "Verdana", "Consolas", "Nunito", "Inter"}
 
 // réglage en cours (le même pour toutes les fenêtres du programme)
 var look struct{ on, white, black, font, theme, text, tab int }
@@ -221,7 +225,7 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 		}
 		y += 60
 		row(T("Police des lettres"), T(lookFamNames[curFam()]))
-		bw := (r.w - 12 - 3*8) / 4
+		bw := (r.w - 12 - (nFams-1)*8) / nFams
 		for f := 0; f < nFams; f++ {
 			f := f
 			br := rect{x + f*(bw+8), y, bw, 34}

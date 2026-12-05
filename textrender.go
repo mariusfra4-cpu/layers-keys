@@ -16,12 +16,6 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-//go:embed fonts/Inter-Regular.otf
-var fontRegularData []byte
-
-//go:embed fonts/Inter-Bold.otf
-var fontBoldData []byte
-
 //go:embed fonts/DejaVuSans.ttf
 var fontSymbolData []byte
 
@@ -68,8 +62,8 @@ type TextRenderer struct {
 
 type fontSet struct {
 	k      float64
-	styles [nFams][nFonts]textStyle
-	built  [nFams]bool
+	styles [nAllFams][nFonts]textStyle
+	built  [nAllFams]bool
 }
 
 var (
@@ -120,11 +114,13 @@ func (r *TextRenderer) build(fs *fontSet, fam int) {
 		return
 	}
 	fs.built[fam] = true
-	data := [nFams][2][]byte{
+	data := [nAllFams][2][]byte{
 		{fontRegularData, fontBoldData},
 		{fontSerifData, fontSerifBoldData},
 		{fontSymbolData, fontSansBoldData},
 		{fontMonoData, fontMonoBoldData},
+		{fontRoundData, fontRoundBoldData},
+		{fontInterData, fontInterBoldData},
 	}[fam]
 	reg, e1 := opentype.Parse(data[0])
 	bold, e2 := opentype.Parse(data[1])
@@ -145,7 +141,7 @@ func (r *TextRenderer) build(fs *fontSet, fam int) {
 			f = bold
 		}
 		px := s.px
-		if fam != famModern && px >= 13 { // DejaVu est plus large qu'Inter : un peu plus petit pour garder la même place
+		if fam != famModern && fam != famRound && fam != famInter && px >= 13 { // DejaVu est plus large qu'Inter : un peu plus petit pour garder la même place
 			px = px * 0.92
 		}
 		fs.styles[fam][i] = textStyle{main: newTextFace(f, px*fs.k), alt: newTextFace(r.sym, s.px*fs.k)}
@@ -153,7 +149,7 @@ func (r *TextRenderer) build(fs *fontSet, fam int) {
 }
 
 func (r *TextRenderer) style(k float64, fam, font int) textStyle {
-	if fam < 0 || fam >= nFams {
+	if fam < 0 || fam >= nAllFams {
 		fam = famModern
 	}
 	fs := r.set(k)
@@ -206,8 +202,15 @@ func (r *TextRenderer) faceFor(st textStyle, ru rune) *textFace {
 }
 
 func (r *TextRenderer) advance(st textStyle, s []rune) fixed.Int26_6 {
+	return r.advanceT(st, s, 0)
+}
+
+func (r *TextRenderer) advanceT(st textStyle, s []rune, tr fixed.Int26_6) fixed.Int26_6 {
 	var w fixed.Int26_6
-	for _, ru := range s {
+	for i, ru := range s {
+		if i > 0 {
+			w += tr
+		}
 		tf := r.faceFor(st, ru)
 		if tf == nil {
 			continue
@@ -233,16 +236,20 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 		t.X, t.Y = x0, y0
 	}
 	rs := []rune(t.S)
+	tr := fixed.Int26_6(textTracking(t) * k * 64) // lettres espacées (petites étiquettes en majuscules)
 	maxW := fixed.I(t.W)
-	if t.W > 0 && r.advance(st, rs) > maxW {
+	if t.W > 0 && tr > 0 && r.advanceT(st, rs, tr) > maxW { // pas la place : lettres moins espacées
+		tr = 0
+	}
+	if t.W > 0 && r.advanceT(st, rs, tr) > maxW {
 		ell := []rune{'…'}
 		ew := r.advance(st, ell)
-		for len(rs) > 0 && r.advance(st, rs)+ew > maxW {
+		for len(rs) > 0 && r.advanceT(st, rs, tr)+ew+tr > maxW {
 			rs = rs[:len(rs)-1]
 		}
 		rs = append(rs, '…')
 	}
-	width := r.advance(st, rs)
+	width := r.advanceT(st, rs, tr)
 	x := fixed.I(t.X)
 	switch t.Align {
 	case 1:
@@ -285,7 +292,7 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 				}
 			}
 		}
-		x += g.advance
+		x += g.advance + tr
 	}
 }
 

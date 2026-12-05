@@ -360,6 +360,7 @@ func (u *UI) applySetup(s [nCh]ChanCfg) {
 		if u.srcCfg[i] != cc.Src || (cc.Src.Kind != "" && u.eng.ch[i].src == nil && !u.isLoading(i)) {
 			u.loadSource(i, cc.Src)
 		}
+		u.autoApply(i)
 	}
 	u.markDirty()
 	u.host.Invalidate()
@@ -397,6 +398,7 @@ func (u *UI) icon(i int) int   { return int(atomic.LoadInt32(&u.icons[i])) }
 
 func (u *UI) loadSource(i int, sc SrcCfg) {
 	u.srcCfg[i] = sc
+	defer u.autoApply(i)
 	u.mu.Lock()
 	u.gen[i]++
 	g := u.gen[i]

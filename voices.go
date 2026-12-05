@@ -121,6 +121,7 @@ type vbase struct {
 	sfFc, sfQ                                             float64 // filtre propre au son (Hz, dB) ; sfFc<=0 : aucun
 	flt                                                   biquad
 	fltActive                                             bool
+	opZ                                                   float64 // ouverture du pad (molette)
 	press                                                 float64 // pression sur la touche de cette voix (aftertouch par touche)
 	dynG                                                  float64 // gain du bouton DYNAMIQUE (sons intégrés) ; 0 = 1
 }

@@ -131,6 +131,9 @@ func soundIcon(name, fileName string, isSF bool, bank, prog int) int {
 	if cat == catOther && !isSF {
 		return icBars
 	}
+	if cat == catBrass && isWind(name, fileName, isSF, bank, prog) {
+		return icWind // flûte, clarinette, hautbois… : rangés avec les cuivres, mais avec leur icône de flûte
+	}
 	return catIcons[cat]
 }
 
@@ -149,4 +152,15 @@ func genericName(name string) bool {
 		}
 	}
 	return true
+}
+
+// isWind : un instrument à vent (flûte, clarinette…) plutôt qu'un cuivre (trompette, sax…)
+func isWind(name, fileName string, isSF bool, bank, prog int) bool {
+	if k := iconFromName(name); k >= 0 {
+		return k == icWind
+	}
+	if k := iconFromName(baseNoExt(fileName)); k >= 0 && k != icKeys {
+		return k == icWind
+	}
+	return isSF && bank == 0 && prog >= 68 && prog <= 79 // General MIDI : hautbois … ocarina
 }

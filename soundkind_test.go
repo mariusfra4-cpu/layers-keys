@@ -31,7 +31,7 @@ func TestSoundIcon(t *testing.T) {
 		{"String Ensemble 1", "", true, 0, 48, icStrings},
 		{"Gospel Choir", "", true, 0, 52, icVoice},
 		{"Trumpet", "", true, 0, 56, icBrass},
-		{"Flute", "", true, 0, 73, icBrass},
+		{"Flute", "", true, 0, 73, icWind},
 		{"Glockenspiel", "", true, 0, 9, icBell},
 		{"Preset 12", "GeneralUser GS.sf2", true, 0, 90, icCloud}, // nom vide de sens : programme GM = pad
 		{"Preset 3", "GeneralUser GS.sf2", true, 0, 56, icBrass},  // idem : cuivres

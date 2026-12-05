@@ -81,14 +81,14 @@ func TestStateRoundTrip(t *testing.T) {
 	u := NewUI(NewEngine(), h, "")
 	u.Plugin = true
 	u.eng.SetMaster(0.55)
-	u.with(func() { u.eng.ch[1].Vol = -7; u.eng.ch[1].ModFX = true })
+	u.with(func() { u.eng.ch[1].Vol = -7 })
 	u.labels[1] = "Nappe test"
 	b := u.StateBytes()
 	u2 := NewUI(NewEngine(), h, "")
 	if !u2.SetStateBytes(b) {
 		t.Fatal("état refusé")
 	}
-	if math.Abs(u2.eng.master-0.55) > 1e-9 || u2.eng.ch[1].Vol != -7 || !u2.eng.ch[1].ModFX || u2.labels[1] != "Nappe test" {
+	if math.Abs(u2.eng.master-0.55) > 1e-9 || u2.eng.ch[1].Vol != -7 || u2.labels[1] != "Nappe test" {
 		t.Fatal("état mal restauré")
 	}
 	if u2.SetStateBytes([]byte("n'importe quoi")) {

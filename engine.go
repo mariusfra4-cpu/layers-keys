@@ -352,7 +352,7 @@ func (e *Engine) vibWheel(ch *Channel) float64 {
 		return 0
 	}
 	if ch.ModFX {
-		return e.modS * 0.12 // avec l'effet planant, la molette ouvre le son : seulement un léger mouvement
+		return 0 // pad : la molette ouvre le son, pas de vibrato
 	}
 	return e.modS
 }
@@ -754,13 +754,15 @@ func (e *Engine) applyVoiceFilter(b *vbase, buf []float64) {
 		fc, q = math.Min(fc, b.sfFc), b.sfQ
 	}
 	if ch.ModFX {
-		// effet « planant » : le son est plus doux au repos, la molette l'ouvre (plus de clarté) avec un peu de résonance
-		m := e.openFor(b)
-		u := cutoffHz(ch.P[pCutoff]) * math.Pow(2, -2.6*(1-m)+4*ch.P[pBright]*m)
-		if u < fc {
-			fc = u
+		// pad : au repos le son reste exactement celui d'origine ; la molette l'ouvre au-dessus
+		// (plus de brillance et d'air, voir padOpen) sans jamais l'assombrir
+		if ch.Filter {
+			u := cutoffHz(ch.P[pCutoff]) * math.Pow(2, 4*ch.P[pBright]*e.openFor(b))
+			if u < fc {
+				fc = u
+			}
+			q += resoDB(ch.P[pReso])
 		}
-		q += resoDB(ch.P[pReso]) + 3*math.Sin(math.Pi*m)
 	} else if ch.Filter {
 		u := cutoffHz(ch.P[pCutoff]) * math.Pow(2, 4*ch.P[pBright]*e.openFor(b))
 		if u < fc {
@@ -778,6 +780,27 @@ func (e *Engine) applyVoiceFilter(b *vbase, buf []float64) {
 	}
 	b.flt.set(fc, q)
 	b.flt.process(buf)
+}
+
+// padOpen : ouverture du pad par la molette, comme sur les synthés de scène. Molette à zéro : rien ne change.
+// Plus on monte, plus les aigus ressortent (étagère douce au-dessus de ~1,8 kHz) avec une petite bosse
+// de présence qui monte avec la molette ; l'« air » (envoi vers la réverbération) est ajouté au mixage.
+func (e *Engine) padOpen(b *vbase, buf []float64) {
+	m := e.openFor(b)
+	if m < 0.002 && b.opZ == 0 {
+		return
+	}
+	k := 1.6 * m * m * (3 - 2*m) // montée douce
+	a := 1 - math.Exp(-2*math.Pi*(1800+2200*m)/SR)
+	z := b.opZ
+	for i, x := range buf {
+		z += a * (x - z)
+		buf[i] = x + k*(x-z)
+	}
+	if m < 0.002 {
+		z = 0
+	}
+	b.opZ = z
 }
 
 // Calcule len(out)/2 images audio (stéréo 16 bits entrelacées).
@@ -971,6 +994,9 @@ func (e *Engine) mixBlock(B int) {
 			}
 		}
 		e.applyVoiceFilter(b, tmp)
+		if b.ch.ModFX {
+			e.padOpen(b, tmp)
+		}
 		ci := b.ch.idx
 		a0, a1 := g0[ci], g1[ci]
 		if a0 == 0 && a1 == 0 {
@@ -988,7 +1014,7 @@ func (e *Engine) mixBlock(B int) {
 		pk := peak[ci]
 		sendAmt := 0.0
 		if b.ch.ModFX {
-			sendAmt = e.openFor(b)
+			sendAmt = 0.6 * e.openFor(b)
 			anySend = anySend || sendAmt > 0.003
 		}
 		dL, dR := mixL, mixR

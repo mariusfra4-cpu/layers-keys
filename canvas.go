@@ -121,6 +121,11 @@ func (c *Canvas) Text(x, y, w, h int, s string, font int, col uint32, align int)
 	c.Texts = append(c.Texts, TextCmd{x, y, w, h, T(s), font, col, align, curFam()})
 }
 
+// Value : un chiffre ou une valeur (149 ms, +1, 80 %, -3.0 dB)
+func (c *Canvas) Value(x, y, w, h int, s string, font int, col uint32, align int) {
+	c.Text(x, y, w, h, s, font, col, align)
+}
+
 // TextFam : texte dans une police précise (aperçu des polices dans la Personnalisation)
 func (c *Canvas) TextFam(x, y, w, h int, s string, font int, col uint32, align, fam int) {
 	col = c.tc(col)

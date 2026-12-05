@@ -152,7 +152,11 @@ func (u *UI) stepper(c *Canvas, id string, x, y, w, h int, text string, dec, inc
 		}
 		c.Text(b.x, b.y, b.w, b.h, s, fontMdB, colText, 1)
 	}
-	c.Text(x+bw, y, w-2*bw, h, text, fontMdB, u.acc(), 1)
+	vc := uint32(0xb4bfd2) // à zéro : chiffre neutre (gris bleuté de l'interface)
+	if text != "+0" && text != "0" {
+		vc = u.acc() // octave ou transposition changée : la couleur de la piste
+	}
+	c.Value(x+bw, y, w-2*bw, h, text, fontMdB, vc, 1)
 	u.reg(region{r: l, id: id + "-", down: func(int, int) { dec() }})
 	u.reg(region{r: rr, id: id + "+", down: func(int, int) { inc() }})
 }
@@ -510,9 +514,21 @@ func (u *UI) drawPresets(c *Canvas) {
 		}
 		c.Tri(x+w-16, y+1.5, x+w-1.5, y+1.5, x+w-1.5, y+16, fold, 0.9)
 		c.Tri(x+w-16, y+1.5, x+w-16, y+16, x+w-1.5, y+16, 0x05080e, 0.55)
-		drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
-		c.Text(r.x+40, r.y+6, 80, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
-		c.Text(r.x+40, r.y+20, r.w-46, 20, u.cfg.Presets[i].Name, fontMdB, colText, 0)
+		if name := u.cfg.Presets[i].Name; presetNamed(i, name) {
+			// preset enregistré : son numéro à gauche, son nom en grand (sur 2 lignes s'il est long)
+			c.Value(r.x+3, r.y, 20, r.h, fmt.Sprint(i+1), fontLg, numCol, 1)
+			c.Rect(r.x+24, r.y+10, 1, r.h-20, 0x2b3b57, 1)
+			tw := r.w - 32 - 12
+			lines, f, lh := fitName(name, tw-2)
+			ty := r.y + (r.h-len(lines)*lh)/2
+			for k, l := range lines {
+				c.Text(r.x+32, ty+k*lh, tw, lh+1, l, f, colText, 0)
+			}
+		} else {
+			drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
+			c.Text(r.x+40, r.y+6, 80, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
+			c.Text(r.x+40, r.y+20, r.w-46, 20, name, fontMdB, colText, 0)
+		}
 		u.reg(region{r: r, id: fmt.Sprintf("preset%d", i),
 			down: func(x, y int) { u.applyPreset(i) },
 			dbl:  func() { u.openRename(i) }})
@@ -740,7 +756,7 @@ func (u *UI) drawRow(c *Canvas, i int) {
 		}
 		c.RRectHGrad(float64(x+582), float64(y+36), math.Max(5, 154*lv), 5, 2.5, lerpColor(mc, 0x000000, 0.45), mc, 1)
 	}
-	c.Text(x+742, y, 54, rowH, dbText(ch.Vol), fontSm, colText2, 2)
+	c.Value(x+736, y, 60, rowH, dbText(ch.Vol), fontSm, colText2, 2)
 }
 
 func (u *UI) drawPanel(c *Canvas) {
@@ -795,9 +811,14 @@ func (u *UI) drawPanel(c *Canvas) {
 				u.with(func() { ch.P[k] = v })
 				u.markDirty()
 			}, paramDefault[k], false)
-		c.Text(int(cx)-40, int(cy)+27, 80, 12, paramNames[k], fontXs, colText2, 1)
-		raw(c, func() { c.Text(int(cx)-40, int(cy)+40, 80, 14, paramText(k, ch.P[k]), fontSm, pc, 1) })
+		lw := 74 // étiquette espacée ; un mot long garde plus de place pour ne pas être coupé
+		if len([]rune(T(paramNames[k]))) > 9 {
+			lw = 86
+		}
+		c.Text(int(cx)-lw/2, int(cy)+27, lw, 12, paramNames[k], fontXs, colText2, 1)
+		raw(c, func() { c.Value(int(cx)-40, int(cy)+40, 80, 14, paramText(k, ch.P[k]), fontSm, pc, 1) })
 	}
+	// une seule rangée : PÉDALE · FILTRE · EQ · EFFETS (Leslie, molette et aftertouch se règlent tout seuls selon le son)
 	tw := (panW - 32 - 24) / 4
 	ty := py + 280
 	u.buttonC(c, "tgPedal", rect{px + 16, ty, tw, 28}, "PÉDALE", ch.Pedal, pc, onColor(pc), fontSm, func() {
@@ -808,40 +829,18 @@ func (u *UI) drawPanel(c *Canvas) {
 		u.with(func() { ch.Filter = !ch.Filter })
 		u.markDirty()
 	})
-	u.buttonC(c, "tgModFX", rect{px + 32 + 2*tw, ty, tw, 28}, "MOD FX", ch.ModFX, pc, onColor(pc), fontSm, func() {
-		u.with(func() { ch.ModFX = !ch.ModFX })
-		u.markDirty()
-		if ch.ModFX {
-			u.Toast("Effet planant activé : la molette de droite (MOD) ouvre le son de cette piste.")
-		}
-	})
-	u.buttonC(c, "tgAT", rect{px + 40 + 3*tw, ty, tw, 28}, "AFTER", ch.AT && u.eng.atMode != 3, pc, onColor(pc), fontSm, func() {
-		u.with(func() { ch.AT = !ch.AT })
-		u.markDirty()
-		if ch.AT && u.eng.atMode == 3 {
-			u.Toast("L'aftertouch est désactivé dans les Paramètres.")
-		}
-	})
 	fx := u.fxAt(u.sel)
-	tw3 := (panW - 32 - 16) / 3
-	u.buttonC(c, "btnEQ", rect{px + 16, py + 314, tw3, 30}, "EQ", fx.EQ.On, pc, onColor(pc), fontSm, u.OpenEQ)
+	u.buttonC(c, "btnEQ", rect{px + 32 + 2*tw, ty, tw, 28}, "EQ", fx.EQ.On, pc, onColor(pc), fontSm, u.OpenEQ)
 	fxLbl := "EFFETS"
 	if n := u.fxActiveCount(); n > 0 {
 		fxLbl = fmt.Sprintf("EFFETS·%d", n)
 	}
-	u.buttonC(c, "btnFX", rect{px + 24 + tw3, py + 314, tw3, 30}, fxLbl, u.fxActiveCount() > 0, pc, onColor(pc), fontSm, u.OpenFXWin)
-	// Leslie (cabine tournante de l'orgue) : sur cette piste, la molette règle la vitesse (en haut rapide, en bas lent)
-	lesLbl := "LESLIE"
-	if fx.Leslie.On && u.eng.LeslieFast() {
-		lesLbl = T("LESLIE") + " · " + T("RAPIDE")
-	}
-	u.buttonC(c, "tgLeslie", rect{px + 32 + 2*tw3, py + 314, tw3, 30}, lesLbl, fx.Leslie.On, pc, onColor(pc), fontSm, func() {
-		on := !u.fxAt(sel).Leslie.On
-		u.fxSetAt(sel, func(c *FXCfg) { c.Leslie.On = on })
-		if on {
-			u.Toast(T("Leslie activé sur cette piste : la molette règle la vitesse (en haut rapide, en bas lent)."))
-		}
-	})
+	u.buttonC(c, "btnFX", rect{px + 40 + 3*tw, ty, tw, 28}, fxLbl, u.fxActiveCount() > 0, pc, onColor(pc), fontSm, u.OpenFXWin)
+	// ce que font la molette et la pression sur cette piste (choisi tout seul selon la famille du son)
+	ir := rect{px + 16, py + 316, panW - 32, 26}
+	c.RRect(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 7, 0x0a101a, 0.9)
+	raw(c, func() { c.RRectStroke(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 7, 1, pc, 0.35) })
+	c.Text(ir.x, ir.y, ir.w, ir.h, u.autoInfo(sel), fontXs, pc|rawCol, 1)
 	// split du clavier : zone de cette piste (TOUT / GAUCHE / DROITE) et note de coupure
 	z := chanZone(ch.KeyLo, ch.KeyHi)
 	u.buttonC(c, "zone", rect{px + 16, py + 350, bw, 26}, T("ZONE")+" : "+T(zoneLabel(z)), z != zoneAll, colBlue, colDark, fontSm, func() {
@@ -854,13 +853,13 @@ func (u *UI) drawPanel(c *Canvas) {
 	u.buttonC(c, "split", rect{px + 24 + bw, py + 350, bw, 26}, spl, u.splitLearning(), colBlue, colDark, fontSm, u.splitLearnStart)
 	c.Rect(px+16, py+384, panW-32, 1, 0x2b3b57, 1)
 	c.Text(px+16, py+390, 110, 18, "Volume général", fontMd, colText, 0)
-	u.slider(c, "master", px+130, py+390, 160, 18, u.eng.master,
-		func(v float64) { u.eng.SetMaster(v); u.markDirty() }, 0.8)
-	c.Text(px+296, py+390, 40, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.master*100))), fontSm, colGold, 2)
+	u.sliderCol(c, "master", px+130, py+390, 160, 18, u.eng.master,
+		func(v float64) { u.eng.SetMaster(v); u.markDirty() }, 0.8, pc)
+	c.Value(px+292, py+390, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.master*100))), fontSm, pc|rawCol, 2)
 	c.Text(px+16, py+408, 110, 18, "Réverbération", fontMd, colText, 0)
-	u.slider(c, "reverb", px+130, py+408, 160, 18, u.eng.revAmt,
-		func(v float64) { u.eng.SetReverb(v); u.markDirty() }, 0.15)
-	c.Text(px+296, py+408, 40, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.revAmt*100))), fontSm, colGold, 2)
+	u.sliderCol(c, "reverb", px+130, py+408, 160, 18, u.eng.revAmt,
+		func(v float64) { u.eng.SetReverb(v); u.markDirty() }, 0.15, pc)
+	c.Value(px+292, py+408, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.revAmt*100))), fontSm, pc|rawCol, 2)
 }
 
 func (u *UI) drawKeyboard(c *Canvas) {
@@ -1266,4 +1265,84 @@ func (u *UI) rowIcon(i int, empty bool) int {
 		return icNote
 	}
 	return u.icon(i)
+}
+
+// presetNamed : le preset porte un nom donné par le musicien (pas « Preset 3 »)
+func presetNamed(i int, name string) bool {
+	return name != "" && name != fmt.Sprintf("Preset %d", i+1) && name != Tf("Preset %d", i+1)
+}
+
+// fitName : le nom d'un preset tient toujours en entier dans son cadre. On garde la plus grande
+// écriture possible : 1 ligne en grand, sinon 2 lignes en grand, puis une taille en dessous
+// (jusqu'à 3 lignes). Un mot trop long pour une ligne est coupé avec un trait d'union, en dernier.
+func fitName(s string, w int) ([]string, int, int) {
+	fonts := []struct{ f, lh, max int }{{fontLg, 18, 2}, {fontMdB, 15, 2}, {fontSm, 13, 3}, {fontXs, 12, 3}}
+	for _, cut := range []bool{false, true} {
+		for _, ft := range fonts {
+			if ls, ok := wrapName(s, ft.f, w, ft.max, cut); ok {
+				return ls, ft.f, ft.lh
+			}
+		}
+	}
+	ls, _ := wrapName(s, fontXs, w, 3, true)
+	if len(ls) > 3 {
+		ls = ls[:3]
+	}
+	return ls, fontXs, 12
+}
+
+// wrapName : range les mots en lignes de largeur w (2 lignes : coupure la plus équilibrée)
+func wrapName(s string, font, w, maxL int, cut bool) ([]string, bool) {
+	if textWidth(s, font) <= w {
+		return []string{s}, true
+	}
+	if l1, l2, ok := splitName(s, font, w); ok {
+		return []string{l1, l2}, true
+	}
+	var lines []string
+	cur := ""
+	for _, wd := range strings.Fields(s) {
+		if cur != "" && textWidth(cur+" "+wd, font) <= w {
+			cur += " " + wd
+			continue
+		}
+		if cur != "" {
+			lines = append(lines, cur)
+			cur = ""
+		}
+		for textWidth(wd, font) > w { // mot trop long pour une ligne
+			if !cut {
+				return nil, false
+			}
+			rs := []rune(wd)
+			n := len(rs) - 1
+			for n > 1 && textWidth(string(rs[:n])+"-", font) > w {
+				n--
+			}
+			lines = append(lines, string(rs[:n])+"-")
+			wd = string(rs[n:])
+		}
+		cur = wd
+	}
+	if cur != "" {
+		lines = append(lines, cur)
+	}
+	return lines, len(lines) <= maxL
+}
+
+// splitName : coupe le nom en 2 lignes, au mot qui équilibre le mieux les deux lignes ;
+// ok seulement si les deux lignes tiennent dans la largeur
+func splitName(s string, font, w int) (string, string, bool) {
+	words := strings.Fields(s)
+	if len(words) < 2 {
+		return s, "", false
+	}
+	best, bd := 1, 1<<30
+	for k := 1; k < len(words); k++ {
+		a, b := textWidth(strings.Join(words[:k], " "), font), textWidth(strings.Join(words[k:], " "), font)
+		if d := max(a, b); d < bd {
+			best, bd = k, d
+		}
+	}
+	return strings.Join(words[:best], " "), strings.Join(words[best:], " "), bd <= w
 }
