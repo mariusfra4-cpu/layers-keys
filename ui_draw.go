@@ -244,8 +244,7 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	// rainure
 	c.RRect(fx, ty-2, fw, 4, 2, 0x02040a, 1)
 	c.RRectStroke(fx, ty-2.5, fw, 5, 2.5, 1, 0x26364f, 0.6)
-	tcol := isTrackCol(col) || col&rawCol != 0
-	col &= 0xffffff
+	tcol := isTrackCol(col)
 	if v > 0.004 {
 		lw := fw * v
 		f := func() {
@@ -564,6 +563,8 @@ func dbText(v float64) string {
 
 func (u *UI) drawRow(c *Canvas, i int) {
 	ch := u.eng.ch[i]
+	u.accCol = trackCols[i] // pan, octave, transpo : à la couleur de la piste
+	defer func() { u.accCol = 0 }()
 	x, y := rowX, rowY0+i*(rowH+rowGap)
 	r := rect{x, y, rowW, rowH}
 	sel := u.sel == i
@@ -571,31 +572,33 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	top, bot := uint32(0x16203a), uint32(0x0d1424)
 	if sel {
 		top, bot = 0x1e2c4a, 0x111b30
-		c.Glow(fx, fy, fw, fh, 9, 11, colGold, 0.22)
+		raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 11, trackCols[i], 0.22) })
 	} else {
 		c.Glow(fx, fy+1, fw, fh, 9, 6, 0x000000, 0.45)
 	}
 	c.RRectGrad(fx, fy, fw, fh, 9, top, bot, 1)
 	if sel {
-		c.RRectStroke(fx, fy, fw, fh, 9, 1.8, colGoldHi, 0.95)
+		raw(c, func() { c.RRectStroke(fx, fy, fw, fh, 9, 1.8, lerpColor(trackCols[i], 0xffffff, 0.15), 0.95) })
 	} else {
 		c.RRectStroke(fx, fy, fw, fh, 9, 1, 0x26364f, 0.9)
 	}
 	c.Rect(x+10, y+1, rowW-20, 1, 0xffffff, 0.06)
 	chSrc, _, _ := u.eng.ChInfo(i)
 	empty := chSrc == nil && u.srcCfg[i].Kind == ""
-	acc := uint32(colGold) // barre et numéro : couleur du thème (seul le volume prend la couleur de la piste)
+	acc := trackCols[i]
 	switch {
 	case empty:
 		acc = lerpColor(acc, 0x2a3446, 0.6)
 	case ch.Mute:
 		acc = lerpColor(acc, 0x2a3446, 0.55)
 	}
-	c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.3), acc, 1)
-	if !empty && !ch.Mute {
-		c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 7, acc, 0.35)
-	}
-	c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
+	raw(c, func() {
+		c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.3), acc, 1)
+		if !empty && !ch.Mute {
+			c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 7, acc, 0.35)
+		}
+		c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
+	})
 
 	_, name, cat := u.eng.ChInfo(i)
 	if empty {
@@ -698,15 +701,11 @@ func (u *UI) drawRow(c *Canvas, i int) {
 
 	// volume et vumètre
 	c.Text(x+582, y+3, 154, 12, "VOLUME", fontXs, colText2, 0)
-	volCol := trackCols[i] | rawCol // le volume : couleur de la piste
-	if empty || ch.Mute {
-		volCol = lerpColor(trackCols[i], 0x2a3446, 0.55) | rawCol
-	}
 	u.sliderCol(c, fmt.Sprintf("vol%d", i), x+582, y+14, 154, 18, volToPos(ch.Vol),
 		func(v float64) {
 			u.with(func() { ch.Vol = posToVol(v) })
 			u.markDirty()
-		}, 0.5, volCol)
+		}, 0.5, acc)
 	c.RRectGrad(float64(x+582), float64(y+36), 154, 5, 2.5, 0x03060a, 0x0c1320, 1)
 	if lv := meterLevel(ch.peak); lv > 0 {
 		mc := uint32(colGreen)
