@@ -1,0 +1,373 @@
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 1 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 0 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 1 ms
+2026-12-05 13:26:11  chargement du son « son.wav » terminé en 1 ms
+2026-12-05 13:26:25  bibliothèque relue (8 sons) : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestFavoris385336972/001/bibliotheque.json
+2026-12-05 13:26:26  chargement du son « Yamaha C7.wav » terminé en 0 ms
+2026-12-05 13:26:26  premier démarrage : dossier de sons de l'installateur : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestFirstRunSetupFolder1598226595/001/D/Mes sons
+2026-12-05 13:26:26  bibliothèque : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestFirstRunSetupFolder1598226595/001/D/Mes sons → 2 sons en 3ms (erreur : <nil>)
+2026-12-05 13:26:26  premier démarrage : dossier de sons trouvé : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestFirstRunSoundsFolder2128880840/001/Music/Layers Keys Sounds
+2026-12-05 13:26:26  bibliothèque : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestFirstRunSoundsFolder2128880840/001/Music/Layers Keys Sounds → 1 sons en 0s (erreur : <nil>)
+2026-12-05 13:26:26  chargement du son « Concert Grand.wav » terminé en 0 ms
+2026-12-05 13:26:28  bibliothèque relue (1 sons) : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestLibrarySharedWithPlugin4197411406/001/bibliotheque.json
+2026-12-05 13:26:28  chargement du son « test.sf2 » terminé en 1 ms
+2026-12-05 13:26:28  bibliothèque : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestLibrarySavedAndShared3521949150/001 → 1 sons en 0s (erreur : <nil>)
+2026-12-05 13:26:28  sortie audio : info="test audio" erreur=<nil> tampon=0
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:31  bibliothèque : /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/TestAncienneListeReanalysee2448049664/001/sons → 0 sons en 0s (erreur : <nil>)
+2026-12-05 13:26:36  chargement du son « test.sf2 » terminé en 1 ms
+2026-12-05 13:26:36  chargement du son « la.wav » terminé en 0 ms
+2026-12-05 13:26:37  chargement du son « la.wav » terminé en 0 ms
+2026-12-05 13:26:37  chargement du son « test.sf2 » terminé en 1 ms
+2026-12-05 13:26:37  chargement du son « test.sf2 » terminé en 0 ms
+2026-12-05 13:26:37  chargement du son « la.wav » terminé en 0 ms
+2026-12-05 13:26:37  chargement du son « d.wav » terminé en 0 ms
+2026-12-05 13:26:37  chargement du son « d.wav » terminé en 0 ms
+2026-12-05 13:28:06  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:06  plugin : moteur créé
+2026-12-05 13:28:06  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:06  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:06  plugin : interface créée
+2026-12-05 13:28:06  plugin : instance 1 créée
+2026-12-05 13:28:06  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:06  plugin : moteur créé
+2026-12-05 13:28:06  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:06  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:06  plugin : interface créée
+2026-12-05 13:28:06  plugin : instance 2 créée
+2026-12-05 13:28:06  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:06  AU son : format refusé
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 22050 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 96000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 48000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 192000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 11025 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:06  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:15  plugin : moteur créé
+2026-12-05 13:28:15  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:15  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:15  plugin : interface créée
+2026-12-05 13:28:15  plugin : instance 1 créée
+2026-12-05 13:28:15  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:15  plugin : moteur créé
+2026-12-05 13:28:15  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:15  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:15  plugin : interface créée
+2026-12-05 13:28:15  plugin : instance 2 créée
+2026-12-05 13:28:15  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 4 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 5 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 6 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 7 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 8 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 1 canaux, 32 bits, réels, entrelacés
+2026-12-05 13:28:15  AU son : format refusé
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 22050 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 96000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 48000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 192000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 11025 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:15  AU son : format demandé par l'hôte : 44100 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:24  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:24  plugin : moteur créé
+2026-12-05 13:28:24  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:24  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:24  plugin : interface créée
+2026-12-05 13:28:24  plugin : instance 1 créée
+2026-12-05 13:28:24  AU son : format demandé par l'hôte : 48000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:24  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:24  AU : le logiciel hôte demande l'interface
+2026-12-05 13:28:24  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:28:24  éditeur : graphiques prêts
+2026-12-05 13:28:24  éditeur : première image dessinée
+2026-12-05 13:28:24  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:28:27  AU son : 434 blocs demandés (+434, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+2700), crête de sortie 0.0000
+2026-12-05 13:28:30  AU son : 437 blocs demandés (+3, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:28:32  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:32  AU : le logiciel hôte demande l'interface
+2026-12-05 13:28:32  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:28:32  éditeur : graphiques prêts
+2026-12-05 13:28:32  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:28:33  AU son : 462 blocs demandés (+25, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:28:36  AU son : 473 blocs demandés (+11, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:28:39  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:39  AU : le logiciel hôte demande l'interface
+2026-12-05 13:28:39  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:28:39  éditeur : graphiques prêts
+2026-12-05 13:28:39  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:28:40  éditeur : fenêtre cachée par le logiciel hôte (gardée pour sa réouverture)
+2026-12-05 13:28:44  éditeur : fenêtre de nouveau affichée
+2026-12-05 13:28:45  AU son : 476 blocs demandés (+3, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:28:47  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:47  plugin : moteur créé
+2026-12-05 13:28:47  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:47  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:47  plugin : interface créée
+2026-12-05 13:28:47  plugin : instance 2 créée
+2026-12-05 13:28:48  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:28:48  plugin : moteur créé
+2026-12-05 13:28:48  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:28:48  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:28:48  plugin : interface créée
+2026-12-05 13:28:48  plugin : instance 1 créée
+2026-12-05 13:28:48  AU son : format demandé par l'hôte : 48000 Hz, 2 canaux, 32 bits, réels, séparés
+2026-12-05 13:28:48  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:48  AU : le logiciel hôte demande l'interface
+2026-12-05 13:28:48  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:28:49  éditeur : graphiques prêts
+2026-12-05 13:28:49  éditeur : première image dessinée
+2026-12-05 13:28:49  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:28:51  AU son : 417 blocs demandés (+417, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+2700), crête de sortie 0.0000
+2026-12-05 13:28:54  AU son : 437 blocs demandés (+20, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:28:58  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:28:58  AU : le logiciel hôte demande l'interface
+2026-12-05 13:28:58  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:28:58  éditeur : graphiques prêts
+2026-12-05 13:28:58  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:29:00  AU son : 468 blocs demandés (+31, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:29:03  AU son : 473 blocs demandés (+5, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:29:05  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:29:05  AU : le logiciel hôte demande l'interface
+2026-12-05 13:29:05  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:29:05  éditeur : graphiques prêts
+2026-12-05 13:29:05  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:29:06  éditeur : fenêtre cachée par le logiciel hôte (gardée pour sa réouverture)
+2026-12-05 13:29:11  éditeur : fenêtre de nouveau affichée
+2026-12-05 13:29:12  AU son : 479 blocs demandés (+6, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 5408 / liste 0, notes jouées 2700 (+0), crête de sortie 0.0000
+2026-12-05 13:29:13  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:29:13  plugin : moteur créé
+2026-12-05 13:29:13  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:29:13  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:29:13  plugin : interface créée
+2026-12-05 13:29:13  plugin : instance 2 créée
+2026-12-05 13:29:14  plugin 1.0.1 : création d'une instance (macOS 26.7.2, GODEBUG )
+2026-12-05 13:29:14  plugin : moteur créé
+2026-12-05 13:29:14  plugin : cocoa prêt, création de l'interface
+2026-12-05 13:29:14  licence : identifiant lu par le système (sans programme externe)
+2026-12-05 13:29:14  plugin : interface créée
+2026-12-05 13:29:14  plugin : instance 1 créée
+2026-12-05 13:29:14  AU : le logiciel hôte demande les informations d'interface (CocoaUI)
+2026-12-05 13:29:14  AU : le logiciel hôte demande l'interface
+2026-12-05 13:29:14  éditeur : taille 876 x 543 (échelle 0.73)
+2026-12-05 13:29:14  éditeur : graphiques prêts
+2026-12-05 13:29:14  éditeur : première image dessinée
+2026-12-05 13:29:14  AU : interface fournie au logiciel hôte (876 x 543)
+2026-12-05 13:29:17  AU son : 60 blocs demandés (+60, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 31 / liste 0, notes jouées 16 (+16), crête de sortie 0.0000
+2026-12-05 13:29:20  AU son : 129 blocs demandés (+69, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 62 / liste 0, notes jouées 31 (+15), crête de sortie 0.0000
+2026-12-05 13:29:23  AU son : 185 blocs demandés (+56, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 93 / liste 0, notes jouées 46 (+15), crête de sortie 0.0000
+2026-12-05 13:29:26  AU son : 239 blocs demandés (+54, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 127 / liste 0, notes jouées 64 (+18), crête de sortie 0.0000
+2026-12-05 13:29:29  AU son : 303 blocs demandés (+64, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 160 / liste 0, notes jouées 80 (+16), crête de sortie 0.0000
+2026-12-05 13:29:32  AU son : 358 blocs demandés (+55, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 191 / liste 0, notes jouées 96 (+16), crête de sortie 0.0000
+2026-12-05 13:29:35  AU son : 423 blocs demandés (+65, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 225 / liste 0, notes jouées 112 (+16), crête de sortie 0.0000

@@ -1,0 +1,12 @@
+x86_64 arm64
+arm64 : application en marche après 6 s : OK
+x86_64 : application en marche après 6 s : OK
+=== sortie audio (journal du logiciel)
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:26:29  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-05 13:29:38  carte son : "" (uid AVIODevice)
+2026-12-05 13:29:39  sortie audio : info="CoreAudio · sortie du Mac · 48000 Hz · ≈ 11 ms" erreur=<nil> tampon=0
+2026-12-05 13:29:42  contrôle audio à 3 s : 111104 images demandées par le Mac (attendu environ 144000)
+2026-12-05 13:29:47  carte son : "" (uid AVIODevice)
