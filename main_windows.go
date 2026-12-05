@@ -566,10 +566,22 @@ func (a *winApp) paint(hwnd uintptr) {
 	if a.canvas != nil {
 		a.ui.Draw(a.canvas)
 		if a.ox > 0 || a.oy > 0 { // fenêtre agrandie : bandes sombres autour de l'interface centrée
+			// seulement les bandes : peindre aussi sous l'interface la ferait clignoter (noir, puis image)
 			var rc rectT
 			call(pGetClientRect, hwnd, ptr(&rc))
+			x0, y0 := int32(a.ox), int32(a.oy)
+			x1, y1 := x0+int32(a.canvas.PW), y0+int32(a.canvas.PH)
 			br := call(pCreateSolidBrush, colorRef(0x05080e))
-			call(pFillRect, hdc, ptr(&rc), br)
+			for _, b := range []rectT{
+				{rc.left, rc.top, rc.right, y0},    // haut
+				{rc.left, y1, rc.right, rc.bottom}, // bas
+				{rc.left, y0, x0, y1},              // gauche
+				{x1, y0, rc.right, y1},             // droite
+			} {
+				if b.right > b.left && b.bottom > b.top {
+					call(pFillRect, hdc, ptr(&b), br)
+				}
+			}
 			call(pDeleteObject, br)
 		}
 		call(pBitBlt, hdc, uintptr(a.ox), uintptr(a.oy), uintptr(a.canvas.PW), uintptr(a.canvas.PH), a.memDC, 0, 0, srcCopy)

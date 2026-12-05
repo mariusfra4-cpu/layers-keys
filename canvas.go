@@ -87,6 +87,7 @@ func (c *Canvas) SetScale(s float64, pix []uint32) {
 	}
 	c.S = s
 	c.PW, c.PH = scaledSize(c.W, s), scaledSize(c.H, s)
+	c.gOK, c.memo = false, nil // nouvelle taille : les dessins gardés ne servent plus
 	if pix != nil {
 		c.Pix = pix
 	} else if len(c.Pix) != c.PW*c.PH {
