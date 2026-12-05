@@ -4,7 +4,10 @@ package main
 // il dessine dans un tableau de pixels, donc le même code sert à l'écran Windows
 // et aux aperçus de test. Le texte est mis en file d'attente puis dessiné par Windows.
 
-import "math"
+import (
+	"math"
+	"time"
+)
 
 type TextCmd struct {
 	X, Y, W, H int
@@ -43,6 +46,15 @@ type Canvas struct {
 	blurKey  [6]int
 	blurHash uint64
 	blurBuf  []uint32
+	// fond gardé d'une fenêtre en verre ouverte (voir glass.go)
+	gSnap         []uint32
+	gKey          [7]int
+	gOwner, gWant glassOwner
+	gT, gNow      time.Time
+	gOK           bool
+	gSkip, gArmed bool
+	// petits dessins gardés en mémoire (boutons rotatifs…) : voir Memo
+	memo map[string]*memoEnt
 }
 
 // rawCol : marque une couleur à ne pas faire passer par le thème

@@ -178,13 +178,28 @@ func (u *UI) knob(c *Canvas, id string, cx, cy, r float64, get func() float64, s
 		lo, hi = math.Min(m, av), math.Max(m, av)
 	}
 	lit := hi-lo > 0.02
-	c.GlowCircle(cx, cy+1, r+3, 6, 0x000000, 0.5)
-	c.Circle(cx, cy, r+4, 0x05080d, 1)
-	c.Arc(cx, cy, r+2, a0, a1, 3, 0x1e2a3f, 1)
 	acc, accHi := uint32(colGold), uint32(colGoldHi)
 	if u.accCol != 0 {
 		acc, accHi = u.accCol, lerpColor(u.accCol, 0xffffff, 0.2)
 	}
+	k := hf(hf(hf(hf(hf(1469598103934665603, cx), cy), r), lo), hi)
+	k = hmix(hmix(k, uint64(acc)<<32|uint64(accHi)), uint64(b2i(hot)))
+	m := int(r + 12)
+	c.Memo(id, k, int(cx)-m, int(cy)-m, 2*m, 2*m+2, func() { u.knobPix(c, cx, cy, r, lo, hi, av, lit, hot, acc, accHi) })
+	ir := rect{int(cx - r - 4), int(cy - r - 4), int(2*r + 8), int(2*r + 8)}
+	u.reg(region{r: ir, id: id,
+		down:  func(x, y int) { u.dragY, u.dragV = y, clamp01(get()) },
+		drag:  func(x, y int) { set(clamp01(u.dragV + float64(u.dragY-y)/140)) },
+		wheel: func(d int) { set(clamp01(get() + 0.03*sgn(d))) },
+		dbl:   func() { set(def) }})
+}
+
+// knobPix : les pixels du bouton rotatif (gardés en mémoire par Memo)
+func (u *UI) knobPix(c *Canvas, cx, cy, r, lo, hi, av float64, lit, hot bool, acc, accHi uint32) {
+	a0, a1 := 0.75*math.Pi, 2.25*math.Pi
+	c.GlowCircle(cx, cy+1, r+3, 6, 0x000000, 0.5)
+	c.Circle(cx, cy, r+4, 0x05080d, 1)
+	c.Arc(cx, cy, r+2, a0, a1, 3, 0x1e2a3f, 1)
 	if lit {
 		raw(c, func() {
 			c.Arc(cx, cy, r+2, lo, hi, 7, acc, 0.16) // lueur
@@ -204,12 +219,6 @@ func (u *UI) knob(c *Canvas, id string, cx, cy, r float64, get func() float64, s
 	raw(c, func() {
 		c.Line(cx+(r-13)*math.Cos(av), cy+(r-13)*math.Sin(av), cx+(r-5)*math.Cos(av), cy+(r-5)*math.Sin(av), 2.6, accHi, 1)
 	})
-	ir := rect{int(cx - r - 4), int(cy - r - 4), int(2*r + 8), int(2*r + 8)}
-	u.reg(region{r: ir, id: id,
-		down:  func(x, y int) { u.dragY, u.dragV = y, clamp01(get()) },
-		drag:  func(x, y int) { set(clamp01(u.dragV + float64(u.dragY-y)/140)) },
-		wheel: func(d int) { set(clamp01(get() + 0.03*sgn(d))) },
-		dbl:   func() { set(def) }})
 }
 
 // petit cadenas (HOLD verrouillé), centré sur cx, cy
@@ -289,19 +298,26 @@ func (u *UI) Draw(c *Canvas) {
 		c.FlushText()
 		return
 	}
-	c.VGrad(0, 0, c.W, c.H, 0x0a101b, 0x05080e)
-	u.drawHeader(c)
-	u.drawPresets(c)
-	for i := 0; i < nCh; i++ {
-		u.drawRow(c, i)
+	defer c.endGlass()
+	reuse := false
+	if u.ov != nil && !u.ov.pop { // fenêtre en verre : l'écran du dessous est gardé quelques instants
+		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
-	u.drawPanel(c)
-	u.drawKeyboard(c)
-	u.drawSplitMarker(c)
-	u.drawFooter(c)
-	u.drawToast(c)
-	u.drawLearnMarks(c)
-	c.FlushText() // première passe : le texte du fond
+	if !reuse {
+		c.VGrad(0, 0, c.W, c.H, 0x0a101b, 0x05080e)
+		u.drawHeader(c)
+		u.drawPresets(c)
+		for i := 0; i < nCh; i++ {
+			u.drawRow(c, i)
+		}
+		u.drawPanel(c)
+		u.drawKeyboard(c)
+		u.drawSplitMarker(c)
+		u.drawFooter(c)
+		u.drawToast(c)
+		u.drawLearnMarks(c)
+		c.FlushText() // première passe : le texte du fond
+	}
 	if u.welcome && u.ov == nil {
 		u.drawWelcome(c)
 		c.FlushText()
@@ -313,6 +329,11 @@ func (u *UI) Draw(c *Canvas) {
 }
 
 func (u *UI) drawHeader(c *Canvas) {
+	c.Memo("header", 7, 0, 0, c.W, 60, func() { headerPix(c) }) // décor fixe du bandeau
+	u.drawHeaderLive(c)
+}
+
+func headerPix(c *Canvas) {
 	c.VGrad(0, 0, c.W, 58, 0x131d2f, 0x0a101b)
 	c.Rect(0, 57, c.W, 1, colGoldDim, 0.55)
 	c.Rect(0, 58, c.W, 1, 0x000000, 0.5)
@@ -330,6 +351,9 @@ func (u *UI) drawHeader(c *Canvas) {
 	for _, k := range []int{0, 1, 3} {
 		c.RRect(float64(14+11*(k+1)-5), 12, 10, 19, 2, 0x120d03, 1)
 	}
+}
+
+func (u *UI) drawHeaderLive(c *Canvas) {
 	c.Text(70, 8, 160, 30, "Layers Keys", fontXl, colGold, 0)
 	pn := u.projectName()
 	if u.changed {
@@ -842,6 +866,28 @@ func (u *UI) drawPanel(c *Canvas) {
 func (u *UI) drawKeyboard(c *Canvas) {
 	n := len(u.whites)
 	fx, fy, fw, fh := float64(kbX-8), float64(kbY-8), float64(n*whiteW+16), float64(whiteH+14)
+	// les touches ne changent que quand une note est jouée ou lâchée : le dessin est gardé en mémoire
+	k := hmix(1469598103934665603, uint64(look.on)<<16|uint64(look.white)<<8|uint64(look.black))
+	k = hmix(k, uint64(n))
+	var bits [2]uint64
+	for i := 0; i < 128 && i < len(u.counts); i++ {
+		if u.counts[i] > 0 {
+			bits[i/64] |= 1 << (i % 64)
+		}
+	}
+	k = hmix(hmix(k, bits[0]), bits[1])
+	c.Memo("keyboard", k, int(fx)-12, int(fy)-12, int(fw)+24, int(fh)+26, func() { u.keysPix(c, fx, fy, fw, fh) })
+	wc := curWhite()
+	for _, w := range u.whites {
+		if w%12 == 0 {
+			c.Text(u.whiteX[w], kbY+whiteH-18, whiteW-1, 12, fmt.Sprintf("C%d", w/12-1), fontXs, wc.label, 1)
+		}
+	}
+	u.keysInput(c, n)
+}
+
+// keysPix : les pixels du clavier (cadre et touches), sans texte
+func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	c.Glow(fx, fy+2, fw, fh, 10, 10, 0x000000, 0.5)
 	c.RRectGrad(fx, fy, fw, fh, 10, colGoldHi, colGoldDim, 1) // liseré doré
 	c.RRectGrad(fx+1.5, fy+1.5, fw-3, fh-3, 9, 0x131a27, 0x05070b, 1)
@@ -865,9 +911,6 @@ func (u *UI) drawKeyboard(c *Canvas) {
 			c.Rect(x, kbY, 1, whiteH-4, 0xffffff, refl) // reflet à gauche
 			c.Rect(x+whiteW-2, kbY, 1, whiteH-4, 0x000000, 0.18)
 		}
-		if w%12 == 0 {
-			c.Text(x, kbY+whiteH-18, whiteW-1, 12, fmt.Sprintf("C%d", w/12-1), fontXs, wc.label, 1)
-		}
 	}
 	for _, b := range u.blacks {
 		top, bot := bc.top, bc.bot
@@ -885,6 +928,10 @@ func (u *UI) drawKeyboard(c *Canvas) {
 		}
 	}
 	c.NoTheme = false
+}
+
+// keysInput : clic sur les touches, molettes et aide sous le clavier
+func (u *UI) keysInput(c *Canvas, n int) {
 	u.reg(region{r: rect{kbX, kbY, n * whiteW, whiteH}, id: "keys",
 		down: func(x, y int) {
 			if k := u.keyAt(x, y); k >= 0 {

@@ -100,8 +100,11 @@ type overlay struct {
 }
 
 type UI struct {
-	setTab       int    // onglet ouvert dans les Paramètres
-	rescanDone   bool   // contrôle « ancienne liste à réanalyser » fait
+	setTab       int       // onglet ouvert dans les Paramètres
+	rescanDone   bool      // contrôle « ancienne liste à réanalyser » fait
+	warmLast     time.Time // dernier passage de keepWarmTick
+	warmBusy     int32
+	bgGen        int    // change à chaque geste : le fond d'une fenêtre ouverte est alors redessiné tout de suite
 	accCol       uint32 // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
 	lic          *License
 	licSt        LicStatus
@@ -792,6 +795,7 @@ func (u *UI) overlayKey(vk int) {
 // ---------------------------------------------------------------- événements : souris
 
 func (u *UI) MouseDown(x, y int) {
+	u.bgGen++
 	u.mx, u.my = x, y
 	for i := len(u.regions) - 1; i >= 0; i-- {
 		r := u.regions[i]
@@ -829,6 +833,7 @@ func (u *UI) MouseMove(x, y int, left bool) {
 }
 
 func (u *UI) MouseUp(x, y int) {
+	u.bgGen++
 	u.mx, u.my = x, y
 	if u.active != nil {
 		a := u.active
@@ -842,6 +847,7 @@ func (u *UI) MouseUp(x, y int) {
 
 // delta > 0 : molette vers le haut
 func (u *UI) Wheel(delta int) {
+	u.bgGen++
 	for i := len(u.regions) - 1; i >= 0; i-- {
 		r := u.regions[i]
 		if r.wheel != nil && r.r.has(u.mx, u.my) {
@@ -855,6 +861,7 @@ func (u *UI) Wheel(delta int) {
 // ---------------------------------------------------------------- événements : clavier de l'ordinateur
 
 func (u *UI) KeyDown(vk int, sc uint32, repeat, ext bool) {
+	u.bgGen++
 	if u.licShow {
 		u.licKeyDown(vk)
 		return
@@ -1194,6 +1201,7 @@ func (u *UI) Tick() {
 	}
 	u.splitTick()
 	u.pcTick()
+	u.keepWarmTick()
 	if u.dirty && u.now().Sub(u.lastSave) > 1500*time.Millisecond {
 		u.Save()
 	}
