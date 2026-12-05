@@ -109,13 +109,24 @@ var lookFamNames = [nFams]string{"Moderne", "Classique", "Lisible", "Machine à 
 var lookFamWin = [nFams]string{"Jost", "Georgia", "Verdana", "Consolas", "Nunito", "Inter"}
 
 // réglage en cours (le même pour toutes les fenêtres du programme)
-var look struct{ on, white, black, font, theme, text, tab int }
+var look struct{ on, white, black, font, theme, text, tab, size int }
+
+// taille des écritures : Normale, Grande, Très grande. Un texte qui n'a pas la place en grand
+// revient tout seul vers la taille normale (rien n'est coupé ni ne déborde).
+var lookSizeNames = [...]string{"Normale", "Grande", "Très grande"}
+var lookSizeMul = [...]float64{1, 1.12, 1.24}
+
+// bigMargin : place laissée libre (gauche + droite) autour d'un texte agrandi
+func bigMargin(w int) int { return min(10, w/8) }
+
+func textScale() float64 { return lookSizeMul[clamp(look.size, 0, len(lookSizeMul)-1)] }
 
 func (c *Config) sanitizeLook() {
 	c.LookOn = clamp(c.LookOn, 0, len(lookOnCols)-1)
 	c.LookWhite = clamp(c.LookWhite, 0, len(lookWhiteCols)-1)
 	c.LookBlack = clamp(c.LookBlack, 0, len(lookBlackCols)-1)
 	c.LookFont = clamp(c.LookFont, 0, nFams-1)
+	c.LookSize = clamp(c.LookSize, 0, len(lookSizeMul)-1)
 	if c.LookThV < 2 { // réglage enregistré avec l'ancienne liste de 19 thèmes
 		c.LookTheme, c.LookThV = oldThemeMap[c.LookTheme], 2
 	}
@@ -127,7 +138,7 @@ func (u *UI) applyLook() {
 	u.cfg.sanitizeLook()
 	c := u.cfg
 	look.on, look.white, look.black, look.font = c.LookOn, c.LookWhite, c.LookBlack, c.LookFont
-	look.theme, look.text = c.LookTheme, c.LookText
+	look.theme, look.text, look.size = c.LookTheme, c.LookText, c.LookSize
 	u.host.Invalidate()
 }
 
@@ -238,6 +249,22 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 			c.RRectStroke(float64(br.x), float64(br.y), float64(br.w), float64(br.h), 6, 1, colLine, 1)
 			c.TextFam(br.x+4, br.y, br.w-8, br.h, T(lookFamNames[f]), fontMdB, fg, 1, f)
 			u.reg(region{r: br, id: fmt.Sprintf("lookF%d", f), down: func(int, int) { u.setLook(func(c *Config) { c.LookFont = f }) }})
+		}
+		y += 52
+		row(T("Taille des écritures"), T(lookSizeNames[clamp(look.size, 0, len(lookSizeNames)-1)]))
+		sw := (r.w - 12 - 2*8) / 3
+		for k := range lookSizeNames {
+			k := k
+			br := rect{x + k*(sw+8), y, sw, 34}
+			on := k == look.size
+			bg, fg := uint32(colRow), uint32(colText)
+			if on {
+				bg, fg = colGold, colDark
+			}
+			c.RRect(float64(br.x), float64(br.y), float64(br.w), float64(br.h), 6, bg, 1)
+			c.RRectStroke(float64(br.x), float64(br.y), float64(br.w), float64(br.h), 6, 1, colLine, 1)
+			c.Text(br.x+4, br.y, br.w-8, br.h, T(lookSizeNames[k]), []int{fontMd, fontMdB, fontLg}[k], fg, 1)
+			u.reg(region{r: br, id: fmt.Sprintf("lookS%d", k), down: func(int, int) { u.setLook(func(c *Config) { c.LookSize = k }) }})
 		}
 		y += 52
 		c.Text(x, y, 300, 16, T("Aperçu"), fontXs, colGold, 0)

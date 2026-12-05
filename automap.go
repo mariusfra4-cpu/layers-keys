@@ -15,33 +15,81 @@ const (
 	wheelLeslie         // vitesse du Leslie
 )
 
-// trackFamily : famille du son chargé sur la piste i (colonne de la bibliothèque si le son y est rangé)
+type famCache struct {
+	ok    bool
+	lib   *Library
+	sc    SrcCfg
+	fam   int
+	inLib bool
+}
+
+// trackFamily : famille du son chargé sur la piste i. Si le son est rangé dans la bibliothèque, c'est sa
+// rangée qui décide (un son glissé dans une autre rangée change de famille). Gardé en mémoire : la
+// bibliothèque est remplacée (nouvelle adresse) à chaque changement.
 func (u *UI) trackFamily(i int) int {
+	f, _ := u.trackFamilyLib(i)
+	return f
+}
+
+func (u *UI) trackFamilyLib(i int) (int, bool) {
 	sc := u.srcCfg[i]
+	u.libs.mu.Lock()
+	lib := u.libs.lib
+	u.libs.mu.Unlock()
+	if c := &u.famC[i]; c.ok && c.lib == lib && c.sc == sc {
+		return c.fam, c.inLib
+	}
+	fam, in := catOther, false
 	switch sc.Kind {
 	case "builtin":
 		b := clamp(sc.Builtin, 0, nInst-1)
 		if k := catFromName(instLabels[b]); k >= 0 {
-			return k
+			fam = k
+		} else if k := catFromName(instCats[b]); k >= 0 {
+			fam = k
 		}
-		if k := catFromName(instCats[b]); k >= 0 {
-			return k
-		}
-		return catOther
 	case "sf2", "audio":
-		if lib := u.library(); lib != nil {
+		found := false
+		if lib != nil {
 			u.libs.mu.Lock()
 			for _, s := range lib.Sounds {
 				if s.File == sc.File && (sc.Kind == "audio" || (s.Bank == sc.Bank && s.Prog == sc.Prog)) {
-					u.libs.mu.Unlock()
-					return s.Cat
+					fam, found = s.Cat, true
+					break
 				}
 			}
 			u.libs.mu.Unlock()
 		}
-		return libCat(sc.Name, sc.File, sc.Kind == "sf2", sc.Bank, sc.Prog, 1, nil)
+		if !found {
+			fam = libCat(sc.Name, sc.File, sc.Kind == "sf2", sc.Bank, sc.Prog, 1, nil)
+		}
+		in = found
 	}
-	return catOther
+	u.famC[i] = famCache{ok: true, lib: lib, sc: sc, fam: fam, inLib: in}
+	return fam, in
+}
+
+// trackIcon : icône d'une piste. Un son rangé dans la bibliothèque prend l'icône de sa rangée
+// (flûtes et autres vents : icône de flûte dans la rangée des cuivres).
+func (u *UI) trackIcon(i int) int {
+	fam, in := u.trackFamilyLib(i)
+	if !in || fam < 0 || fam >= nCat {
+		return u.icon(i)
+	}
+	sc := u.srcCfg[i]
+	if fam == catBrass && isWind(sc.Name, sc.File, sc.Kind == "sf2", sc.Bank, sc.Prog) {
+		return icWind
+	}
+	return catIcons[fam]
+}
+
+// autoSync : si la famille d'une piste a changé (nouveau son, son rangé ailleurs), les règles sont réappliquées
+func (u *UI) autoSync() {
+	for i := 0; i < nCh; i++ {
+		if u.famApplied[i] != u.trackFamily(i)+1 {
+			u.autoApply(i)
+		}
+	}
 }
 
 func wheelRoleOf(fam int) int {
@@ -77,6 +125,7 @@ func (u *UI) autoInfo(i int) string {
 // autoApply : applique les règles automatiques à la piste i (à chaque nouveau son et à l'ouverture d'un projet)
 func (u *UI) autoApply(i int) {
 	fam := u.trackFamily(i)
+	u.famApplied[i] = fam + 1
 	ch := u.eng.ch[i]
 	ch.ModFX = fam == catPad
 	ch.AT = aftertouchFor(fam)

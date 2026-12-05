@@ -518,7 +518,7 @@ func (u *UI) drawPresets(c *Canvas) {
 			// preset enregistré : son numéro à gauche, son nom en grand (sur 2 lignes s'il est long)
 			c.Value(r.x+3, r.y, 20, r.h, fmt.Sprint(i+1), fontLg, numCol, 1)
 			c.Rect(r.x+24, r.y+10, 1, r.h-20, 0x2b3b57, 1)
-			tw := r.w - 32 - 12
+			tw := r.w - 32 - 17 // à droite : le coin replié reste libre
 			lines, f, lh := fitName(name, tw-2)
 			ty := r.y + (r.h-len(lines)*lh)/2
 			for k, l := range lines {
@@ -526,7 +526,7 @@ func (u *UI) drawPresets(c *Canvas) {
 			}
 		} else {
 			drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
-			c.Text(r.x+40, r.y+6, 80, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
+			c.Text(r.x+40, r.y+6, r.w-58, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
 			c.Text(r.x+40, r.y+20, r.w-46, 20, name, fontMdB, colText, 0)
 		}
 		u.reg(region{r: r, id: fmt.Sprintf("preset%d", i),
@@ -852,11 +852,11 @@ func (u *UI) drawPanel(c *Canvas) {
 	}
 	u.buttonC(c, "split", rect{px + 24 + bw, py + 350, bw, 26}, spl, u.splitLearning(), colBlue, colDark, fontSm, u.splitLearnStart)
 	c.Rect(px+16, py+384, panW-32, 1, 0x2b3b57, 1)
-	c.Text(px+16, py+390, 110, 18, "Volume général", fontMd, colText, 0)
+	c.Text(px+16, py+390, 114, 18, "Volume général", fontMd, colText, 0)
 	u.sliderCol(c, "master", px+130, py+390, 160, 18, u.eng.master,
 		func(v float64) { u.eng.SetMaster(v); u.markDirty() }, 0.8, pc)
 	c.Value(px+292, py+390, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.master*100))), fontSm, pc|rawCol, 2)
-	c.Text(px+16, py+408, 110, 18, "Réverbération", fontMd, colText, 0)
+	c.Text(px+16, py+408, 114, 18, "Réverbération", fontMd, colText, 0)
 	u.sliderCol(c, "reverb", px+130, py+408, 160, 18, u.eng.revAmt,
 		func(v float64) { u.eng.SetReverb(v); u.markDirty() }, 0.15, pc)
 	c.Value(px+292, py+408, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.revAmt*100))), fontSm, pc|rawCol, 2)
@@ -1264,7 +1264,7 @@ func (u *UI) rowIcon(i int, empty bool) int {
 	if empty {
 		return icNote
 	}
-	return u.icon(i)
+	return u.trackIcon(i)
 }
 
 // presetNamed : le preset porte un nom donné par le musicien (pas « Preset 3 »)
@@ -1277,6 +1277,10 @@ func presetNamed(i int, name string) bool {
 // (jusqu'à 3 lignes). Un mot trop long pour une ligne est coupé avec un trait d'union, en dernier.
 func fitName(s string, w int) ([]string, int, int) {
 	fonts := []struct{ f, lh, max int }{{fontLg, 18, 2}, {fontMdB, 15, 2}, {fontSm, 13, 3}, {fontXs, 12, 3}}
+	for k := range fonts { // écritures agrandies : lignes plus hautes, donc parfois une ligne de moins
+		fonts[k].lh = int(float64(fonts[k].lh)*textScale() + 0.5)
+		fonts[k].max = min(fonts[k].max, max(1, 44/fonts[k].lh))
+	}
 	for _, cut := range []bool{false, true} {
 		for _, ft := range fonts {
 			if ls, ok := wrapName(s, ft.f, w, ft.max, cut); ok {
@@ -1284,11 +1288,13 @@ func fitName(s string, w int) ([]string, int, int) {
 			}
 		}
 	}
-	ls, _ := wrapName(s, fontXs, w, 3, true)
-	if len(ls) > 3 {
-		ls = ls[:3]
+	lh := fonts[len(fonts)-1].lh
+	n := max(1, 44/lh)
+	ls, _ := wrapName(s, fontXs, w, n, true)
+	if len(ls) > n {
+		ls = ls[:n]
 	}
-	return ls, fontXs, 12
+	return ls, fontXs, lh
 }
 
 // wrapName : range les mots en lignes de largeur w (2 lignes : coupure la plus équilibrée)

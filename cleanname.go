@@ -12,6 +12,10 @@ import (
 var (
 	reSerial = regexp.MustCompile(`^\s*[A-Za-z]{0,2}\d{1,4}[\s_\-.:)\]]+`)
 	reSeps   = regexp.MustCompile(`[_]+|\s+-+\s*|\s*-+\s+|\s{2,}`)
+	// signature de l'auteur à la fin : « by Neto », « (by JB) », « prod. by X », « par X »
+	reBy = regexp.MustCompile(`(?i)\s*[\(\[]?\s*(?:prod\.?\s+)?\b(?:by|par)\s+[^\s()\[\]]+(?:\s+[^\s()\[\]]+){0,1}\s*[\)\]]?\s*$`)
+	// mot « Timbre » (souvent coupé en « Timbr », « Timb » par la limite de 20 lettres des SF2)
+	reTimbre = regexp.MustCompile(`(?i)\btimb(?:r(?:e|es)?)?\b`)
 )
 
 func soundName(s string) string {
@@ -20,6 +24,15 @@ func soundName(s string) string {
 		o = t
 	}
 	o = reSeps.ReplaceAllString(o, " ")
+	if m := reBy.FindStringIndex(o); m != nil && m[0] > 0 { // jamais quand le nom commence par « By »
+		// la fin n'est pas une signature si elle contient un mot de son (« Stand By Me Piano »)
+		if t := o[:m[0]]; strings.IndexFunc(t, unicode.IsLetter) >= 0 && catFromName(o[m[0]:]) < 0 && iconFromName(o[m[0]:]) < 0 {
+			o = t
+		}
+	}
+	if t := reTimbre.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
+		o = t
+	}
 	o = strings.ReplaceAll(o, "-", " ")
 	o = strings.Join(strings.Fields(o), " ")
 	// MOTS EN MAJUSCULES (4 lettres et plus) → Majuscule au début

@@ -10,7 +10,7 @@ import (
 	"golang.org/x/image/font/opentype"
 )
 
-var measureFaces sync.Map // [2]int{fam, font} → font.Face
+var measureFaces sync.Map // [3]int{fam, font, taille %} → font.Face
 
 func textWidth(s string, fnt int) int {
 	fam := curFam()
@@ -33,10 +33,10 @@ func textWidth(s string, fnt int) int {
 			data = fontInterBoldData
 		}
 	default:
-		return approxTextW(s, fnt)
+		return int(float64(approxTextW(s, fnt)) * textScale())
 	}
-	px := [nFonts]float64{10, 11, 13, 13, 16, 24, 34}[fnt]
-	key := [2]int{fam, fnt}
+	px := [nFonts]float64{10, 11, 13, 13, 16, 24, 34}[fnt] * textScale()
+	key := [3]int{fam, fnt, int(textScale() * 100)}
 	f, ok := measureFaces.Load(key)
 	if !ok {
 		ft, err := opentype.Parse(data)

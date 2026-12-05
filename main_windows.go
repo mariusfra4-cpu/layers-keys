@@ -283,15 +283,16 @@ type winApp struct {
 	ui    *UI
 	audio audioBackend
 
-	memDC  uintptr
-	bmp    uintptr
-	oldBmp uintptr
-	canvas *Canvas
-	fonts  [nAllFams][nFonts]uintptr // une série par police (Personnalisation), créée à la demande
-	scale  float64                   // échelle du dessin (taille de l'interface)
-	base   float64                   // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
-	cw, ch int
-	ox, oy int // décalage de l'image (fenêtre agrandie : l'interface est centrée)
+	memDC   uintptr
+	bmp     uintptr
+	oldBmp  uintptr
+	canvas  *Canvas
+	fonts   [3][nAllFams][nFonts]uintptr // [taille normale, intermédiaire, agrandie] × police, créées à la demande
+	fontMul float64                      // agrandissement des écritures pour lequel les séries 1 et 2 ont été créées
+	scale   float64                      // échelle du dessin (taille de l'interface)
+	base    float64                      // échelle choisie (fenêtre normale) ; agrandie, la fenêtre utilise toute la place
+	cw, ch  int
+	ox, oy  int // décalage de l'image (fenêtre agrandie : l'interface est centrée)
 
 	pending int32
 	tick    int
@@ -458,10 +459,26 @@ func (a *winApp) flushText(texts []TextCmd) {
 		if len(u) == 0 {
 			continue
 		}
-		call(pSelectObject, a.memDC, a.font(t.Fam, t.Font))
 		call(pSetTextColor, a.memDC, colorRef(t.Col))
 		c := a.canvas
 		rc := rectT{int32(c.px(t.X)), int32(c.px(t.Y)), int32(c.px(t.X + t.W)), int32(c.px(t.Y + t.H))}
+		// écritures agrandies (Personnalisation) : la plus grande taille qui tient dans la boîte
+		hf := a.font(t.Fam, t.Font)
+		if textScale() > 1 && t.W > 0 {
+			for _, l := range []int{2, 1} {
+				f := a.fontAt(l, t.Fam, t.Font)
+				call(pSelectObject, a.memDC, f)
+				call(pSetCharExtra, a.memDC, uintptr(int(textTracking(t)*c.sc()+0.5))) // espacement compris
+				var sz [2]int32
+				call(pGetTextExtent, a.memDC, ptr(&u[0]), uintptr(len(u)), ptr(&sz))
+				if sz[0] <= rc.right-rc.left-int32(float64(bigMargin(t.W))*c.sc()) {
+					hf = f
+					break
+				}
+			}
+		}
+		call(pSelectObject, a.memDC, hf)
+		call(pSetCharExtra, a.memDC, 0)
 		// petites étiquettes en majuscules : lettres espacées (comme sur Mac), sauf si le texte ne tient plus
 		extra := int(textTracking(t)*c.sc() + 0.5)
 		align := t.Align
@@ -547,11 +564,17 @@ func (a *winApp) makeBitmap(s float64) bool {
 }
 
 func (a *winApp) freeFonts() {
-	for f := range a.fonts {
-		for i, h := range a.fonts[f] {
+	for l := range a.fonts {
+		a.freeLevel(l)
+	}
+}
+
+func (a *winApp) freeLevel(l int) {
+	for f := range a.fonts[l] {
+		for i, h := range a.fonts[l][f] {
 			if h != 0 {
 				call(pDeleteObject, h)
-				a.fonts[f][i] = 0
+				a.fonts[l][f][i] = 0
 			}
 		}
 	}
@@ -590,17 +613,31 @@ func winFace(fam int, bold bool) (string, int) {
 	return lookFamWin[fam], 400
 }
 
-// makeFonts crée les 7 tailles d'une police
-func (a *winApp) makeFonts(fam int) {
+// makeFonts crée les 7 tailles d'une police (niveau 0 : taille normale ; 1 et 2 : écritures agrandies)
+func (a *winApp) makeFonts(fam int) { a.makeFontsAt(0, fam) }
+
+func (a *winApp) levelMul(l int) float64 {
+	f := textScale()
+	switch l {
+	case 1:
+		return (1 + f) / 2
+	case 2:
+		return f
+	}
+	return 1
+}
+
+func (a *winApp) makeFontsAt(l, fam int) {
+	mul := a.levelMul(l)
 	mk := func(h int, bold bool) uintptr {
 		name, w := winFace(fam, bold)
 		face := u16(name)
-		ph := int(float64(h)*a.canvas.sc() + 0.5)
+		ph := int(float64(h)*a.canvas.sc()*mul + 0.5)
 		r := call(pCreateFont, i32(-ph), 0, 0, 0, uintptr(w), 0, 0, 0, 1, 0, 0, 5, 0, ptr(face))
 		runtime.KeepAlive(face)
 		return r
 	}
-	f := &a.fonts[fam]
+	f := &a.fonts[l][fam]
 	f[fontXs] = mk(10, true)
 	f[fontSm] = mk(11, true)
 	f[fontMd] = mk(13, false)
@@ -610,20 +647,30 @@ func (a *winApp) makeFonts(fam int) {
 	f[fontHg] = mk(34, true)
 }
 
-func (a *winApp) font(fam, font int) uintptr {
+func (a *winApp) font(fam, font int) uintptr { return a.fontAt(0, fam, font) }
+
+func (a *winApp) fontAt(l, fam, font int) uintptr {
 	if fam < 0 || fam >= nAllFams {
 		fam = famModern
 	}
 	if font < 0 || font >= nFonts {
 		font = fontMd
 	}
-	if a.fonts[fam][font] == 0 {
-		a.makeFonts(fam)
+	if l > 0 && a.fontMul != textScale() { // la taille des écritures a changé : séries agrandies à refaire
+		a.freeLevel(1)
+		a.freeLevel(2)
+		a.fontMul = textScale()
 	}
-	if a.fonts[fam][font] == 0 {
-		return a.fonts[famModern][font]
+	if a.fonts[l][fam][font] == 0 {
+		a.makeFontsAt(l, fam)
 	}
-	return a.fonts[fam][font]
+	if a.fonts[l][fam][font] == 0 {
+		if l > 0 {
+			return a.fontAt(0, fam, font)
+		}
+		return a.fonts[0][famModern][font]
+	}
+	return a.fonts[l][fam][font]
 }
 
 func (a *winApp) paint(hwnd uintptr) {
@@ -770,14 +817,7 @@ func (a *winApp) cleanupGraphics() {
 	if a.memDC != 0 {
 		call(pSelectObject, a.memDC, a.oldBmp) // la bitmap ne doit plus être dans le DC avant d'être supprimée
 	}
-	for fam := range a.fonts {
-		for i, f := range a.fonts[fam] {
-			if f != 0 {
-				call(pDeleteObject, f)
-			}
-			a.fonts[fam][i] = 0
-		}
-	}
+	a.freeFonts()
 	call(pDeleteObject, a.bmp)
 	call(pDeleteDC, a.memDC)
 	a.bmp, a.memDC, a.oldBmp = 0, 0, 0

@@ -108,9 +108,11 @@ type UI struct {
 	midiDevsSet  bool              // le logiciel sait lister les claviers (Windows, Mac)
 	midiAct      [midiMaxDev]int64 // heure de la dernière note de chaque clavier (écrite par le thread MIDI)
 	midiShown    int32
-	midiLast     int32  // dernière note reçue : note<<8 | force, +1<<16 ; 0 = aucune
-	bgGen        int    // change à chaque geste : le fond d'une fenêtre ouverte est alors redessiné tout de suite
-	accCol       uint32 // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
+	midiLast     int32         // dernière note reçue : note<<8 | force, +1<<16 ; 0 = aucune
+	famC         [nCh]famCache // famille du son de chaque piste (selon la rangée de la bibliothèque)
+	famApplied   [nCh]int      // famille pour laquelle les règles automatiques ont été appliquées (+1 ; 0 = jamais)
+	bgGen        int           // change à chaque geste : le fond d'une fenêtre ouverte est alors redessiné tout de suite
+	accCol       uint32        // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
 	lic          *License
 	licSt        LicStatus
 	licShow      bool   // l'écran « Autoriser le logiciel » est affiché
@@ -1210,6 +1212,7 @@ func (u *UI) Tick() {
 	u.pcTick()
 	u.keepWarmTick()
 	u.midiTick()
+	u.autoSync()
 	if u.dirty && u.now().Sub(u.lastSave) > 1500*time.Millisecond {
 		u.Save()
 	}

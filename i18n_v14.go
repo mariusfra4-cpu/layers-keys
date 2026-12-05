@@ -18,6 +18,10 @@ func init() {
 		"MOLETTE : VIBRATO":           {"WHEEL: VIBRATO", "RUEDA: VIBRATO", "RODA: VIBRATO"},
 		"MOLETTE : OUVERTURE DU PAD":  {"WHEEL: PAD OPENING", "RUEDA: APERTURA DEL PAD", "RODA: ABERTURA DO PAD"},
 		"MOLETTE : VITESSE DU LESLIE": {"WHEEL: LESLIE SPEED", "RUEDA: VELOCIDAD DEL LESLIE", "RODA: VELOCIDADE DO LESLIE"},
+		"Taille des écritures":        {"Text size", "Tamaño del texto", "Tamanho do texto"},
+		"Normale":                     {"Normal", "Normal", "Normal"},
+		"Grande":                      {"Large", "Grande", "Grande"},
+		"Très grande":                 {"Extra large", "Muy grande", "Muito grande"},
 		"AFTERTOUCH":                  {"AFTERTOUCH", "AFTERTOUCH", "AFTERTOUCH"},
 	} {
 		if _, ok := trTable[k]; !ok {

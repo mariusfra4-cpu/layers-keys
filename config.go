@@ -88,6 +88,7 @@ type Config struct {
 	LookWhite int      `json:"lookWhite,omitempty"` // couleur des touches blanches
 	LookBlack int      `json:"lookBlack,omitempty"` // couleur des touches noires
 	LookFont  int      `json:"lookFont,omitempty"`  // police des lettres
+	LookSize  int      `json:"lookSize,omitempty"`  // taille des écritures : 0 normale, 1 grande, 2 très grande
 	LookTheme int      `json:"lookTheme,omitempty"` // thème de l'interface
 	LookThV   int      `json:"lookThV,omitempty"`
 	MidiOff   []string `json:"midiOff,omitempty"`  // claviers MIDI désactivés (Paramètres › Audio)   // 2 = numéro de thème de la liste courte (6 thèmes)

@@ -85,3 +85,49 @@ func TestPadOuverture(t *testing.T) {
 		t.Fatal("autres sons : la molette doit faire la modulation normale")
 	}
 }
+
+// un son rangé dans une rangée de la bibliothèque prend l'icône (et les règles) de cette rangée
+func TestIconeDeLaRangee(t *testing.T) {
+	u, _, e := newTestUI(t, "")
+	snd := LibSound{Name: "Sweeper", File: "/s/Sweeper.sf2", Kind: "sf2", Cat: catPad}
+	u.libs.mu.Lock()
+	u.libs.lib = &Library{Sounds: []LibSound{snd}}
+	u.libs.mu.Unlock()
+	u.srcCfg[0] = snd.src()
+	u.autoSync()
+	if u.trackIcon(0) != icCloud || !e.ch[0].ModFX {
+		t.Fatalf("rangée PAD : icône %d, ouverture %v", u.trackIcon(0), e.ch[0].ModFX)
+	}
+	snd.Cat = catOrgan // glissé dans la rangée ORGUE
+	u.libs.mu.Lock()
+	u.libs.lib = &Library{Sounds: []LibSound{snd}}
+	u.libs.mu.Unlock()
+	u.autoSync()
+	if u.trackIcon(0) != icOrgan || e.ch[0].ModFX || !u.fxAt(0).Leslie.On {
+		t.Fatal("rangée ORGUE : icône ou règles non mises à jour")
+	}
+	snd.Cat, snd.Name = catBrass, "Sweet Flute"
+	u.libs.mu.Lock()
+	u.libs.lib = &Library{Sounds: []LibSound{snd}}
+	u.libs.mu.Unlock()
+	u.srcCfg[0] = snd.src()
+	if u.trackIcon(0) != icWind {
+		t.Fatal("flûte dans les cuivres : icône de flûte")
+	}
+}
+
+// noms propres : sans « Timbre » ni signature de l'auteur
+func TestNomsSansTimbreNiAuteur(t *testing.T) {
+	for in, want := range map[string]string{
+		"Hillsong Pad Timbr":     "Hillsong Pad",
+		"Warm Pad by Neto":       "Warm Pad",
+		"Strings (by JB Praise)": "Strings",
+		"Stand By Me Piano":      "Stand By Me Piano",
+		"By Night Pad":           "By Night Pad",
+		"Grand Piano":            "Grand Piano",
+	} {
+		if got := soundName(in); got != want {
+			t.Errorf("%q → %q, attendu %q", in, got, want)
+		}
+	}
+}

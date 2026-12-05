@@ -230,6 +230,18 @@ func (r *TextRenderer) Draw(c *Canvas, t TextCmd) {
 	if st.main == nil {
 		return
 	}
+	// écritures agrandies (Personnalisation) : la plus grande taille qui tient dans la boîte
+	if f := textScale(); f > 1 && t.W > 0 {
+		rs := []rune(t.S)
+		w := fixed.I(int(float64(t.W-bigMargin(t.W))*k + 0.5)) // un texte agrandi garde de l'air sur les bords
+		for _, m := range []float64{f, (1 + f) / 2} {
+			tr := fixed.Int26_6(textTracking(t) * k * 64) // les lettres espacées restent espacées
+			if s2 := r.style(k*m, t.Fam, t.Font); s2.main != nil && r.advanceT(s2, rs, tr) <= w {
+				st = s2
+				break
+			}
+		}
+	}
 	if k != 1 { // la boîte du texte passe aux pixels réels
 		x0, y0 := c.px(t.X), c.px(t.Y)
 		t.W, t.H = c.px(t.X+t.W)-x0, c.px(t.Y+t.H)-y0
