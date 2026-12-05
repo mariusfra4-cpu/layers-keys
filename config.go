@@ -84,13 +84,14 @@ type Config struct {
 	WheelNoLes bool       `json:"wheelNoLes,omitempty"` // la molette ne règle pas la vitesse du Leslie
 
 	// Personnalisation (0 = réglage d'origine)
-	LookOn    int `json:"lookOn,omitempty"`    // couleur des notes jouées
-	LookWhite int `json:"lookWhite,omitempty"` // couleur des touches blanches
-	LookBlack int `json:"lookBlack,omitempty"` // couleur des touches noires
-	LookFont  int `json:"lookFont,omitempty"`  // police des lettres
-	LookTheme int `json:"lookTheme,omitempty"` // thème de l'interface
-	LookThV   int `json:"lookThV,omitempty"`   // 2 = numéro de thème de la liste courte (6 thèmes)
-	LookText  int `json:"lookText,omitempty"`  // couleur des écritures
+	LookOn    int      `json:"lookOn,omitempty"`    // couleur des notes jouées
+	LookWhite int      `json:"lookWhite,omitempty"` // couleur des touches blanches
+	LookBlack int      `json:"lookBlack,omitempty"` // couleur des touches noires
+	LookFont  int      `json:"lookFont,omitempty"`  // police des lettres
+	LookTheme int      `json:"lookTheme,omitempty"` // thème de l'interface
+	LookThV   int      `json:"lookThV,omitempty"`
+	MidiOff   []string `json:"midiOff,omitempty"`  // claviers MIDI désactivés (Paramètres › Audio)   // 2 = numéro de thème de la liste courte (6 thèmes)
+	LookText  int      `json:"lookText,omitempty"` // couleur des écritures
 }
 
 const (

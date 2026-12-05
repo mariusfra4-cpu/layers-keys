@@ -584,7 +584,7 @@ func (a *winApp) midiCallback() uintptr {
 	if a.midiCb == 0 {
 		a.midiCb = syscall.NewCallback(func(h, msg, inst, p1, p2 uintptr) uintptr {
 			if uint32(msg) == mmMimData {
-				a.ui.MidiFast(uint32(p1))
+				a.ui.MidiFrom(int(inst), uint32(p1)) // inst = numéro du clavier
 				if atomic.CompareAndSwapInt32(&a.midiPending, 0, 1) {
 					call(pPostMessage, a.hwnd, wmApp+3, 0, 0)
 				}
@@ -632,16 +632,22 @@ func (a *winApp) scanMidi(force bool) {
 	a.closeMidi()
 	a.midiNames = names
 	var ok, busy []string
+	isBusy := make([]bool, n)
 	for i := range names {
+		if a.ui.MidiOff(names[i]) { // désactivé dans Paramètres › Audio : laissé libre
+			continue
+		}
 		var h uintptr
-		if call(pMidiInOpen, ptr(&h), uintptr(i), a.midiCallback(), 0, callbackFunction) == 0 {
+		if call(pMidiInOpen, ptr(&h), uintptr(i), a.midiCallback(), uintptr(i), callbackFunction) == 0 {
 			call(pMidiInStart, h)
 			a.midiH = append(a.midiH, h)
 			ok = append(ok, names[i])
 		} else {
 			busy = append(busy, names[i])
+			isBusy[i] = true
 		}
 	}
+	a.ui.SetMidiDevs(names, isBusy)
 	switch {
 	case n == 0:
 		a.ui.SetMidiStatus(false, "Aucun clavier MIDI détecté — branche-le, puis « Actualiser MIDI »")
@@ -651,6 +657,8 @@ func (a *winApp) scanMidi(force bool) {
 			s += "  (occupé : " + strings.Join(busy, ", ") + ")"
 		}
 		a.ui.SetMidiStatus(true, s)
+	case len(busy) == 0:
+		a.ui.SetMidiStatus(false, "Clavier MIDI désactivé — rallume-le dans Paramètres › Audio")
 	default:
 		a.ui.SetMidiStatus(false, "Clavier MIDI occupé par un autre logiciel — ferme-le puis « Actualiser MIDI »")
 	}

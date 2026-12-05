@@ -104,6 +104,11 @@ type UI struct {
 	rescanDone   bool      // contrôle « ancienne liste à réanalyser » fait
 	warmLast     time.Time // dernier passage de keepWarmTick
 	warmBusy     int32
+	midiDevs     []midiDev         // claviers MIDI branchés (Paramètres › Audio)
+	midiDevsSet  bool              // le logiciel sait lister les claviers (Windows, Mac)
+	midiAct      [midiMaxDev]int64 // heure de la dernière note de chaque clavier (écrite par le thread MIDI)
+	midiShown    int32
+	midiLast     int32  // dernière note reçue : note<<8 | force, +1<<16 ; 0 = aucune
 	bgGen        int    // change à chaque geste : le fond d'une fenêtre ouverte est alors redessiné tout de suite
 	accCol       uint32 // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
 	lic          *License
@@ -1202,6 +1207,7 @@ func (u *UI) Tick() {
 	u.splitTick()
 	u.pcTick()
 	u.keepWarmTick()
+	u.midiTick()
 	if u.dirty && u.now().Sub(u.lastSave) > 1500*time.Millisecond {
 		u.Save()
 	}

@@ -71,6 +71,7 @@ func approxTextW(s string, font int) int {
 // ---------------------------------------------------------------- petits éléments
 
 type setRow struct {
+	rowH int // hauteur des lignes (0 = setRowH)
 	u    *UI
 	c    *Canvas
 	x, w int // zone du contenu
@@ -86,15 +87,20 @@ func (s *setRow) section(t string) {
 // row : une ligne (titre + petite explication) ; renvoie le centre vertical pour le réglage à droite
 func (s *setRow) row(label, sub string) int {
 	c := s.c
-	if sub != "" {
-		c.Text(s.x, s.y+9, s.w-300, 20, T(label), fontMdB, colText, 0)
-		c.Text(s.x, s.y+29, s.w-300, 14, T(sub), fontXs, colText2, 0)
-	} else {
-		c.Text(s.x, s.y, s.w-300, setRowH, T(label), fontMdB, colText, 0)
+	h := s.rowH
+	if h == 0 {
+		h = setRowH
 	}
-	c.Rect(s.x, s.y+setRowH-1, s.w, 1, colLine, 0.8)
-	cy := s.y + setRowH/2
-	s.y += setRowH
+	d := (setRowH - h) / 2
+	if sub != "" {
+		c.Text(s.x, s.y+9-d, s.w-300, 20, T(label), fontMdB, colText, 0)
+		c.Text(s.x, s.y+29-d, s.w-300, 14, T(sub), fontXs, colText2, 0)
+	} else {
+		c.Text(s.x, s.y, s.w-300, h, T(label), fontMdB, colText, 0)
+	}
+	c.Rect(s.x, s.y+h-1, s.w, 1, colLine, 0.8)
+	cy := s.y + h/2
+	s.y += h
 	return cy
 }
 
@@ -279,6 +285,8 @@ func (u *UI) afterAudio() {
 func (u *UI) setAudioTab(s *setRow) {
 	a := &u.cfg.Audio
 	right := s.x + s.w
+	s.rowH = 44
+	defer func() { s.rowH = 0; u.setMidiInSection(s) }()
 	s.section("SORTIE AUDIO")
 	cy := s.row("Pilote", "")
 	apis := u.host.AudioAPIs()

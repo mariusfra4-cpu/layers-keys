@@ -1,0 +1,24 @@
+package main
+
+// textes ajoutés : entrée MIDI (Paramètres › Audio)
+func init() {
+	for k, v := range map[string][3]string{ // EN, ES, PT
+		"ENTRÉE MIDI": {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"Aucun clavier détecté — branche-le en USB, il apparaît ici tout seul": {"No keyboard found — plug it in over USB, it shows up here by itself", "Ningún teclado detectado — conéctalo por USB, aparecerá aquí solo", "Nenhum teclado detectado — conecte-o por USB, ele aparece aqui sozinho"},
+		"Connecté":                                    {"Connected", "Conectado", "Conectado"},
+		"Occupé par un autre logiciel":                {"Used by another program", "Ocupado por otro programa", "Ocupado por outro programa"},
+		"Joue une note sur ton clavier pour vérifier": {"Play a note on your keyboard to check", "Toca una nota en tu teclado para comprobar", "Toque uma nota no seu teclado para verificar"},
+		"Dernière note reçue : %s · force %d":         {"Last note received: %s · velocity %d", "Última nota recibida: %s · fuerza %d", "Última nota recebida: %s · força %d"},
+		"Actualiser":                                  {"Refresh", "Actualizar", "Atualizar"},
+		"Clavier MIDI désactivé — rallume-le dans Paramètres › Audio":                   {"MIDI keyboard turned off — turn it back on in Settings › Audio", "Teclado MIDI desactivado — vuelve a activarlo en Ajustes › Audio", "Teclado MIDI desativado — ative-o de novo em Ajustes › Áudio"},
+		"Aucun clavier MIDI détecté — branche-le, puis « Actualiser MIDI »":             {"No MIDI keyboard found — plug it in, then « Refresh MIDI »", "Ningún teclado MIDI detectado — conéctalo y luego « Actualizar MIDI »", "Nenhum teclado MIDI detectado — conecte-o e depois « Atualizar MIDI »"},
+		"Clavier MIDI occupé par un autre logiciel — ferme-le puis « Actualiser MIDI »": {"MIDI keyboard used by another program — close it, then « Refresh MIDI »", "Teclado MIDI ocupado por otro programa — ciérralo y luego « Actualizar MIDI »", "Teclado MIDI ocupado por outro programa — feche-o e depois « Atualizar MIDI »"},
+	} {
+		if _, ok := trTable[k]; !ok {
+			trTable[k] = [2]string{v[0], v[1]}
+		}
+		if _, ok := ptTable[k]; !ok {
+			ptTable[k] = v[2]
+		}
+	}
+}

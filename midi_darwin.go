@@ -54,7 +54,7 @@ func (m *macMidi) init(ui *UI) {
 			idx = 0
 		}
 		for _, msg := range parseMIDIPacketList(toPtr(pktlist), arm, &m.running[idx]) {
-			ui.MidiFast(msg)
+			ui.MidiFrom(idx, msg)
 		}
 	})
 	if midiClientCreate(uintptr(nsString("Layers Keys")), 0, 0, &m.client) != 0 {
@@ -96,13 +96,19 @@ func (m *macMidi) scan(ui *UI, force bool) {
 	}
 	m.port, m.hasPort = port, true
 	var ok, busy []string
+	isBusy := make([]bool, n)
 	for i := 0; i < n; i++ {
+		if ui.MidiOff(names[i]) { // désactivé dans Paramètres › Audio
+			continue
+		}
 		if midiPortConnectSource(port, midiGetSource(uintptr(i)), uintptr(i)) == 0 {
 			ok = append(ok, names[i])
 		} else {
 			busy = append(busy, names[i])
+			isBusy[i] = true
 		}
 	}
+	ui.SetMidiDevs(names, isBusy)
 	switch {
 	case n == 0:
 		ui.SetMidiStatus(false, "Aucun clavier MIDI détecté — branche-le, puis « Actualiser MIDI »")
@@ -112,6 +118,8 @@ func (m *macMidi) scan(ui *UI, force bool) {
 			s += "  (occupé : " + strings.Join(busy, ", ") + ")"
 		}
 		ui.SetMidiStatus(true, s)
+	case len(busy) == 0:
+		ui.SetMidiStatus(false, "Clavier MIDI désactivé — rallume-le dans Paramètres › Audio")
 	default:
 		ui.SetMidiStatus(false, "Clavier MIDI occupé par un autre logiciel — ferme-le puis « Actualiser MIDI »")
 	}
