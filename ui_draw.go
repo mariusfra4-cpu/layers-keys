@@ -772,7 +772,7 @@ func (u *UI) drawPanel(c *Canvas) {
 	{
 		chSrc0, _, _ := u.eng.ChInfo(u.sel)
 		emp := chSrc0 == nil && u.srcCfg[u.sel].Kind == ""
-		gx, gy := float64(px+panW-62), float64(py+40)
+		gx, gy := float64(px+panW-62), float64(py+32)
 		raw(c, func() { drawIcon(c, u.rowIcon(u.sel, emp), gx, gy, 50, pc, 0.55) })
 	}
 	raw(c, func() {
@@ -790,21 +790,21 @@ func (u *UI) drawPanel(c *Canvas) {
 		cat = name + " · " + T(cat)
 	}
 	if chSrc == nil && u.srcCfg[u.sel].Kind == "" { // un seul nom : la petite ligne n'apparaît que pour une piste vide
-		c.Text(px+16, py+50, panW-100, 14, cat, fontXs, colText2, 0)
+		c.Text(px+16, py+45, panW-100, 12, cat, fontXs, colText2, 0)
 	}
 	sel := u.sel
 	bw := (panW - 32 - 8) / 2
-	u.button(c, "changeSound", rect{px + 16, py + 70, bw, 32}, "CHARGER UN SON", false, fontSm, func() {
+	u.button(c, "changeSound", rect{px + 16, py + 58, bw, 30}, "CHARGER UN SON", false, fontSm, func() {
 		u.openSoundMenu(sel)
 	})
-	u.button(c, "renameTrack", rect{px + 24 + bw, py + 70, bw, 32}, "RENOMMER", false, fontSm, func() {
+	u.button(c, "renameTrack", rect{px + 24 + bw, py + 58, bw, 30}, "RENOMMER", false, fontSm, func() {
 		u.openRenameTrack(sel)
 	})
 	for k := 0; k < nParam; k++ {
 		k := k
 		col, row := k%4, k/4
 		cx := float64(px + 16 + col*80 + 40)
-		cy := float64(py + 138 + row*76)
+		cy := float64(py + 122 + row*86)
 		u.knob(c, fmt.Sprintf("p%d", k), cx, cy, 20,
 			func() float64 { return ch.P[k] },
 			func(v float64) {

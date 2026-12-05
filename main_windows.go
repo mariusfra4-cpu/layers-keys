@@ -464,17 +464,30 @@ func (a *winApp) flushText(texts []TextCmd) {
 		rc := rectT{int32(c.px(t.X)), int32(c.px(t.Y)), int32(c.px(t.X + t.W)), int32(c.px(t.Y + t.H))}
 		// petites étiquettes en majuscules : lettres espacées (comme sur Mac), sauf si le texte ne tient plus
 		extra := int(textTracking(t)*c.sc() + 0.5)
+		align := t.Align
 		if extra > 0 {
 			call(pSetCharExtra, a.memDC, uintptr(extra))
 			var sz [2]int32
 			call(pGetTextExtent, a.memDC, ptr(&u[0]), uintptr(len(u)), ptr(&sz))
-			if sz[0] > rc.right-rc.left {
+			if w := rc.right - rc.left; sz[0] > w {
 				call(pSetCharExtra, a.memDC, 0)
 				extra = 0
+			} else {
+				// DrawText centre le texte sans compter l'espace ajouté entre les lettres : le texte
+				// partait vers la droite. On le place nous-mêmes (sans l'espace après la dernière lettre).
+				vis := sz[0] - int32(extra)
+				switch align {
+				case 1:
+					rc.left += (w - vis) / 2
+				case 2:
+					rc.left = rc.right - vis
+				}
+				rc.right = rc.left + sz[0] + 1
+				align = 0
 			}
 		}
 		flags := uintptr(dtSingle | dtVCenter | dtNoPrefix | dtEndEllipsis)
-		switch t.Align {
+		switch align {
 		case 1:
 			flags |= dtCenter
 		case 2:
