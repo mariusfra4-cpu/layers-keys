@@ -1,0 +1,15 @@
+contenu vérifié
+Archive:  android-app/build/layerskeys.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     4020  1980-01-01 00:00   AndroidManifest.xml
+    29488  1980-01-01 00:00   res/drawable/ic_launcher.png
+      588  1980-01-01 00:00   resources.arsc
+    27412  2026-12-05 13:26   classes.dex
+  8870576  2026-12-05 13:26   lib/arm64-v8a/liblk.so
+  9154320  2026-12-05 13:26   lib/x86_64/liblk.so
+      697  2026-12-05 13:26   META-INF/JBKEYS.SF
+     1184  2026-12-05 13:26   META-INF/JBKEYS.RSA
+      570  2026-12-05 13:26   META-INF/MANIFEST.MF
+---------                     -------
+ 18088855                     9 files
