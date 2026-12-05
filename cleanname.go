@@ -16,6 +16,8 @@ var (
 	reBy = regexp.MustCompile(`(?i)\s*[\(\[]?\s*(?:prod\.?\s+)?\b(?:by|par)\s+[^\s()\[\]]+(?:\s+[^\s()\[\]]+){0,1}\s*[\)\]]?\s*$`)
 	// mot « Timbre » (souvent coupé en « Timbr », « Timb » par la limite de 20 lettres des SF2)
 	reTimbre = regexp.MustCompile(`(?i)\btimb(?:r(?:e|es)?)?\b`)
+	// « Contact » / « Kontakt » (nom du lecteur d'échantillons d'origine), devant, au milieu ou à la fin
+	reContact = regexp.MustCompile(`(?i)[\(\[]?\s*\b(?:contact|kontakt)\b\s*[\)\]]?`)
 )
 
 func soundName(s string) string {
@@ -31,6 +33,9 @@ func soundName(s string) string {
 		}
 	}
 	if t := reTimbre.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
+		o = t
+	}
+	if t := reContact.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
 		o = t
 	}
 	o = strings.ReplaceAll(o, "-", " ")

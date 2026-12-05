@@ -125,6 +125,11 @@ func TestNomsSansTimbreNiAuteur(t *testing.T) {
 		"Stand By Me Piano":      "Stand By Me Piano",
 		"By Night Pad":           "By Night Pad",
 		"Grand Piano":            "Grand Piano",
+		"Contact Grandeur":       "Grandeur",
+		"Grandeur Contact":       "Grandeur",
+		"Kontakt Warm Pad":       "Warm Pad",
+		"Strings (Kontakt)":      "Strings",
+		"Contact - Soft Piano":   "Soft Piano",
 	} {
 		if got := soundName(in); got != want {
 			t.Errorf("%q → %q, attendu %q", in, got, want)
