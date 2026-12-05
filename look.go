@@ -112,6 +112,9 @@ func (c *Config) sanitizeLook() {
 	c.LookWhite = clamp(c.LookWhite, 0, len(lookWhiteCols)-1)
 	c.LookBlack = clamp(c.LookBlack, 0, len(lookBlackCols)-1)
 	c.LookFont = clamp(c.LookFont, 0, nFams-1)
+	if c.LookThV < 2 { // réglage enregistré avec l'ancienne liste de 19 thèmes
+		c.LookTheme, c.LookThV = oldThemeMap[c.LookTheme], 2
+	}
 	c.LookTheme = clamp(c.LookTheme, 0, len(uiThemes)-1)
 	c.LookText = clamp(c.LookText, 0, len(textThemes)-1)
 }

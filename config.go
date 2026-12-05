@@ -89,6 +89,7 @@ type Config struct {
 	LookBlack int `json:"lookBlack,omitempty"` // couleur des touches noires
 	LookFont  int `json:"lookFont,omitempty"`  // police des lettres
 	LookTheme int `json:"lookTheme,omitempty"` // thème de l'interface
+	LookThV   int `json:"lookThV,omitempty"`   // 2 = numéro de thème de la liste courte (6 thèmes)
 	LookText  int `json:"lookText,omitempty"`  // couleur des écritures
 }
 

@@ -101,6 +101,7 @@ type overlay struct {
 
 type UI struct {
 	setTab       int    // onglet ouvert dans les Paramètres
+	rescanDone   bool   // contrôle « ancienne liste à réanalyser » fait
 	accCol       uint32 // couleur d'accent en cours (couleur de la piste dans le panneau Réglages), 0 = or du thème
 	lic          *License
 	licSt        LicStatus
@@ -1134,6 +1135,19 @@ func (u *UI) Tick() {
 	if !u.firstRunDone {
 		u.firstRunDone = true
 		u.firstRun()
+	}
+	if !u.rescanDone {
+		u.rescanDone = true
+		u.libs.mu.Lock()
+		l := u.libs.lib
+		again := l != nil && l.rescan && !u.Plugin && dirExists(l.Dir)
+		if l != nil {
+			l.rescan = false
+		}
+		u.libs.mu.Unlock()
+		if again { // bibliothèque d'une ancienne version : nouvelle analyse pour retirer les sons muets
+			u.libScan(l.Dir)
+		}
 	}
 	if u.tickLicense() {
 		u.host.Invalidate()

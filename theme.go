@@ -21,27 +21,15 @@ type uiTheme struct {
 // harmonies à deux tons, comme le matériel de studio : un fond profond et nuancé, un accent « métal » ou pastel
 var uiThemes = []uiTheme{
 	{"Or & Bleu nuit", "l'original", -1, 0, 1, -1, 0, 1, -1, -1},
-	{"Champagne & Ébène", "luxe, piano de concert", 40, 0.34, 0.97, 30, 0.16, 1.05, 38, 0.06},
-	{"Bordeaux & Or rose", "chaleureux, velours", 14, 0.5, 0.98, 344, 0.55, 1.05, 12, 0.07},
-	{"Vert anglais & Laiton", "console vintage", 43, 0.62, 0.9, 162, 0.5, 1.0, 50, 0.07},
-	{"Bleu pétrole & Cuivre", "studio moderne", 21, 0.66, 0.97, 194, 0.62, 1.0, 190, 0.07},
-	{"Prune & Lavande", "doux, élégant", 266, 0.38, 1.0, 286, 0.42, 1.08, 270, 0.08},
-	{"Ardoise & Glacier", "frais, épuré", 193, 0.36, 1.0, 212, 0.3, 1.12, 200, 0.06},
-	{"Minuit & Corail", "scène, lumière chaude", 9, 0.58, 1.0, 232, 0.55, 1.0, 230, 0.05},
-	// thèmes « musiciens » : fond noir bleuté, une couleur de matériel de scène
 	{"Noir & Or", "studio noir", 44, 0.85, 1, 222, 0.38, 0.6, 220, 0.04},
-	{"Noir & Vert LED", "console, lumière verte", 140, 0.72, 0.95, 212, 0.32, 0.55, 150, 0.04},
-	{"Noir & Rouge scène", "clavier de scène", 3, 0.78, 1, 226, 0.26, 0.55, 0, 0.03},
-	{"Noir & Orange ampli", "ampli à lampes", 27, 0.88, 1, 220, 0.26, 0.58, 30, 0.05},
 	{"Acier & Cyan", "synthé moderne", 188, 0.75, 1, 212, 0.2, 0.82, 200, 0.05},
-	{"Carbone & Blanc", "sobre, pro", 40, 0.07, 1.08, 220, 0.07, 0.72, 0, 0},
-	{"Noir & Bleu électrique", "nuit, néon", 212, 0.8, 1.05, 226, 0.38, 0.58, 215, 0.05},
-	{"Vert console", "table de mixage", 150, 0.55, 0.95, 160, 0.42, 0.75, 150, 0.06},
-	// bleus
 	{"Bleu nuit", "presque noir", 214, 0.78, 1.0, 224, 0.42, 0.5, 215, 0.05},
 	{"Bleu royal", "bleu vif, noir", 222, 0.82, 1.08, 228, 0.36, 0.45, 220, 0.04},
 	{"Bleu acier", "bleu clair, noir", 205, 0.62, 1.1, 218, 0.3, 0.52, 210, 0.05},
 }
+
+// anciens numéros de thème (liste de 19) → nouvelle liste de 6 ; les thèmes retirés reviennent à l'original
+var oldThemeMap = map[int]int{8: 1, 12: 2, 16: 3, 17: 4, 18: 5}
 
 type textTheme struct {
 	name string

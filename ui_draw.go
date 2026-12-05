@@ -33,8 +33,8 @@ const (
 )
 
 // couleur d'accent de chaque piste (comme sur la maquette)
-// une vraie couleur par piste (or, bleu, vert, rouge, cyan, orange, violet, rose) : gardée telle quelle, quel que soit le thème
-var trackCols = [nCh]uint32{0xf5b82e, 0x4c8df6, 0x34c77b, 0xef5350, 0x22b8cf, 0xf7893b, 0xa86bf0, 0xec5fa8}
+// une couleur douce par piste (or, bleu, vert, corail, cyan, orange, violet, rose) : gardée telle quelle, quel que soit le thème
+var trackCols = [nCh]uint32{0xe0b54a, 0x5b8fe6, 0x4fb889, 0xe07a6e, 0x4bb3c8, 0xe39456, 0x9a7ee0, 0xd779a6}
 
 // acc / accHi : couleur d'accent en cours (couleur de la piste, sinon l'or du thème)
 func (u *UI) acc() uint32 {

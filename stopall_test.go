@@ -40,8 +40,8 @@ func TestParametresOnglets(t *testing.T) {
 	if u.cfg.UIScale != 125 {
 		t.Fatalf("taille de l'interface : %d", u.cfg.UIScale)
 	}
-	clickID(t, u, "setth9")
-	if look.theme != 9 {
+	clickID(t, u, "setth4")
+	if look.theme != 4 {
 		t.Fatal("thème non choisi")
 	}
 	u.setLook(func(c *Config) { c.LookTheme = 0 })
@@ -65,4 +65,19 @@ func TestParametresOnglets(t *testing.T) {
 		t.Fatal("pas d'onglet Audio dans le plugin")
 	}
 	drawUI(u)
+}
+
+// les réglages enregistrés avec l'ancienne liste de 19 thèmes retrouvent le bon thème
+func TestAncienTheme(t *testing.T) {
+	for old, want := range map[int]int{0: 0, 3: 0, 8: 1, 12: 2, 16: 3, 17: 4, 18: 5, 14: 0} {
+		c := Config{LookTheme: old}
+		c.sanitizeLook()
+		if c.LookTheme != want || c.LookThV != 2 {
+			t.Fatalf("ancien %d → %d (voulu %d)", old, c.LookTheme, want)
+		}
+		c.sanitizeLook() // une seconde fois : ne bouge plus
+		if c.LookTheme != want {
+			t.Fatalf("ancien %d : re-converti en %d", old, c.LookTheme)
+		}
+	}
 }

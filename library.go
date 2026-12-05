@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	libVersion  = 7    // 6 : nom du son d'abord, DX = piano électrique ; 7 : percussion Hammond = orgue, « Drum Bass » = basse
+	libVersion  = 8    // 8 : les sons muets sont retirés (nouvelle analyse automatique) ; 6 : nom du son d'abord, DX = piano électrique ; 7 : percussion Hammond = orgue, « Drum Bass » = basse
 	libMaxFiles = 4000 // garde-fou : un dossier énorme (disque entier) ne doit pas bloquer le logiciel
 	libMaxDepth = 8
 )
@@ -53,6 +53,7 @@ type Library struct {
 	Favs    []string       `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
 	Setup   string         `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
 	Moves   map[string]int `json:"moves,omitempty"` // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
+	rescan  bool           // à analyser de nouveau (liste d'une ancienne version)
 }
 
 // favKey : identité d'un son pour les favoris (le même fichier SF2 contient plusieurs sons)
@@ -102,6 +103,9 @@ func loadLibrary(path string) *Library {
 		var x Library
 		x.Pads = defaultPadCfg()
 		if json.Unmarshal(b, &x) == nil && x.Version >= 1 && x.Version <= libVersion {
+			if x.Version < 8 && x.Dir != "" { // liste faite avant le tri des sons muets : une nouvelle analyse est faite
+				x.rescan = true
+			}
 			if x.Version != libVersion { // ancienne liste : on range à nouveau chaque son, sans relire le dossier
 				x.relabel()
 				x.Version = libVersion
@@ -216,6 +220,14 @@ func scanLibrary(dir string, progress func(files int)) ([]LibSound, error) {
 			return nil // fichier abîmé : on l'ignore
 		}
 		prs := s.Presets()
+		heard := map[int]bool{}
+		kept := prs[:0]
+		for _, pr := range prs {
+			if s.PresetAudible(pr.Index, heard) { // les sons muets ne sont pas gardés
+				kept = append(kept, pr)
+			}
+		}
+		prs = kept
 		for _, pr := range prs {
 			out = append(out, LibSound{Name: pr.Name, File: p, Kind: "sf2", Bank: pr.Bank, Prog: pr.Num,
 				Cat: libCat(pr.Name, p, true, pr.Bank, pr.Num, len(prs), dirs)})
@@ -492,4 +504,9 @@ func recoverLib() {
 	if r := recover(); r != nil {
 		lklog("bibliothèque : erreur attrapée : %v", r)
 	}
+}
+
+func dirExists(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.IsDir()
 }
