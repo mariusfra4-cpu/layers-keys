@@ -63,10 +63,16 @@ func TestGuideShots(t *testing.T) {
 		shotPNG(t, dir, l.code+"_molette", u)
 		u.closeOverlay()
 		e.Control(1, 0)
-		// orgue + Leslie
+		// pad sélectionné : la molette ouvre le son (réglé tout seul)
+		u.sel = 1
+		u.Tick()
+		shotPNG(t, dir, l.code+"_pad", u)
+		// orgue : le Leslie s'allume tout seul, la molette règle sa vitesse
 		u.loadSource(4, SrcCfg{Kind: "builtin", Builtin: iSquare})
+		u.srcCfg[4] = SrcCfg{Kind: "sf2", Name: "Hammond B3", File: "/sons/Hammond B3.sf2"}
 		u.labels[4] = "Hammond B3"
-		u.fxSetAt(4, func(c *FXCfg) { c.Leslie.On = true })
+		u.setIcon(4, soundIcon("Hammond B3", "/sons/Hammond B3.sf2", true, 0, 0))
+		u.autoSync()
 		u.sel = 4
 		u.Tick()
 		shotPNG(t, dir, l.code+"_leslie", u)
@@ -100,6 +106,10 @@ func TestGuideShots(t *testing.T) {
 		shotPNG(t, dir, l.code+"_effets", u)
 		u.OpenEQ()
 		shotPNG(t, dir, l.code+"_egaliseur", u)
+		u.SetMidiDevs([]string{"Yamaha PSR-SX900", "Arturia KeyLab 61"}, nil)
+		u.MidiFrom(0, 0x90|60<<8|96<<16)
+		u.MidiFast(0x80 | 60<<8)
+		u.midiTick()
 		u.OpenSettings()
 		shotPNG(t, dir, l.code+"_parametres", u)
 		u.openAudioMenu()
@@ -107,6 +117,9 @@ func TestGuideShots(t *testing.T) {
 		look.tab = 0
 		u.OpenLook()
 		shotPNG(t, dir, l.code+"_personnaliser", u)
+		look.tab = 1
+		shotPNG(t, dir, l.code+"_ecritures", u)
+		look.tab = 0
 		u.closeOverlay()
 		u.licShow = true
 		shotPNG(t, dir, l.code+"_licence", u)
