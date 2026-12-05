@@ -1,0 +1,18 @@
+== APK distribué
+OK    écran en paysage (640x320)
+état (1299, 590308, 0, 0)
+OK    la sortie audio tourne (rappels audio : 1299)
+OK    AAudio ouvert : audio ouvert : 48000 Hz, rafale 960, tampon 2116
+OK    pas de plantage au démarrage
+état (2576, 1166400, 0, 3)
+OK    en mode démo, les touches jouent (notes : 3)
+== APK de test
+état (1289, 584640, 0, 3)
+OK    3 appuis sur le clavier = 3 notes (notes : 3)
+OK    du son est produit (images sonores : 584640)
+OK    l'écran change quand on ouvre le piano tactile
+état (2885, 1304640, 0, 29)
+OK    touches du piano tactile : notes jouées 3 -> 29
+état (4162, 1881508, 0, 29)
+OK    l'audio repart après la pause
+OK    aucun plantage pendant tout le test
