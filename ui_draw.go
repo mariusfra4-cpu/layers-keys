@@ -869,7 +869,7 @@ func (u *UI) drawKeyboard(c *Canvas) {
 	k := hmix(1469598103934665603, uint64(look.on)<<16|uint64(look.white)<<8|uint64(look.black))
 	k = hmix(k, uint64(n))
 	var bits [2]uint64
-	for i := 0; i < 128 && i < len(u.counts); i++ {
+	for i := 0; i < 128; i++ { // counts est une table : on parcourt toutes les notes (pas len(counts))
 		if u.counts[i] > 0 {
 			bits[i/64] |= 1 << (i % 64)
 		}

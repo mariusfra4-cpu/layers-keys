@@ -59,3 +59,29 @@ func TestFondVerreApresGeste(t *testing.T) {
 		}
 	}
 }
+
+// les touches jouées s'allument à chaque nouvel accord (le dessin gardé en mémoire ne doit pas resservir)
+func TestClavierSuitLesNotes(t *testing.T) {
+	u, _, _ := newTestUI(t, "")
+	c := NewCanvas(WinW, WinH)
+	SharedTextRenderer().Attach(c)
+	px := func(n int) uint32 {
+		x := u.whiteX[n] + whiteW/2
+		return c.Pix[(kbY+whiteH-30)*c.PW+x]
+	}
+	u.Draw(c)
+	off := px(60)
+	u.MidiMsg(0x90 | 60<<8 | 100<<16)
+	u.MidiMsg(0x90 | 64<<8 | 100<<16)
+	u.Draw(c)
+	if px(60) == off || px(64) == off {
+		t.Fatal("les notes jouées ne s'allument pas sur le clavier")
+	}
+	u.MidiMsg(0x80 | 60<<8)
+	u.MidiMsg(0x80 | 64<<8)
+	u.MidiMsg(0x90 | 67<<8 | 100<<16)
+	u.Draw(c)
+	if px(60) != off || px(67) == off {
+		t.Fatal("le clavier garde l'ancien accord")
+	}
+}
