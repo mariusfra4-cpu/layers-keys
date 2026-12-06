@@ -27,6 +27,10 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     addAndMakeVisible (stageBtn);
     addAndMakeVisible (masterBar);
     stageBtn.onClick = [this] { openStage(); };
+    leftTgl.setTooltip (L ("Rentrer / sortir les librairies", "Hide / show the libraries", "Ocultar / mostrar las librer\xc3\xadas"));
+    rightTgl.setTooltip (L ("Rentrer / sortir les effets", "Hide / show the effects", "Ocultar / mostrar los efectos"));
+    leftTgl.onClick = [this] { setSides (! leftOpen, rightOpen); };
+    rightTgl.onClick = [this] { setSides (leftOpen, ! rightOpen); };
     library.onChooseFolder = [this] (bool crowdTab) { chooseFolder (crowdTab); };
     library.onChooseFiles = [this] (bool crowdTab) { chooseFiles (crowdTab); };
     gear.onClick = [this] { openSettings(); };
@@ -60,9 +64,11 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     for (auto* b : { &playBtn, &stopBtn, &loopBtn, &stopAllBtn, &finBtn }) addAndMakeVisible (*b);
     loopAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.params, "loop", loopBtn);
     lastScale = uiSettings().scale;
+    leftOpen = uiSettings().leftPanel; rightOpen = uiSettings().rightPanel;   // côtés comme à la dernière ouverture
     lastSettings = settingsVersion();
     retranslate();
     setSize (W, H);
+    for (auto* t : { &leftTgl, &rightTgl }) addAndMakeVisible (*t);   // au-dessus de l'espace et des côtés
     lastMs = juce::Time::getMillisecondCounter();
     // dans un logiciel de musique, l'écran est partagé avec lui : un peu moins d'images, le DAW reste fluide
     startTimerHz (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone ? 30 : 24);
@@ -99,6 +105,7 @@ void MainView::applySettings()
 {
     const auto st = uiSettings();
     theme::apply (st);
+    if (st.leftPanel != leftOpen || st.rightPanel != rightOpen) { leftOpen = st.leftPanel; rightOpen = st.rightPanel; resized(); }
     look.refreshColours();
     sendLookAndFeelChange();
     // boutons de lecture posés sur l'espace : texte blanc sur fond sombre, encre du thème en Clair
@@ -373,6 +380,15 @@ void MainView::timerCallback()
     }
 }
 
+void MainView::setSides (bool leftShown, bool rightShown)
+{
+    leftOpen = leftShown; rightOpen = rightShown;
+    auto u = uiSettings();
+    if (u.leftPanel != leftOpen || u.rightPanel != rightOpen) { u.leftPanel = leftOpen; u.rightPanel = rightOpen; setUiSettings (u); }
+    resized();
+    repaint();
+}
+
 void MainView::resized()
 {
     auto r = getLocalBounds().reduced (12);
@@ -382,8 +398,14 @@ void MainView::resized()
     stageBtn.setBounds (top.getRight() - 120, top.getY() + 18, 48, 48);
     masterBar.setBounds (top.getRight() - 440, top.getY() + 20, 180, 46);     // à gauche du vumètre
     r.removeFromBottom (38);
-    library.setBounds (r.removeFromLeft (370));
-    fxPanel.setBounds (r.removeFromRight (330));
+    library.setVisible (leftOpen);
+    fxPanel.setVisible (rightOpen);
+    if (leftOpen) library.setBounds (r.removeFromLeft (370));
+    if (rightOpen) fxPanel.setBounds (r.removeFromRight (330));
+    // poignées : au bord intérieur de chaque côté, à mi-hauteur
+    leftTgl.open = leftOpen; rightTgl.open = rightOpen;
+    leftTgl.setBounds (juce::Rectangle<int> (26, 84).withCentre ({ r.getX() + (leftOpen ? 0 : 6), r.getCentreY() }));
+    rightTgl.setBounds (juce::Rectangle<int> (26, 84).withCentre ({ r.getRight() - (rightOpen ? 0 : 6), r.getCentreY() }));
 
     // centre : l'espace couvre toute la zone, l'anneau flotte dessus
     space.setBounds (r);
@@ -475,7 +497,7 @@ void MainView::paintOverChildren (juce::Graphics& g)
                                : us.midiKeyMode == 1 ? L ("MIDI \xc2\xb7 les notes ne changent pas la tonalit\xc3\xa9", "MIDI \xc2\xb7 notes don't change the key", "MIDI \xc2\xb7 las notas no cambian la tonalidad")
                                                      : L ("MIDI \xc2\xb7 chaque note choisit la tonalit\xc3\xa9", "MIDI \xc2\xb7 every note picks the key", "MIDI \xc2\xb7 cada nota elige la tonalidad");
     g.drawText (midiTxt, ft.withTrimmedLeft (16), juce::Justification::centredLeft);
-    auto tf = theme::title (11.5f); tf.setExtraKerningFactor (0.3f);
+    auto tf = theme::logo (11.5f); tf.setExtraKerningFactor (0.3f);   // le nom SPACEPAD : police d'origine
     g.setFont (tf);
     g.setColour (theme::text.withAlpha (0.75f));
     g.drawText (U ("SPACEPAD \xc2\xb7 BY JB PRAISE"), ft, juce::Justification::centred);

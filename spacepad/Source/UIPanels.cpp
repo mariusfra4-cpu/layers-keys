@@ -1259,6 +1259,7 @@ void SettingsOverlay::load()
     s = uiSettings();
     accent = s.accent; themeIdx = s.theme; bgIdx = s.background; vizIdx = s.viz; namesIdx = s.solfegeNames ? 1 : 0;
     sizeIdx = s.scale <= 90 ? 0 : s.scale <= 100 ? 1 : s.scale <= 125 ? 2 : 3;
+    textSizeIdx = s.textSize;
     langIdx = (int) lang(); animIdx = s.animations ? 1 : 0; awakeIdx = s.keepAwake ? 1 : 0;
     keyModeIdx = s.midiKeyMode;
     fadeIdx = 1;
@@ -1274,6 +1275,8 @@ void SettingsOverlay::save()
     const auto keep = uiSettings();             // valeurs changées ailleurs pendant que la fenêtre est ouverte (MIDI appris)
     s.midiMap = keep.midiMap; s.zoneLow = keep.zoneLow;
     s.accent = accent; s.theme = themeIdx; s.background = bgIdx; s.viz = vizIdx; s.solfegeNames = namesIdx == 1;
+    s.textSize = juce::jlimit (0, 2, textSizeIdx);
+    s.leftPanel = keep.leftPanel; s.rightPanel = keep.rightPanel;
     s.scale = sizes[juce::jlimit (0, 3, sizeIdx)]; s.animations = animIdx == 1; s.keepAwake = awakeIdx == 1;
     s.brightness = (float) brightness.getValue(); s.speed = (float) speed.getValue();
     s.midiKeyMode = keyModeIdx; s.fadeSeconds = fadeChoices[juce::jlimit (0, 3, fadeIdx)]; s.copySounds = copyIdx == 1;
@@ -1365,13 +1368,16 @@ void SettingsOverlay::resized()
         seg ({ L ("NOMS DES NOTES", "NOTE NAMES", "NOMBRES DE LAS NOTAS"), { { "C D E", {} }, { L ("Do R\xc3\xa9 Mi", "Do Re Mi", "Do Re Mi"), {} } }, &namesIdx, right.removeFromTop (60) });
         left.removeFromTop (10); right.removeFromTop (10);
         seg ({ L ("TAILLE DE L'INTERFACE", "INTERFACE SIZE", "TAMA\xc3\x91O DE LA INTERFAZ"), { { "90 %", {} }, { "100 %", {} }, { "125 %", {} }, { "150 %", {} } }, &sizeIdx, left.removeFromTop (60) });
-        seg ({ L ("LANGUE", "LANGUAGE", "IDIOMA"), { { U ("Fran\xc3\xa7""ais"), {} }, { "English", {} }, { U ("Espa\xc3\xb1ol"), {} } }, &langIdx, right.removeFromTop (60) });
+        seg ({ L ("TAILLE DES \xc3\x89""CRITURES", "TEXT SIZE", "TAMA\xc3\x91O DEL TEXTO"), { { L ("Normale", "Normal", "Normal"), {} }, { L ("Grande", "Large", "Grande"), {} }, { L ("Tr\xc3\xa8s grande", "Extra large", "Muy grande"), {} } }, &textSizeIdx, right.removeFromTop (60) });
         left.removeFromTop (10); right.removeFromTop (10);
         seg ({ L ("ANIMATIONS", "ANIMATIONS", "ANIMACIONES"), { { L ("D\xc3\xa9sactiv\xc3\xa9""es", "Off", "Desactivadas"), {} }, { L ("Activ\xc3\xa9""es", "On", "Activadas"), {} } }, &animIdx, left.removeFromTop (60) });
+        seg ({ L ("LANGUE", "LANGUAGE", "IDIOMA"), { { U ("Fran\xc3\xa7""ais"), {} }, { "English", {} }, { U ("Espa\xc3\xb1ol"), {} } }, &langIdx, right.removeFromTop (60) });
+        left.removeFromTop (10); right.removeFromTop (10);
         if (! inPlugin)   // dans un logiciel de musique, c'est lui (et Windows) qui gèrent l'écran
-            seg ({ L ("GARDER L'\xc3\x89""CRAN ALLUM\xc3\x89", "KEEP THE SCREEN ON", "MANTENER LA PANTALLA ENCENDIDA"), { { L ("Non", "No", "No"), {} }, { L ("Oui, pendant le jeu", "Yes, while playing", "S\xc3\xad, al tocar"), {} } }, &awakeIdx, right.removeFromTop (60) });
-        else right.removeFromTop (60);
-        left.removeFromTop (10);
+        {
+            seg ({ L ("GARDER L'\xc3\x89""CRAN ALLUM\xc3\x89", "KEEP THE SCREEN ON", "MANTENER LA PANTALLA ENCENDIDA"), { { L ("Non", "No", "No"), {} }, { L ("Oui, pendant le jeu", "Yes, while playing", "S\xc3\xad, al tocar"), {} } }, &awakeIdx, left.removeFromTop (60) });
+            left.removeFromTop (10);
+        }
         seg ({ L ("FOND DES CROWDS (MODE CROWD)", "CROWDS BACKGROUND (CROWD MODE)", "FONDO DE LOS CROWDS (MODO CROWD)"),
                { { L ("Photo douce", "Soft photo", "Foto suave"), {} }, { L ("Photo naturelle", "Natural photo", "Foto natural"), {} },
                  { L ("Photo teinte Spacepad", "Spacepad-tinted photo", "Foto tono Spacepad"), {} }, { L ("Salle dessin\xc3\xa9""e", "Drawn hall", "Sala dibujada"), {} } },

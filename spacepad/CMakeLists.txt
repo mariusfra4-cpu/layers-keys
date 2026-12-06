@@ -30,8 +30,10 @@ if(APPLE)
   list(APPEND SPACEPAD_FORMATS AU)
 endif()
 
-# polices intégrées (Michroma pour le logo, Inter pour le texte : licences libres OFL)
+# polices intégrées (Jost comme Layers Keys ; Inter pour les symboles absents de Jost : licences libres OFL)
 juce_add_binary_data(SpacepadData SOURCES
+  resources/fonts/Jost-Medium.ttf
+  resources/fonts/Jost-Bold.ttf
   resources/fonts/Michroma-Regular.ttf
   resources/fonts/Inter-Regular.ttf
   resources/fonts/Inter-SemiBold.ttf

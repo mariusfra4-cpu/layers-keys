@@ -23,7 +23,8 @@ namespace theme
     const juce::Colour green { 0xff5cffb0 }, red { 0xffff6b6b };
     void apply (const UiSettings&);
     juce::Colour accentChoice (int index);
-    juce::Font title (float h);                   // Michroma (logo, tonalités)
+    juce::Font title (float h);                   // Jost Bold (titres, tonalités), comme Layers Keys
+    juce::Font logo (float h);                    // Michroma : le nom SPACEPAD seulement
     juce::Font ui (float h, int weight = 0);      // Inter : 0 normal, 1 demi-gras, 2 gras
     juce::Colour colourFor (const juce::String& name);
 }
@@ -340,7 +341,7 @@ private:
     std::function<void()> changed;
     UiSettings s;
     int page = 0;
-    int accent = 0, themeIdx = 0, bgIdx = 0, vizIdx = 0, namesIdx = 0, sizeIdx = 1, langIdx = 0, animIdx = 1, awakeIdx = 1;
+    int accent = 0, themeIdx = 0, bgIdx = 0, vizIdx = 0, namesIdx = 0, sizeIdx = 1, langIdx = 0, animIdx = 1, awakeIdx = 1, textSizeIdx = 0;
     int keyModeIdx = 0, fadeIdx = 1, copyIdx = 0, crowdBgIdx = 0, dawRecIdx = 0;
     juce::TextButton clearRecBtn, keepKeysBtn;
     juce::Rectangle<int> recListArea, recInfoArea;
@@ -412,6 +413,17 @@ public:
     void paintButton (juce::Graphics&, bool over, bool down) override;
 private:
     juce::String icon;
+};
+
+// Poignée pour rentrer / sortir un côté (librairies à gauche, effets à droite)
+class SideToggle : public juce::Button
+{
+public:
+    explicit SideToggle (bool leftSide) : juce::Button (leftSide ? "gauche" : "droite"), left (leftSide) {}
+    bool open = true;
+    void paintButton (juce::Graphics&, bool over, bool down) override;
+private:
+    bool left;
 };
 
 // Écran « Autoriser Spacepad sur cet ordinateur » : code de l'ordinateur, clé de licence, démo de 3 jours
@@ -569,6 +581,11 @@ private:
     CrowdStage crowdStage { proc };
     void setCenterView (int v);
     IconButton stageBtn { "stage" };
+    SideToggle leftTgl { true }, rightTgl { false };
+    bool leftOpen = true, rightOpen = true;
+public:
+    void setSides (bool leftShown, bool rightShown);       // côtés rentrés / sortis (aussi pour les tests)
+private:
     std::unique_ptr<StageOverlay> stage;
     std::unique_ptr<TaskOverlay> task;
     std::unique_ptr<LicenceOverlay> licenceView;

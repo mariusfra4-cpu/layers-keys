@@ -39,6 +39,8 @@ struct UiSettings
     int centerView = 0;       // centre de l'écran : 0 PAD (galaxie et tonalités), 1 CROWD (grande salle et crowds)
     int fxPage = 0;           // panneau des effets : 0 PAD, 1 CROWD
     int dawRecord = 0;        // enregistrer avec le logiciel de musique : 0 automatique, 1 désactivé
+    int textSize = 0;         // taille des écritures : 0 normale, 1 grande, 2 très grande (comme Layers Keys)
+    bool leftPanel = true, rightPanel = true;   // côtés sortis (librairies à gauche, effets à droite)
     int crowdBg = 0;          // fond du mode CROWD : 0 photo douce, 1 photo naturelle, 2 photo teinte Spacepad, 3 salle dessinée
 };
 
@@ -49,4 +51,5 @@ juce::String midiCodeName (int code);            // « CC 64 », « Note C2 », 
 UiSettings uiSettings();
 void setUiSettings (const UiSettings&);           // change et enregistre
 int settingsVersion();                            // augmente à chaque changement (pour redessiner)
+float textScale();                                // 1, 1.12 ou 1.24 selon la taille des écritures
 }

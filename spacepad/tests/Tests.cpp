@@ -426,6 +426,38 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
         if (auto os = f.createOutputStream()) png.writeImageToStream (img, *os);
         CHECK (f.getSize() > 10000, "capture Pad Library");
 
+        // côtés rentrés : gardés pour la prochaine ouverture ; taille des écritures enregistrée
+        v.setSides (false, true);
+        CHECK (! uiSettings().leftPanel && uiSettings().rightPanel, "cote gauche rentre : garde dans les reglages");
+        v.setSides (true, true);
+        { auto u = uiSettings(); u.textSize = 2; setUiSettings (u); }
+        CHECK (std::abs (textScale() - 1.24f) < 0.001f, "ecritures tres grandes : x1,24 (comme Layers Keys)");
+        { auto u = uiSettings(); u.textSize = 0; setUiSettings (u); }
+        CHECK (std::abs (textScale() - 1.0f) < 0.001f, "ecritures normales");
+        // aperçu : côtés rentrés
+        if (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_PREVIEW", {}).isNotEmpty())
+        {
+            auto shot = [&] (bool l, bool r, const char* name)
+            {
+                v.setSides (l, r);
+                v.animateForTests (0.5f);
+                auto im = v.createComponentSnapshot (v.getLocalBounds(), true, 2.0f);
+                auto ff = outDir.getChildFile (name);
+                ff.deleteFile();
+                if (auto os = ff.createOutputStream()) png.writeImageToStream (im, *os);
+            };
+            shot (false, true, "apercu_gauche_rentree.png");
+            shot (true, false, "apercu_droite_rentree.png");
+            shot (false, false, "apercu_deux_rentres.png");
+            v.setSides (true, true);
+            for (int ts : { 1, 2 })
+            {
+                auto u = uiSettings(); u.textSize = ts; setUiSettings (u);
+                v.applySettings();
+                shot (true, true, ts == 1 ? "apercu_ecritures_grandes.png" : "apercu_ecritures_tres_grandes.png");
+            }
+            { auto u = uiSettings(); u.textSize = 0; setUiSettings (u); v.applySettings(); }
+        }
         // onglet Crowd
         for (auto* c : v.getChildren())
             if (auto* lp = dynamic_cast<LibraryPanel*> (c)) lp->showTab (true);

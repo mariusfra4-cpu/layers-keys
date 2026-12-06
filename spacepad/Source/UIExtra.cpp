@@ -157,7 +157,7 @@ void LicenceOverlay::paint (juce::Graphics& g)
     g.setColour (juce::Colours::white.withAlpha (0.12f));
     g.drawRoundedRectangle (c.reduced (0.5f), 30.0f, 1.0f);
     auto r = c.reduced (46, 40);
-    auto tf = theme::title (28.0f); tf.setExtraKerningFactor (0.26f);
+    auto tf = theme::logo (28.0f); tf.setExtraKerningFactor (0.26f);
     g.setFont (tf); g.setColour (juce::Colours::white);
     g.drawText ("SPACEPAD", r.removeFromTop (36), juce::Justification::centredLeft);
     auto by = theme::ui (11.5f, 2); by.setExtraKerningFactor (0.4f);
@@ -413,5 +413,24 @@ void TaskOverlay::paint (juce::Graphics& g)
     auto fill = bar.withWidth (juce::jmax (12.0f, bar.getWidth() * (float) progress.load()));
     g.setGradientFill (juce::ColourGradient (theme::accent, fill.getTopLeft(), theme::violet, fill.getTopRight(), false));
     g.fillRoundedRectangle (fill, 6.0f);
+}
+}
+
+namespace spacepad
+{
+void SideToggle::paintButton (juce::Graphics& g, bool over, bool down)
+{
+    auto r = getLocalBounds().toFloat().reduced (2);
+    if (down) r = r.reduced (1);
+    glassShape (g, r, r.getWidth() * 0.5f, over, theme::ink);
+    // flèche : vers l'extérieur pour rentrer le côté, vers l'intérieur pour le sortir
+    const bool pointLeft = left == open;
+    const auto cx = r.getCentreX(), cy = r.getCentreY(), s = r.getWidth() * 0.18f;
+    juce::Path p;
+    p.startNewSubPath (cx + (pointLeft ? s : -s), cy - s * 1.6f);
+    p.lineTo (cx + (pointLeft ? -s : s), cy);
+    p.lineTo (cx + (pointLeft ? s : -s), cy + s * 1.6f);
+    g.setColour (theme::text.withAlpha (over ? 1.0f : 0.8f));
+    g.strokePath (p, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 }

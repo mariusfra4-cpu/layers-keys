@@ -52,6 +52,9 @@ static void loadSetting()
             u.viz = gi ("viz", 0, 0, 3);
             u.solfegeNames = gb ("solfege", false);
             u.scale = gi ("scale", 100, 90, 150);
+            u.textSize = gi ("textSize", 0, 0, 2);
+            u.leftPanel = gb ("leftPanel", true);
+            u.rightPanel = gb ("rightPanel", true);
             u.animations = gb ("animations", true);
             u.keepAwake = gb ("keepAwake", true);
             u.midiKeyMode = gi ("midiKeyMode", 0, 0, 2);
@@ -98,6 +101,9 @@ static void saveAll()
     o->setProperty ("viz", ui.viz);
     o->setProperty ("solfege", ui.solfegeNames);
     o->setProperty ("scale", ui.scale);
+    o->setProperty ("textSize", ui.textSize);
+    o->setProperty ("leftPanel", ui.leftPanel);
+    o->setProperty ("rightPanel", ui.rightPanel);
     o->setProperty ("animations", ui.animations);
     o->setProperty ("keepAwake", ui.keepAwake);
     o->setProperty ("midiKeyMode", ui.midiKeyMode);
@@ -147,6 +153,21 @@ void setUiSettings (const UiSettings& u)
 }
 
 int settingsVersion() { return version.load(); }
+
+float textScale()
+{
+    // lu à chaque dessin : gardé en mémoire, recalculé seulement quand les réglages changent
+    static std::atomic<int> seen { -1 };
+    static std::atomic<float> mul { 1.0f };
+    const int v = version.load();
+    if (seen.load() != v)
+    {
+        static const float m[] = { 1.0f, 1.12f, 1.24f };
+        mul = m[juce::jlimit (0, 2, uiSettings().textSize)];
+        seen = v;
+    }
+    return mul.load();
+}
 
 bool reloadLangIfChanged()
 {

@@ -13,17 +13,24 @@ static juce::Typeface::Ptr face (const char* data, int size)
 {
     return juce::Typeface::createSystemTypefaceFor (data, (size_t) size);
 }
-juce::Font title (float h)
+juce::Font logo (float h)
 {
+    // le nom SPACEPAD garde sa police d'origine
     static auto tf = face (BinaryData::MichromaRegular_ttf, BinaryData::MichromaRegular_ttfSize);
     return juce::Font (juce::FontOptions().withTypeface (tf).withHeight (h));
 }
+juce::Font title (float h)
+{
+    // même police que Layers Keys : Jost Bold pour les titres
+    static auto tf = face (BinaryData::JostBold_ttf, BinaryData::JostBold_ttfSize);
+    return juce::Font (juce::FontOptions().withTypeface (tf).withHeight (h * 1.18f));
+}
 juce::Font ui (float h, int weight)
 {
-    static auto r = face (BinaryData::InterRegular_ttf, BinaryData::InterRegular_ttfSize);
-    static auto s = face (BinaryData::InterSemiBold_ttf, BinaryData::InterSemiBold_ttfSize);
-    static auto b = face (BinaryData::InterBold_ttf, BinaryData::InterBold_ttfSize);
-    return juce::Font (juce::FontOptions().withTypeface (weight == 2 ? b : weight == 1 ? s : r).withHeight (h));
+    // comme Layers Keys : Jost Medium pour le texte, Jost Bold pour le gras
+    static auto r = face (BinaryData::JostMedium_ttf, BinaryData::JostMedium_ttfSize);
+    static auto b = face (BinaryData::JostBold_ttf, BinaryData::JostBold_ttfSize);
+    return juce::Font (juce::FontOptions().withTypeface (weight >= 1 ? b : r).withHeight (h * 1.08f * textScale()));
 }
 juce::Colour colourFor (const juce::String& name)
 {
@@ -319,7 +326,7 @@ void Header::paint (juce::Graphics& g)
         logoImg = makeCacheImage (juce::roundToInt (290 * px), juce::roundToInt (56 * px));
         juce::Graphics lg (logoImg);
         lg.addTransform (juce::AffineTransform::scale (px));
-        glowText (lg, "SPACEPAD", theme::title (25.0f), { 14, 12, 260, 32 }, juce::Justification::centredLeft, theme::light ? theme::text : juce::Colour (0xfff2f6ff), theme::accent.withAlpha (theme::light ? 0.25f : 0.45f), (int) (14 * px), 0.22f);
+        glowText (lg, "SPACEPAD", theme::logo (25.0f), { 14, 12, 260, 32 }, juce::Justification::centredLeft, theme::light ? theme::text : juce::Colour (0xfff2f6ff), theme::accent.withAlpha (theme::light ? 0.25f : 0.45f), (int) (14 * px), 0.22f);
     }
     g.setOpacity (1.0f);
     g.drawImage (logoImg, juce::Rectangle<float> (14, 6, 290, 56));
