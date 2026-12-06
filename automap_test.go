@@ -130,6 +130,14 @@ func TestNomsSansTimbreNiAuteur(t *testing.T) {
 		"Kontakt Warm Pad":       "Warm Pad",
 		"Strings (Kontakt)":      "Strings",
 		"Contact - Soft Piano":   "Soft Piano",
+		"VP Soft Pad S90 by":     "VP Soft Pad S90",
+		"Warm Pad (by)":          "Warm Pad",
+		"GFX 4 PAD Shimmer":      "PAD Shimmer",
+		"GFX 5 Pad Pacific 3s":   "Pad Pacific 3s",
+		"GFX 6 PAD VOXAN3":       "PAD VOXAN3",
+		"GFX_12_Bell":            "Bell",
+		"Pad GFX":                "Pad",
+		"Stand By":               "Stand By",
 	} {
 		if got := soundName(in); got != want {
 			t.Errorf("%q → %q, attendu %q", in, got, want)

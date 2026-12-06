@@ -244,7 +244,7 @@ func sortLib(s []LibSound) {
 		if s[a].Cat != s[b].Cat {
 			return s[a].Cat < s[b].Cat
 		}
-		na, nb := foldName(s[a].Name), foldName(s[b].Name)
+		na, nb := foldName(soundName(s[a].Name)), foldName(soundName(s[b].Name))
 		if na != nb {
 			return na < nb
 		}

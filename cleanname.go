@@ -18,10 +18,17 @@ var (
 	reTimbre = regexp.MustCompile(`(?i)\btimb(?:r(?:e|es)?)?\b`)
 	// « Contact » / « Kontakt » (nom du lecteur d'échantillons d'origine), devant, au milieu ou à la fin
 	reContact = regexp.MustCompile(`(?i)[\(\[]?\s*\b(?:contact|kontakt)\b\s*[\)\]]?`)
+	// préfixe de banque « GFX », avec ou sans numéro (« GFX 4 PAD Shimmer », « GFX_12 Bell »)
+	reGFX = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])gfx[\s_\-.:]*\d{0,4}(?:[\s_\-.:)]+|$)`)
+	// « by » ou « par » seul à la fin (signature coupée : « VP Soft Pad S90 by ») ; « Stand By » reste
+	reByEnd = regexp.MustCompile(`[\s(\[]+(?:prod\.?\s+)?(?:by|BY|par|PAR)\s*[\)\]]?\s*$`)
 )
 
 func soundName(s string) string {
 	o := strings.TrimSpace(s)
+	if t := reGFX.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
+		o = strings.TrimSpace(t)
+	}
 	if t := reSerial.ReplaceAllString(o, ""); strings.TrimFunc(t, func(r rune) bool { return !unicode.IsLetter(r) }) != "" {
 		o = t
 	}
@@ -31,6 +38,9 @@ func soundName(s string) string {
 		if t := o[:m[0]]; strings.IndexFunc(t, unicode.IsLetter) >= 0 && catFromName(o[m[0]:]) < 0 && iconFromName(o[m[0]:]) < 0 {
 			o = t
 		}
+	}
+	if t := reByEnd.ReplaceAllString(o, ""); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
+		o = t
 	}
 	if t := reTimbre.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
 		o = t
