@@ -93,7 +93,7 @@ func init() {
 		"doux, élégant":          {"soft, elegant", "suave, elegante"},
 		"frais, épuré":           {"fresh, clean", "fresco, depurado"},
 		"scène, lumière chaude":  {"stage, warm light", "escenario, luz cálida"},
-		"Assortie au thème":      {"Matches the theme", "A juego con el tema"},
+		"Assortie au thème":      {"Matches the theme", "Como el tema"},
 		"Champagne":              {"Champagne", "Champán"},
 		"Perle":                  {"Pearl", "Perla"},
 		"Or doux":                {"Soft gold", "Oro suave"},

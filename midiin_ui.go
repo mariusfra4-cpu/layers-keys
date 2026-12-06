@@ -132,7 +132,7 @@ func (u *UI) setMidiInSection(s *setRow) {
 		c.GlowCircle(float64(x+22), cy, 4, 6, dot, 0.35)
 		c.Circle(float64(x+22), cy, 4.5, dot, 1)
 		drawSetIcon(c, setTabJeu, float64(x+48), cy, colText2)
-		c.Text(x+68, ly+lineH/2-17, w-330, 20, d.Name, fontMdB, colText, 0)
+		c.TextRaw(x+68, ly+lineH/2-17, w-330, 20, d.Name, fontMdB, colText, 0)
 		c.Text(x+68, ly+lineH/2+2, w-330, 14, st, fontXs, stc, 0)
 		// lumière d'activité : s'allume quand une note arrive de ce clavier
 		act := !d.Off && !d.Busy && u.midiActive(i)

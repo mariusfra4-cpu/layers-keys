@@ -13,7 +13,7 @@ func init() {
 		"Clavier MIDI désactivé — rallume-le dans Paramètres › Audio":                   {"MIDI keyboard turned off — turn it back on in Settings › Audio", "Teclado MIDI desactivado — vuelve a activarlo en Ajustes › Audio", "Teclado MIDI desativado — ative-o de novo em Ajustes › Áudio"},
 		"Aucun clavier MIDI détecté — branche-le, puis « Actualiser MIDI »":             {"No MIDI keyboard found — plug it in, then « Refresh MIDI »", "Ningún teclado MIDI detectado — conéctalo y luego « Actualizar MIDI »", "Nenhum teclado MIDI detectado — conecte-o e depois « Atualizar MIDI »"},
 		"Clavier MIDI occupé par un autre logiciel — ferme-le puis « Actualiser MIDI »": {"MIDI keyboard used by another program — close it, then « Refresh MIDI »", "Teclado MIDI ocupado por otro programa — ciérralo y luego « Actualizar MIDI »", "Teclado MIDI ocupado por outro programa — feche-o e depois « Atualizar MIDI »"},
-		"Arrondie":                    {"Rounded", "Redondeada", "Arredondada"},
+		"Arrondie":                    {"Rounded", "Redonda", "Redonda"},
 		"MOLETTE : AUCUN EFFET":       {"WHEEL: NO EFFECT", "RUEDA: SIN EFECTO", "RODA: SEM EFEITO"},
 		"MOLETTE : VIBRATO":           {"WHEEL: VIBRATO", "RUEDA: VIBRATO", "RODA: VIBRATO"},
 		"MOLETTE : OUVERTURE DU PAD":  {"WHEEL: PAD OPENING", "RUEDA: APERTURA DEL PAD", "RODA: ABERTURA DO PAD"},
@@ -23,6 +23,10 @@ func init() {
 		"Grande":                      {"Large", "Grande", "Grande"},
 		"Très grande":                 {"Extra large", "Muy grande", "Muito grande"},
 		"AFTERTOUCH":                  {"AFTERTOUCH", "AFTERTOUCH", "AFTERTOUCH"},
+		"Machine à écrire":            {"Typewriter", "Máquina de escribir", "Máquina de escrever"},
+		"Machine":                     {"Typewriter", "Máquina", "Máquina"},
+		"MME (ancien)":                {"MME (legacy)", "MME (antiguo)", "MME (antigo)"},
+		"WASAPI (exclusif)":           {"WASAPI (exclusive)", "WASAPI (exclusivo)", "WASAPI (exclusivo)"},
 	} {
 		if _, ok := trTable[k]; !ok {
 			trTable[k] = [2]string{v[0], v[1]}

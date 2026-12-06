@@ -62,6 +62,23 @@ func newReverb() *reverb {
 	return r
 }
 
+// clear vide la queue de réverbération (bouton Panique).
+func (r *reverb) clear() {
+	for i := range r.cl {
+		r.cl[i].clear()
+		r.cr[i].clear()
+	}
+	for i := range r.al {
+		clear(r.al[i].buf)
+		clear(r.ar[i].buf)
+	}
+}
+
+func (c *combF) clear() {
+	clear(c.buf)
+	c.store = 0
+}
+
 // ajoute la réverbération à (l, r) ; amt = 0..1 ; send = signal envoyé en plus à la réverbération (peut être nil)
 func (r *reverb) process(l, rr, send []float64, amt, sendAmt float64) {
 	wet := amt * 2.2

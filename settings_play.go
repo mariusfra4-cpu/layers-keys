@@ -140,10 +140,18 @@ func (u *UI) drawVelocity(c *Canvas, r rect) {
 		}
 		u.setVel(cfg.VelGamma, lo, hi)
 	}, 1)
-	c.Text(rx, r.y+220, rw, 14, T("Douce : le son reste doux, il faut frapper fort pour du volume."), fontXs, colText2, 0)
-	c.Text(rx, r.y+238, rw, 14, T("Dure : une frappe légère sonne déjà fort."), fontXs, colText2, 0)
-	c.Text(rx, r.y+256, rw, 14, T("Fixe : toutes les notes sonnent pareil (orgue)."), fontXs, colText2, 0)
-	c.Text(rx, r.y+300, rw, 16, Tf("Courbe actuelle : %s", u.velText()), fontSm, colGold, 0)
+	// explications : coupées sur plusieurs lignes si la langue ou la taille des écritures les allonge
+	ly := r.y + 216
+	lh := int(15 * textScale())
+	for _, t := range []string{"Douce : le son reste doux, il faut frapper fort pour du volume.", "Dure : une frappe légère sonne déjà fort.", "Fixe : toutes les notes sonnent pareil (orgue)."} {
+		lines, _ := wrapName(T(t), fontXs, rw, 3, false)
+		for _, l := range lines {
+			c.TextRaw(rx, ly, rw, lh, l, fontXs, colText2, 0)
+			ly += lh
+		}
+		ly += 3
+	}
+	c.Text(rx, maxi(r.y+300, ly+6), rw, 16, Tf("Courbe actuelle : %s", u.velText()), fontSm, colGold, 0)
 }
 
 // le point (x, y) de la case est un point par lequel la courbe doit passer

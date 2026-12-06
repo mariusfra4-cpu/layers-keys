@@ -522,7 +522,7 @@ func (u *UI) drawPresets(c *Canvas) {
 			lines, f, lh := fitName(name, tw-2)
 			ty := r.y + (r.h-len(lines)*lh)/2
 			for k, l := range lines {
-				c.Text(r.x+32, ty+k*lh, tw, lh+1, l, f, colText, 0)
+				c.TextRaw(r.x+32, ty+k*lh, tw, lh+1, l, f, colText, 0)
 			}
 		} else {
 			drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
@@ -655,6 +655,10 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	if u.labels[i] == "" && !empty {
 		name = soundName(name)
 	}
+	txt := c.TextRaw // nom du son ou nom donné par le musicien : jamais traduit
+	if empty && u.labels[i] == "" {
+		txt = c.Text // « Piste vide »
+	}
 	showCat := empty // le nom seul, sans « SF2 · … » en dessous
 	if u.isLoading(i) {
 		cat, showCat = "CHARGEMENT…", true
@@ -672,9 +676,9 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	}
 	hold := len(u.eng.HoldChord(i)) > 0
 	if showCat || hold {
-		c.Text(x+86, y+7, nw, 20, name, fontMdB, tc, 0)
+		txt(x+86, y+7, nw, 20, name, fontMdB, tc, 0)
 	} else {
-		c.Text(x+86, y, nw, rowH, name, fontMdB, tc, 0)
+		txt(x+86, y, nw, rowH, name, fontMdB, tc, 0)
 	}
 	if hc := u.eng.HoldChord(i); len(hc) > 0 { // HOLD verrouillé : cadenas + nom de l'accord gardé, à la place de la catégorie
 		lbl := u.namer.Detect(hc).Name
@@ -1205,6 +1209,8 @@ func (u *UI) drawOverlay(c *Canvas) {
 		subW := 190
 		if it.sub == "" {
 			subW = 0
+		} else if sw := textWidth(T(it.sub), fontXs) + 4; sw > subW { // le petit texte de droite s'élargit s'il le faut
+			subW = mini(sw, r.w-textWidth(T(it.text), fontMd)-40)
 		}
 		c.Text(r.x+10, r.y, r.w-subW-24, r.h, it.text, fontMd, colText, 0)
 		if it.sub != "" {

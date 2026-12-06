@@ -203,6 +203,8 @@ type Engine struct {
 	velTab            atomic.Pointer[[128]uint8]
 	bendRaw           int
 	revHold           int
+	panicReq          int32 // Panique demandée : l'audio coupe aussi réverb et échos (fondu court)
+	panicN, panicLen  int
 	send              []float64
 	sustain, sost     bool
 	soft              bool
@@ -739,6 +741,7 @@ func (e *Engine) Panic() {
 	}
 	e.sustain, e.sost = false, false
 	e.mu.Unlock()
+	atomic.StoreInt32(&e.panicReq, 1)
 }
 
 func (e *Engine) VoiceCount() int {
@@ -1072,9 +1075,38 @@ func (e *Engine) mixBlock(B int) {
 		}
 		e.rev.process(mixL, mixR, sd, e.revAmt, 0.9)
 	}
+	e.panicTail(mixL, mixR, B)
 	if featExtras {
 		e.Player.mix(mixL, mixR)
 		e.Pads.mix(mixL, mixR)
+	}
+}
+
+// panicTail : après une Panique, la queue de réverbération et les échos s'éteignent en 10 ms puis sont vidés.
+func (e *Engine) panicTail(mixL, mixR []float64, B int) {
+	if atomic.SwapInt32(&e.panicReq, 0) == 1 {
+		e.panicLen = maxi(int(SR/100), 1)
+		e.panicN = e.panicLen
+	}
+	if e.panicN <= 0 {
+		return
+	}
+	for i := 0; i < B; i++ {
+		g := float64(e.panicN) / float64(e.panicLen)
+		mixL[i] *= g
+		mixR[i] *= g
+		if e.panicN > 0 {
+			e.panicN--
+		}
+	}
+	if e.panicN == 0 {
+		for _, f := range e.fx {
+			if f != nil {
+				f.clear()
+			}
+		}
+		e.rev.clear()
+		e.revHold = 0
 	}
 }
 

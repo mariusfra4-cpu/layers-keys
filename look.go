@@ -36,7 +36,7 @@ func init() {
 		"Bleu nuit":                                                                             {"Midnight blue", "Azul noche"},
 		"Moderne":                                                                               {"Modern", "Moderna"},
 		"Classique":                                                                             {"Classic", "Clásica"},
-		"Lisible":                                                                               {"Easy to read", "Legible"},
+		"Lisible":                                                                               {"Readable", "Legible"},
 		"Machine à écrire":                                                                      {"Typewriter", "Máquina de escribir"},
 	} {
 		if _, ok := trTable[k]; !ok {
@@ -106,6 +106,9 @@ const (
 const nAllFams = nFams
 
 var lookFamNames = [nFams]string{"Moderne", "Classique", "Lisible", "Machine à écrire", "Arrondie", "Inter"}
+
+// noms courts pour les boutons de choix de police (le nom complet reste dans le résumé)
+var lookFamShort = [nFams]string{"Moderne", "Classique", "Lisible", "Machine", "Arrondie", "Inter"}
 var lookFamWin = [nFams]string{"Jost", "Georgia", "Verdana", "Consolas", "Nunito", "Inter"}
 
 // réglage en cours (le même pour toutes les fenêtres du programme)
@@ -247,7 +250,7 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 			}
 			c.RRect(float64(br.x), float64(br.y), float64(br.w), float64(br.h), 6, bg, 1)
 			c.RRectStroke(float64(br.x), float64(br.y), float64(br.w), float64(br.h), 6, 1, colLine, 1)
-			c.TextFam(br.x+4, br.y, br.w-8, br.h, T(lookFamNames[f]), fontMdB, fg, 1, f)
+			c.TextFam(br.x+4, br.y, br.w-8, br.h, T(lookFamShort[f]), fontMdB, fg, 1, f)
 			u.reg(region{r: br, id: fmt.Sprintf("lookF%d", f), down: func(int, int) { u.setLook(func(c *Config) { c.LookFont = f }) }})
 		}
 		y += 52
@@ -272,7 +275,7 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 		c.RRect(float64(x), float64(y), float64(r.w-12), 110, 8, colPanel, 1)
 		c.RRectStroke(float64(x), float64(y), float64(r.w-12), 110, 8, 1, colLine, 1)
 		c.Text(x+16, y+10, r.w-44, 34, "Fa Maj7  ·  Do  Ré  Mi", fontXl, colGold, 0)
-		c.Text(x+16, y+48, r.w-44, 22, "Grand Piano · Nappe Gospel · Strings", fontLg, colText, 0)
+		c.Text(x+16, y+48, r.w-44, 22, "Grand Piano · Worship Pad · Strings", fontLg, colText, 0)
 		c.Text(x+16, y+76, r.w-44, 20, "Layers Keys · By JB Praise · for church musician", fontMd, colText2, 0)
 	default: // clavier
 		sw := 40

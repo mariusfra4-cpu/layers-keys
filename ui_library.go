@@ -218,7 +218,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			c.Text(rr.x+8, rr.y, rr.w-34, rr.h, soundName(s.Name), fontSm, fg, 0)
+			c.TextRaw(rr.x+8, rr.y, rr.w-34, rr.h, soundName(s.Name), fontSm, fg, 0)
 			// clic = charger le son ; on le garde appuyé et on le glisse vers une autre rangée = le ranger là-bas
 			sx, sy := 0, 0
 			from := k
@@ -331,7 +331,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 		gw := 220
 		gx, gy := u.libs.dragX-gw/2, u.libs.dragY-14
 		c.RRect(float64(gx), float64(gy), float64(gw), float64(libRowH), 6, colGold, 0.92)
-		c.Text(gx+10, gy, gw-20, libRowH, soundName(d.Name), fontSm, colDark, 0)
+		c.TextRaw(gx+10, gy, gw-20, libRowH, soundName(d.Name), fontSm, colDark, 0)
 	} else if u.active == nil {
 		u.libs.drag = nil
 	}

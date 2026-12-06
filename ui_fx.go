@@ -272,7 +272,7 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 	colW := r.w / 6
 	cx := func(k int) float64 { return float64(r.x + k*colW + colW/2) }
 	c.Rect(r.x, ky-38, r.w, 1, 0x2b3b57, 1)
-	c.Text(r.x, ky-32, colW, 12, "COUPE-BAS", fontXs, u.acc(), 1)
+	c.Text(r.x+5, ky-32, colW-10, 12, "COUPE-BAS", fontXs, u.acc(), 1)
 	u.fxKnob(c, cx(0), float64(ky), 15, fxK{id: "eqhp", label: "Fréquence", lo: 20, hi: 500, log: true, def: 20,
 		ptr: func(f *FXCfg) *float64 { return &f.EQ.HP }, text: func(v float64) string {
 			if v <= 25 {
@@ -280,7 +280,7 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 			}
 			return hzText(v)
 		}})
-	c.Text(r.x+5*colW, ky-32, colW, 12, "COUPE-HAUT", fontXs, u.acc(), 1)
+	c.Text(r.x+5*colW+5, ky-32, colW-10, 12, "COUPE-HAUT", fontXs, u.acc(), 1)
 	u.fxKnob(c, cx(5), float64(ky), 15, fxK{id: "eqlp", label: "Fréquence", lo: 2000, hi: 20000, log: true, def: 20000,
 		ptr: func(f *FXCfg) *float64 { return &f.EQ.LP }, text: func(v float64) string {
 			if v >= 19500 {
@@ -297,7 +297,7 @@ func (u *UI) drawEQ(c *Canvas, r rect) {
 		if u.fxBand == i {
 			col = u.accHi()
 		}
-		c.Text(x0, ky-32, colW, 12, fmt.Sprintf("%d · %s", i+1, eqNames[i]), fontXs, col, 1)
+		c.Text(x0+5, ky-32, colW-10, 12, fmt.Sprintf("%d · %s", i+1, eqNames[i]), fontXs, col, 1)
 		d := defaultFX()
 		bd := *eqBandPtr(&d, i)
 		u.fxKnob(c, cx(i+1), float64(ky), 15, fxK{id: fmt.Sprintf("eqg%d", i), label: "Gain", lo: -15, hi: 15, def: 0, bipolar: true,

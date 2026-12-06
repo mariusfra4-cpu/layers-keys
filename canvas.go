@@ -121,6 +121,15 @@ func (c *Canvas) Text(x, y, w, h int, s string, font int, col uint32, align int)
 	c.Texts = append(c.Texts, TextCmd{x, y, w, h, T(s), font, col, align, curFam()})
 }
 
+// TextRaw : texte du musicien (nom de son, de preset, de dossier, de clavier) : jamais traduit
+func (c *Canvas) TextRaw(x, y, w, h int, s string, font int, col uint32, align int) {
+	col = c.tc(col)
+	if s == "" {
+		return
+	}
+	c.Texts = append(c.Texts, TextCmd{x, y, w, h, s, font, col, align, curFam()})
+}
+
 // Value : un chiffre ou une valeur (149 ms, +1, 80 %, -3.0 dB)
 func (c *Canvas) Value(x, y, w, h int, s string, font int, col uint32, align int) {
 	c.Text(x, y, w, h, s, font, col, align)

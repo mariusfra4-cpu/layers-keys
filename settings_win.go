@@ -144,8 +144,21 @@ func (s *setRow) seg(id string, cy int, opts []string, cur int, pick func(i int)
 
 // chip : une valeur sur laquelle on clique pour la changer (ouvre une liste)
 func (s *setRow) chip(id string, cy, right int, text string, click func()) int {
+	return s.chipT(id, cy, right, text, click, true)
+}
+
+// chipRaw : pastille avec un texte du musicien (nom de dossier) : jamais traduit
+func (s *setRow) chipRaw(id string, cy, right int, text string, click func()) int {
+	return s.chipT(id, cy, right, text, click, false)
+}
+
+func (s *setRow) chipT(id string, cy, right int, text string, click func(), tr bool) int {
 	u, c := s.u, s.c
-	w := approxTextW(text, fontSm) + 42
+	shown := text
+	if tr {
+		shown = T(text)
+	}
+	w := textWidth(shown, fontSm) + 42 // largeur mesurée sur le texte affiché (traduit, taille des écritures)
 	if w > 330 {
 		w = 330
 	}
@@ -156,7 +169,7 @@ func (s *setRow) chip(id string, cy, right int, text string, click func()) int {
 	}
 	c.RRect(float64(r.x), float64(r.y), float64(r.w), float64(r.h), 8, bg, 1)
 	c.RRectStroke(float64(r.x), float64(r.y), float64(r.w), float64(r.h), 8, 1, 0x2b3b57, 1)
-	c.Text(r.x+12, r.y, r.w-34, r.h, text, fontSm, colText, 0)
+	c.TextRaw(r.x+12, r.y, r.w-34, r.h, shown, fontSm, colText, 0)
 	c.Text(r.x+r.w-22, r.y, 14, r.h, "›", fontLg, colGold, 1)
 	u.reg(region{r: r, id: id, down: func(int, int) { click() }})
 	return r.x
@@ -164,7 +177,7 @@ func (s *setRow) chip(id string, cy, right int, text string, click func()) int {
 
 // btn : bouton d'action (doré = action principale)
 func (s *setRow) btn(id string, cy, right int, text string, gold bool, click func()) int {
-	w := approxTextW(T(text), fontSm) + 32
+	w := maxi(approxTextW(T(text), fontSm), textWidth(T(text), fontSm)) + 32
 	r := rect{right - w, cy - 16, w, 32}
 	if gold {
 		s.u.buttonC(s.c, id, r, T(text), true, colGold, colDark, fontSm, click)
@@ -401,7 +414,7 @@ func (u *UI) setSonsTab(s *setRow) {
 	cy := s.row("Dossier", "Layers Keys analyse le dossier et range les sons")
 	x := s.btn("setlibdir", cy, right, "Changer", true, u.libChooseDir)
 	if dir != "" {
-		s.chip("setlibopen", cy, x-10, filepath.Base(dir), u.libChooseDir)
+		s.chipRaw("setlibopen", cy, x-10, filepath.Base(dir), u.libChooseDir)
 	}
 	cy = s.row("Contenu", "")
 	if dir == "" {
@@ -423,7 +436,7 @@ func (u *UI) setSonsTab(s *setRow) {
 	cy = s.row("Dossier des pads", "un pad par tonalité, majeur et mineur")
 	x = s.btn("setpaddir", cy, right, "Changer", true, u.padChooseDir)
 	if pc.Dir != "" {
-		s.chip("setpadopen", cy, x-10, filepath.Base(pc.Dir), u.padChooseDir)
+		s.chipRaw("setpadopen", cy, x-10, filepath.Base(pc.Dir), u.padChooseDir)
 	}
 	if pc.Dir != "" {
 		cy = s.row("Tonalités trouvées", "")
