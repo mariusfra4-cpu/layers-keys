@@ -25,6 +25,9 @@ var setTabNames = [nSetTabs]string{"Audio", "Sons", "Jeu au clavier", "Langue", 
 // position de la fenêtre (interface 1200×744)
 var setWin = rect{120, 58, 960, 620}
 
+// bas de la zone des réglages (au-dessus du pied de la fenêtre)
+func setContentBottom() int { return setWin.y + setWin.h - setFootH - 10 }
+
 const (
 	setSideW = 210
 	setHeadH = 58
@@ -286,6 +289,18 @@ func (u *UI) setAudioTab(s *setRow) {
 	a := &u.cfg.Audio
 	right := s.x + s.w
 	s.rowH = 44
+	// beaucoup de claviers ou sorties ASIO : lignes un peu plus serrées pour que tout tienne dans la fenêtre
+	rows := 6
+	if u.audioAPI() == apiASIO {
+		rows++
+	}
+	need := 32 + rows*s.rowH
+	if u.midiDevsSet {
+		need += 32 + mini(maxi(len(u.midiDevs), 1), 4)*40 + 50
+	}
+	if s.y+need > setContentBottom() {
+		s.rowH = 36
+	}
 	defer func() { s.rowH = 0; u.setMidiInSection(s) }()
 	s.section("SORTIE AUDIO")
 	cy := s.row("Pilote", "")

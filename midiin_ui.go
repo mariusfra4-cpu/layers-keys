@@ -81,23 +81,45 @@ func (u *UI) setMidiInSection(s *setRow) {
 	}
 	s.section("ENTRÉE MIDI")
 	devs := u.midiDevs
+	// la carte tient toujours dans la fenêtre : lignes resserrées, puis défilement à la molette
+	room := setContentBottom() - s.y - 44 - 6
 	lineH := 40
 	n := len(devs)
-	if n > 4 {
-		n = 4
+	if n*lineH > room {
+		lineH = maxi(32, mini(40, room/maxi(n, 1)))
 	}
+	if vis := maxi(room/lineH, 1); n > vis {
+		n = vis
+	}
+	first := clamp(u.midiScroll, 0, maxi(len(devs)-n, 0))
+	u.midiScroll = first
 	boxH := maxi(n, 1)*lineH + 44
 	x, y, w := s.x, s.y, s.w
+	if len(devs) > n {
+		u.reg(region{r: rect{x, y, w, n * lineH}, id: "midiinlist", wheel: func(d int) {
+			if d > 0 {
+				u.midiScroll--
+			} else if d < 0 {
+				u.midiScroll++
+			}
+			u.host.Invalidate()
+		}})
+		// petite barre de défilement à droite de la liste
+		th := n * lineH * n / len(devs)
+		ty := y + (n*lineH-th)*first/maxi(len(devs)-n, 1)
+		c.RRect(float64(x+w-8), float64(y+6), 3, float64(n*lineH-12), 1.5, 0x26344d, 1)
+		c.RRect(float64(x+w-8), float64(ty+6), 3, float64(maxi(th-12, 10)), 1.5, colGold, 0.8)
+	}
 	c.RRect(float64(x), float64(y), float64(w), float64(boxH), 10, 0x0a101a, 0.9)
 	c.RRectStroke(float64(x), float64(y), float64(w), float64(boxH), 10, 1, 0x26344d, 1)
 	if len(devs) == 0 {
 		c.Text(x+18, y, w-36, lineH, T("Aucun clavier détecté — branche-le en USB, il apparaît ici tout seul"), fontSm, colText2, 0)
 	}
-	for i, d := range devs[:n] {
-		i, d := i, d
-		ly := y + i*lineH
+	for k, d := range devs[first : first+n] {
+		i, d := first+k, d
+		ly := y + k*lineH
 		cy := float64(ly + lineH/2)
-		if i > 0 {
+		if k > 0 {
 			c.Rect(x+14, ly, w-28, 1, colLine, 0.7)
 		}
 		dot, st, stc := uint32(colGreen), T("Connecté"), uint32(colGreen)
@@ -110,8 +132,8 @@ func (u *UI) setMidiInSection(s *setRow) {
 		c.GlowCircle(float64(x+22), cy, 4, 6, dot, 0.35)
 		c.Circle(float64(x+22), cy, 4.5, dot, 1)
 		drawSetIcon(c, setTabJeu, float64(x+48), cy, colText2)
-		c.Text(x+68, ly+3, w-330, 20, d.Name, fontMdB, colText, 0)
-		c.Text(x+68, ly+22, w-330, 14, st, fontXs, stc, 0)
+		c.Text(x+68, ly+lineH/2-17, w-330, 20, d.Name, fontMdB, colText, 0)
+		c.Text(x+68, ly+lineH/2+2, w-330, 14, st, fontXs, stc, 0)
 		// lumière d'activité : s'allume quand une note arrive de ce clavier
 		act := !d.Off && !d.Busy && u.midiActive(i)
 		lx := float64(x + w - 150)
@@ -123,7 +145,7 @@ func (u *UI) setMidiInSection(s *setRow) {
 		}
 		c.Text(int(lx)+10, ly, 50, lineH, "MIDI", fontXs, colText2, 0)
 		// interrupteur
-		sw := rect{x + w - 70, ly + lineH/2 - 12, 48, 24}
+		sw := rect{x + w - 74, ly + lineH/2 - 12, 48, 24}
 		on := !d.Off
 		bg := uint32(0x26344d)
 		if on {

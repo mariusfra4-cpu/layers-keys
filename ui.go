@@ -106,6 +106,7 @@ type UI struct {
 	warmBusy     int32
 	midiDevs     []midiDev         // claviers MIDI branchés (Paramètres › Audio)
 	midiDevsSet  bool              // le logiciel sait lister les claviers (Windows, Mac)
+	midiScroll   int               // première ligne visible de la liste des claviers
 	midiAct      [midiMaxDev]int64 // heure de la dernière note de chaque clavier (écrite par le thread MIDI)
 	midiShown    int32
 	midiLast     int32         // dernière note reçue : note<<8 | force, +1<<16 ; 0 = aucune
