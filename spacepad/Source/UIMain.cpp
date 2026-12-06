@@ -27,7 +27,7 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     addAndMakeVisible (stageBtn);
     addAndMakeVisible (masterBar);
     stageBtn.onClick = [this] { openStage(); };
-    leftTgl.setTooltip (L ("Rentrer / sortir les librairies", "Hide / show the libraries", "Ocultar / mostrar las librer\xc3\xadas"));
+    leftTgl.setTooltip (L ("Rentrer / sortir les librairies", "Hide / show the libraries", "Ocultar / mostrar las librer\xc3\xad""as"));
     rightTgl.setTooltip (L ("Rentrer / sortir les effets", "Hide / show the effects", "Ocultar / mostrar los efectos"));
     leftTgl.onClick = [this] { setSides (! leftOpen, rightOpen); };
     rightTgl.onClick = [this] { setSides (leftOpen, ! rightOpen); };
