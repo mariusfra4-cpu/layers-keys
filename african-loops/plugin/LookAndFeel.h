@@ -11,6 +11,7 @@ const juce::Colour amber{0xffffb23e}, amberDim{0xff7a4a12}, lcd{0xff0b0906}, lcd
 }
 
 juce::Font font(float size, bool bold = false);
+juce::Typeface::Ptr jost(bool bold);  // police de l'interface (Jost, comme Layers Keys)
 
 // Écran LCD ambré, encastré dans la façade.
 void drawRecess(juce::Graphics& g, juce::Rectangle<float> r, float radius = 6.f);
@@ -35,6 +36,12 @@ public:
     int getSliderThumbRadius(juce::Slider&) override { return 15; }
     void drawPopupMenuBackground(juce::Graphics&, int w, int h) override;
     juce::Font getPopupMenuFont() override { return font(14.f); }
+    // toutes les écritures (cases de texte, menus, fenêtres) prennent Jost
+    juce::Typeface::Ptr getTypefaceForFont(const juce::Font& f) override {
+        if (f.getTypefaceName() == juce::Font::getDefaultSansSerifFontName())
+            if (auto t = jost(f.isBold())) return t;
+        return juce::LookAndFeel_V4::getTypefaceForFont(f);
+    }
     void fillTextEditorBackground(juce::Graphics&, int w, int h, juce::TextEditor&) override;
     void drawTextEditorOutline(juce::Graphics&, int w, int h, juce::TextEditor&) override;
     void drawScrollbar(juce::Graphics&, juce::ScrollBar&, int x, int y, int w, int h, bool vertical, int thumbPos,

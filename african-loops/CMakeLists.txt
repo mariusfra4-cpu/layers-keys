@@ -91,6 +91,13 @@ if(AFRICANLOOPS_PLUGIN)
     include(${link_SOURCE_DIR}/AbletonLinkConfig.cmake)
   endif()
 
+  # police de l'interface (la même que Layers Keys) : Jost, intégrée au logiciel (licence SIL OFL, plugin/fonts)
+  if(NOT TARGET AfricanLoopsFonts)
+    juce_add_binary_data(AfricanLoopsFonts HEADER_NAME ALFonts.h NAMESPACE ALFonts
+      SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/plugin/fonts/Jost-Medium.ttf ${CMAKE_CURRENT_SOURCE_DIR}/plugin/fonts/Jost-Bold.ttf)
+    set_target_properties(AfricanLoopsFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  endif()
+
   set(AL_FORMATS VST3 Standalone)
   if(APPLE)
     list(APPEND AL_FORMATS AU)
@@ -134,6 +141,7 @@ if(AFRICANLOOPS_PLUGIN)
 
   target_link_libraries(AfricanLoopsPro
     PRIVATE
+      AfricanLoopsFonts
       AfricanLoopsCore
       AfricanLoopsLicence
       ${AL_MAC_LIBS}
@@ -164,7 +172,7 @@ if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_PLUGIN_TESTS)
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_MODAL_LOOPS_PERMITTED=1
     JUCE_STANDALONE_APPLICATION=1)
   target_link_libraries(AfricanLoopsPluginTests PRIVATE
-    AfricanLoopsCore AfricanLoopsLicence ${AL_MAC_LIBS} Ableton::Link juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+    AfricanLoopsFonts AfricanLoopsCore AfricanLoopsLicence ${AL_MAC_LIBS} Ableton::Link juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
 if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_PLUGIN_TESTS)
   # petit hôte qui ouvre le vrai fichier VST3 construit
@@ -185,7 +193,7 @@ if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_PLUGIN_TESTS)
   target_compile_definitions(AfricanLoopsTour PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_STANDALONE_APPLICATION=1)
   target_link_libraries(AfricanLoopsTour PRIVATE
-    AfricanLoopsCore AfricanLoopsLicence ${AL_MAC_LIBS} Ableton::Link juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
+    AfricanLoopsFonts AfricanLoopsCore AfricanLoopsLicence ${AL_MAC_LIBS} Ableton::Link juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endif()
 
 # « JB Générateur de clés » (Windows, Mac) : clés de Layers Keys et d'African Loops Pro
@@ -197,12 +205,18 @@ if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_KEYGEN)
     BUNDLE_ID com.jbpraise.keygen
     ICON_BIG installer/africanloops_icon.png
     VERSION 1.0.0)
+  # police de l'interface (la même que Layers Keys) : Jost, intégrée au logiciel (licence SIL OFL, plugin/fonts)
+  if(NOT TARGET AfricanLoopsFonts)
+    juce_add_binary_data(AfricanLoopsFonts HEADER_NAME ALFonts.h NAMESPACE ALFonts
+      SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/plugin/fonts/Jost-Medium.ttf ${CMAKE_CURRENT_SOURCE_DIR}/plugin/fonts/Jost-Bold.ttf)
+    set_target_properties(AfricanLoopsFonts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  endif()
   target_sources(JBKeygen PRIVATE keygen/KeygenApp.cpp plugin/LookAndFeel.cpp plugin/Lang.cpp)
   target_compile_definitions(JBKeygen PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
   if(MSVC)
     target_compile_options(JBKeygen PRIVATE /utf-8)
   endif()
-  target_link_libraries(JBKeygen PRIVATE AfricanLoopsLicence juce::juce_gui_extra juce::juce_audio_basics
+  target_link_libraries(JBKeygen PRIVATE AfricanLoopsFonts AfricanLoopsLicence juce::juce_gui_extra juce::juce_audio_basics
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()
 

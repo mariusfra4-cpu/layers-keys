@@ -1,11 +1,21 @@
 #include "LookAndFeel.h"
+
+#include "ALFonts.h"
 #include "Lang.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
 namespace ui {
 
+// Jost (Medium et Bold), la police de Layers Keys, intégrée au logiciel : la même sur Windows et sur Mac.
+juce::Typeface::Ptr jost(bool bold) {
+    static juce::Typeface::Ptr medium = juce::Typeface::createSystemTypefaceFor(ALFonts::JostMedium_ttf, ALFonts::JostMedium_ttfSize);
+    static juce::Typeface::Ptr heavy = juce::Typeface::createSystemTypefaceFor(ALFonts::JostBold_ttf, ALFonts::JostBold_ttfSize);
+    return bold ? heavy : medium;
+}
+
 juce::Font font(float size, bool bold) {
+    if (auto t = jost(bold)) return juce::Font(juce::FontOptions(t).withHeight(size));
     return juce::Font(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain));
 }
 
