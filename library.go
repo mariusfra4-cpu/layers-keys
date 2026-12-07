@@ -50,9 +50,9 @@ type Library struct {
 	Scanned string         `json:"scanned,omitempty"` // date de la dernière analyse
 	Sounds  []LibSound     `json:"sounds,omitempty"`
 	Pads    PadCfg         `json:"pads"`
-	Favs    []string       `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
-	Setup   string         `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
-	Moves   map[string]int `json:"moves,omitempty"` // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
+	Favs    []string       `json:"favs,omitempty"`   // sons favoris (★), partagés entre le logiciel et les plugins
+	Setup   string         `json:"setup,omitempty"`  // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
+	Moves   map[string]int `json:"moves,omitempty"`  // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
 	Hidden  []string       `json:"hidden,omitempty"` // sons jetés à la corbeille : plus jamais affichés (gardé après une nouvelle analyse)
 	rescan  bool           // à analyser de nouveau (liste d'une ancienne version)
 }
