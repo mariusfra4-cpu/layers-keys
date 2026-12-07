@@ -303,8 +303,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 				if trash.has(px, py) {
 					gone := u.libTrashSound(*d)
 					switch {
-					case fullDelete:
-						u.Toast(Tf("« %s » supprimé définitivement de l'ordinateur", soundName(d.Name)))
+					case fullDelete: // le message vient quand la suppression est faite
 					case gone:
 						u.Toast(Tf("« %s » supprimé (fichier mis dans la Corbeille de l'ordinateur)", soundName(d.Name)))
 					default:

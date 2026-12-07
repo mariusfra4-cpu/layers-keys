@@ -41,14 +41,20 @@ func TestCorbeilleJBSupprimeDuPack(t *testing.T) {
 		return len(s.Presets())
 	}
 	n0 := count()
+	// pack ouvert (son écouté) : il est fermé puis modifié tout de suite
+	sf, _ := u.getSF2(p)
+	if sf == nil || sf.view() != nil {
+		t.Fatal("la version JB ne doit pas projeter le pack en mémoire")
+	}
 	u.libTrashSound(snd[1])
 	wait(func() bool { return count() == n0-1 })
 	if len(u.library().Sounds) != n0-1 {
 		t.Fatalf("bibliothèque : %d sons", len(u.library().Sounds))
 	}
-	// pack ouvert (son en cours) : retiré au prochain démarrage
+	// pack ouvert pendant qu'un son se charge : il ne peut pas être fermé, il est traité plus tard
 	u.mu.Lock()
 	u.sf2s[p] = &SF2{}
+	u.loading[0] = true
 	u.mu.Unlock()
 	u.libTrashSound(snd[2])
 	waitLibSaves()
@@ -56,7 +62,7 @@ func TestCorbeilleJBSupprimeDuPack(t *testing.T) {
 		t.Fatalf("pack ouvert modifié (%d sons) ou pas en attente (%v)", count(), u.library().PendPre)
 	}
 	u.mu.Lock()
-	delete(u.sf2s, p)
+	u.loading[0] = false
 	u.mu.Unlock()
 	u.libPurgePresets(u.library().PendPre)
 	if count() != n0-2 || len(u.library().PendPre) != 0 {

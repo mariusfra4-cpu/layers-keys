@@ -5,7 +5,8 @@ func init() {
 	for k, v := range map[string][3]string{ // EN, ES, PT
 		"ENTRÉE MIDI": {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
 		"CORBEILLE":   {"TRASH", "PAPELERA", "LIXEIRA"},
-		"« %s » supprimé définitivement de l'ordinateur": {"“%s” permanently deleted from the computer", "«%s» eliminado definitivamente del ordenador", "«%s» apagado definitivamente do computador"},
+		"« %s » supprimé définitivement de l'ordinateur":                                                               {"“%s” permanently deleted from the computer", "«%s» eliminado definitivamente del ordenador", "«%s» apagado definitivamente do computador"},
+		"« %s » : fichier bloqué par un autre logiciel (Ableton ?). Ferme-le : il sera supprimé au prochain démarrage": {"“%s”: file locked by another program (Ableton?). Close it: it will be deleted at next launch", "«%s»: archivo bloqueado por otro programa (¿Ableton?). Ciérralo: se borrará al próximo inicio", "«%s»: arquivo bloqueado por outro programa (Ableton?). Feche-o: será apagado na próxima abertura"},
 		"Nom du son":         {"Sound name", "Nombre del sonido", "Nome do som"},
 		"Son renommé « %s »": {"Sound renamed “%s”", "Sonido renombrado «%s»", "Som renomeado «%s»"},
 		"Son renommé « %s » (dans le logiciel seulement : fichier protégé)": {"Sound renamed “%s” (in the app only: the file is protected)", "Sonido renombrado «%s» (solo en el programa: archivo protegido)", "Som renomeado «%s» (só no programa: arquivo protegido)"},

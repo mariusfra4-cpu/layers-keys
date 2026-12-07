@@ -15,6 +15,9 @@ import (
 // view : le fichier entier projeté en lecture seule, ou nil.
 func (s *SF2) view() []byte {
 	s.mapOnce.Do(func() {
+		if s.sf3 || fullDelete { // version JB : jamais de projection, le pack reste libre pour être modifié
+			return
+		}
 		if s.sf3 {
 			return
 		}

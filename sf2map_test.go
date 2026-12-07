@@ -15,6 +15,9 @@ func bigBank(frames int) []byte {
 // Le chargement par projection mémoire donne exactement les mêmes échantillons que la lecture classique,
 // sans réserver de mémoire pour eux.
 func TestSF2MapMatchesCopy(t *testing.T) {
+	if fullDelete {
+		t.Skip("version JB : pas de projection en mémoire (les packs restent modifiables)")
+	}
 	path := writeTmp(t, bigBank(20_000_000)) // ≈ 40 Mo
 	load := func(forceCopy bool) ([]*Region, uint64) {
 		sf, err := OpenSF2(path)

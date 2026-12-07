@@ -337,15 +337,46 @@ func (u *UI) libTrashSound(s LibSound) bool {
 	u.host.Invalidate()
 	go func() {
 		defer recoverLib()
+		w := 0
 		switch {
 		case whole && s.File != "":
-			u.libDeleteFiles([]string{s.File})
+			w = u.libDeleteFiles([]string{s.File})
 		case fullDelete && s.Kind == "sf2":
-			u.libPurgePresets([]string{fmt.Sprintf("%d|%d|%s", s.Bank, s.Prog, s.File)})
+			w = u.libPurgePresets([]string{fmt.Sprintf("%d|%d|%s", s.Bank, s.Prog, s.File)})
 		}
 		u.libSave()
+		if fullDelete { // version JB : on dit ce qui s'est vraiment passé
+			if w > 0 {
+				u.Toast(Tf("« %s » : fichier bloqué par un autre logiciel (Ableton ?). Ferme-le : il sera supprimé au prochain démarrage", soundName(s.Name)))
+			} else {
+				u.Toast(Tf("« %s » supprimé définitivement de l'ordinateur", soundName(s.Name)))
+			}
+			u.host.Invalidate()
+		}
 	}()
 	return fullDelete || (whole && s.File != "")
+}
+
+// releaseSF2 (version JB) : ferme un pack ouvert pour pouvoir le modifier. Les sons déjà chargés restent en
+// mémoire et continuent de jouer ; le pack sera rouvert si on en charge un autre son.
+func (u *UI) releaseSF2(p string) bool {
+	if !fullDelete {
+		return false
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	for _, l := range u.loading {
+		if l {
+			return false // un chargement lit peut-être ce pack en ce moment
+		}
+	}
+	if sf := u.sf2s[p]; sf != nil {
+		delete(u.sf2s, p)
+		if sf.f != nil {
+			sf.Close()
+		}
+	}
+	return true
 }
 
 func (u *UI) fileInUse(p string) bool {
@@ -365,7 +396,7 @@ func trashFile(p string) error {
 
 // libPurgePresets (version JB) : retire des sons de l'intérieur de leur pack SF2 (« banque|programme|fichier »).
 // Un pack encore ouvert est traité au prochain démarrage ; un pack vidé est effacé.
-func (u *UI) libPurgePresets(items []string) {
+func (u *UI) libPurgePresets(items []string) (waiting int) {
 	var wait, empty []string
 	done := map[string]bool{} // clés des sons retirés
 	for _, it := range items {
@@ -381,7 +412,7 @@ func (u *UI) libPurgePresets(items []string) {
 		switch {
 		case !fileExists(f):
 			done[key] = true
-		case u.fileInUse(f):
+		case u.fileInUse(f) && !u.releaseSF2(f):
 			wait = append(wait, it)
 		default:
 			n, err := sf2RemovePreset(f, bank, prog)
@@ -431,19 +462,20 @@ func (u *UI) libPurgePresets(items []string) {
 	}
 	u.libs.mu.Unlock()
 	if len(empty) > 0 {
-		u.libDeleteFiles(empty)
+		waiting += u.libDeleteFiles(empty)
 	}
+	return waiting + len(wait)
 }
 
 // libDeleteFiles : envoie les fichiers à la Corbeille de l'ordinateur. Un SF2 encore ouvert (son en cours) est
 // gardé de côté et supprimé au prochain démarrage. Les sons des fichiers supprimés quittent la bibliothèque.
-func (u *UI) libDeleteFiles(files []string) {
+func (u *UI) libDeleteFiles(files []string) (waiting int) {
 	gone, wait := map[string]bool{}, map[string]bool{}
 	for _, f := range files {
 		switch {
 		case !fileExists(f):
 			gone[f] = true
-		case u.fileInUse(f):
+		case u.fileInUse(f) && !u.releaseSF2(f):
 			wait[f] = true
 		default:
 			if err := trashFile(f); err != nil {
@@ -455,6 +487,7 @@ func (u *UI) libDeleteFiles(files []string) {
 			}
 		}
 	}
+	waiting = len(wait)
 	u.libs.mu.Lock()
 	defer u.libs.mu.Unlock()
 	l := u.libs.lib
@@ -489,6 +522,7 @@ func (u *UI) libDeleteFiles(files []string) {
 		}
 	}
 	u.libs.lib = &cp
+	return
 }
 
 // libRestoreTrash : fait revenir tous les sons jetés à la corbeille
