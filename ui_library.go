@@ -16,7 +16,7 @@ func (u *UI) openSoundMenu(ch int) {
 	u.libRefresh() // bibliothèque partagée avec le logiciel autonome : toujours la dernière
 	u.libTrack = ch
 	u.ov = &overlay{title: Tf("Choisir le son de la piste %d", ch+1), wide: true, sel: -1,
-		hint: T("Clic = charger · ★ = favori · ✎ = renommer · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")}
+		hint: libHint()}
 	u.ov.custom = u.drawLibrary
 	u.host.Invalidate()
 }
@@ -261,7 +261,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			hov := rr.has(u.mx, u.my) && u.libs.drag == nil
+			hov := canRename && rr.has(u.mx, u.my) && u.libs.drag == nil
 			tw := rr.w - 34
 			if hov {
 				tw -= 26 // place du crayon
@@ -576,4 +576,11 @@ func (u *UI) libSettingsItems() []olItem {
 	items = append(items, olItem{text: padTxt, sub: padSub, action: func() { u.padChooseDir(); u.OpenSettings() }})
 	items = append(items, olItem{text: T("Ouvrir la fenêtre des pads"), sub: T("tonalités, mode automatique, volume"), action: u.OpenPads})
 	return items
+}
+
+func libHint() string {
+	if canRename {
+		return T("Clic = charger · ★ = favori · ✎ = renommer · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")
+	}
+	return T("Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")
 }

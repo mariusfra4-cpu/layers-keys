@@ -48,6 +48,12 @@ type Canvas struct {
 	blurBuf  []uint32
 	// fond gardé d'une fenêtre en verre ouverte (voir glass.go)
 	gSnap         []uint32
+	gBg           []uint32 // écran du dessous net (pour redessiner le clavier en direct)
+	gPanel        rect
+	gDim          float64
+	gRad          float64
+	clip          [4]int // zone de dessin limitée (glassLive)
+	clipOn        bool
 	gKey          [7]int
 	gOwner, gWant glassOwner
 	gT, gNow      time.Time
@@ -177,17 +183,21 @@ func (c *Canvas) blend(x, y int, col uint32, a float64) {
 }
 
 func (c *Canvas) clipBox(x0, y0, x1, y1 *int) bool {
-	if *x0 < 0 {
-		*x0 = 0
+	l, t, r, b := 0, 0, c.PW, c.PH
+	if c.clipOn { // zone de dessin limitée (pixels réels)
+		l, t, r, b = max(l, c.clip[0]), max(t, c.clip[1]), min(r, c.clip[2]), min(b, c.clip[3])
 	}
-	if *y0 < 0 {
-		*y0 = 0
+	if *x0 < l {
+		*x0 = l
 	}
-	if *x1 > c.PW {
-		*x1 = c.PW
+	if *y0 < t {
+		*y0 = t
 	}
-	if *y1 > c.PH {
-		*y1 = c.PH
+	if *x1 > r {
+		*x1 = r
+	}
+	if *y1 > b {
+		*y1 = b
 	}
 	return *x0 < *x1 && *y0 < *y1
 }

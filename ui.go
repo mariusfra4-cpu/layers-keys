@@ -885,7 +885,6 @@ func (u *UI) Wheel(delta int) {
 // ---------------------------------------------------------------- événements : clavier de l'ordinateur
 
 func (u *UI) KeyDown(vk int, sc uint32, repeat, ext bool) {
-	u.bgGen++
 	if u.licShow {
 		u.licKeyDown(vk)
 		return

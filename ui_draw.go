@@ -307,7 +307,14 @@ func (u *UI) Draw(c *Canvas) {
 	if u.ov != nil && !u.ov.pop { // fenêtre en verre : l'écran du dessous est gardé quelques instants
 		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
-	if !reuse {
+	if reuse { // fond recopié : le clavier reste en direct (les notes jouées s'allument tout de suite)
+		n := len(u.whites)
+		c.glassLive(36, kbY-20, max(kbX+n*whiteW+20, WinW-8)-36, whiteH+40, func() { // le clavier, les molettes et PÉDALE
+			u.drawKeyboard(c)
+			u.drawSplitMarker(c)
+			c.FlushText()
+		})
+	} else {
 		c.VGrad(0, 0, c.W, c.H, 0x0a101b, 0x05080e)
 		u.drawHeader(c)
 		u.drawPresets(c)
@@ -315,6 +322,10 @@ func (u *UI) Draw(c *Canvas) {
 			u.drawRow(c, i)
 		}
 		u.drawPanel(c)
+		if u.ov != nil && !u.ov.pop {
+			c.FlushText()
+			c.glassSaveBg() // l'écran sans le clavier : le clavier sera redessiné en direct par-dessus
+		}
 		u.drawKeyboard(c)
 		u.drawSplitMarker(c)
 		u.drawFooter(c)
