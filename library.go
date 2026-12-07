@@ -55,8 +55,9 @@ type Library struct {
 	Moves   map[string]int    `json:"moves,omitempty"`  // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
 	Hidden  []string          `json:"hidden,omitempty"` // sons jetés à la corbeille : plus jamais affichés (gardé après une nouvelle analyse)
 	Pending []string          `json:"pending,omitempty"`
-	Names   map[string]string `json:"names,omitempty"`   // noms donnés aux sons par l'utilisateur
-	Renamed map[string]string `json:"renamed,omitempty"` // fichiers renommés : ancien chemin → nouveau (anciens projets) // fichiers à envoyer à la corbeille de l'ordinateur (encore ouverts au moment du geste)
+	PendPre []string          `json:"pendingPresets,omitempty"` // version JB : sons à retirer d'un pack encore ouvert (« banque|programme|fichier »)
+	Names   map[string]string `json:"names,omitempty"`          // noms donnés aux sons par l'utilisateur
+	Renamed map[string]string `json:"renamed,omitempty"`        // fichiers renommés : ancien chemin → nouveau (anciens projets) // fichiers à envoyer à la corbeille de l'ordinateur (encore ouverts au moment du geste)
 	rescan  bool              // à analyser de nouveau (liste d'une ancienne version)
 }
 
@@ -336,12 +337,15 @@ func (u *UI) libTrashSound(s LibSound) bool {
 	u.host.Invalidate()
 	go func() {
 		defer recoverLib()
-		if whole && s.File != "" {
+		switch {
+		case whole && s.File != "":
 			u.libDeleteFiles([]string{s.File})
+		case fullDelete && s.Kind == "sf2":
+			u.libPurgePresets([]string{fmt.Sprintf("%d|%d|%s", s.Bank, s.Prog, s.File)})
 		}
 		u.libSave()
 	}()
-	return whole && s.File != ""
+	return fullDelete || (whole && s.File != "")
 }
 
 func (u *UI) fileInUse(p string) bool {
@@ -349,6 +353,86 @@ func (u *UI) fileInUse(p string) bool {
 	_, ok := u.sf2s[p]
 	u.mu.Unlock()
 	return ok
+}
+
+// trashFile : Corbeille de l'ordinateur, ou effacement définitif dans la version JB
+func trashFile(p string) error {
+	if fullDelete {
+		return os.Remove(p)
+	}
+	return osTrash(p)
+}
+
+// libPurgePresets (version JB) : retire des sons de l'intérieur de leur pack SF2 (« banque|programme|fichier »).
+// Un pack encore ouvert est traité au prochain démarrage ; un pack vidé est effacé.
+func (u *UI) libPurgePresets(items []string) {
+	var wait, empty []string
+	done := map[string]bool{} // clés des sons retirés
+	for _, it := range items {
+		var bank, prog int
+		parts := strings.SplitN(it, "|", 3)
+		if len(parts) != 3 {
+			continue
+		}
+		fmt.Sscan(parts[0], &bank)
+		fmt.Sscan(parts[1], &prog)
+		f := parts[2]
+		key := LibSound{File: f, Kind: "sf2", Bank: bank, Prog: prog}.favKey()
+		switch {
+		case !fileExists(f):
+			done[key] = true
+		case u.fileInUse(f):
+			wait = append(wait, it)
+		default:
+			n, err := sf2RemovePreset(f, bank, prog)
+			if err != nil {
+				lklog("corbeille : son %d:%d non retiré de %s (%v)", bank, prog, f, err)
+				if strings.Contains(err.Error(), "introuvable") {
+					done[key] = true
+				} else {
+					wait = append(wait, it)
+				}
+				continue
+			}
+			lklog("corbeille : son %d:%d retiré du pack %s (%d restent)", bank, prog, f, n)
+			done[key] = true
+			if n == 0 {
+				empty = append(empty, f)
+			}
+		}
+	}
+	u.libs.mu.Lock()
+	if l := u.libs.lib; l != nil {
+		cp := *l
+		cp.Sounds = nil
+		for _, s := range l.Sounds {
+			if !done[s.favKey()] {
+				cp.Sounds = append(cp.Sounds, s)
+			}
+		}
+		cp.Hidden = nil
+		for _, k := range l.Hidden {
+			if !done[k] {
+				cp.Hidden = append(cp.Hidden, k)
+			}
+		}
+		in := map[string]bool{}
+		for _, it := range items {
+			in[it] = true
+		}
+		cp.PendPre = nil
+		for _, it := range l.PendPre {
+			if !in[it] {
+				cp.PendPre = append(cp.PendPre, it)
+			}
+		}
+		cp.PendPre = append(cp.PendPre, wait...)
+		u.libs.lib = &cp
+	}
+	u.libs.mu.Unlock()
+	if len(empty) > 0 {
+		u.libDeleteFiles(empty)
+	}
 }
 
 // libDeleteFiles : envoie les fichiers à la Corbeille de l'ordinateur. Un SF2 encore ouvert (son en cours) est
@@ -362,7 +446,7 @@ func (u *UI) libDeleteFiles(files []string) {
 		case u.fileInUse(f):
 			wait[f] = true
 		default:
-			if err := osTrash(f); err != nil {
+			if err := trashFile(f); err != nil {
 				lklog("corbeille : %s gardé pour plus tard (%v)", f, err)
 				wait[f] = true
 			} else {
@@ -417,7 +501,7 @@ func (u *UI) libRestoreTrash() {
 		return
 	}
 	cp := *l
-	cp.Hidden, cp.Pending = nil, nil
+	cp.Hidden, cp.Pending, cp.PendPre = nil, nil, nil
 	u.libs.lib = &cp
 	u.libs.mu.Unlock()
 	u.host.Invalidate()
@@ -500,11 +584,17 @@ func (u *UI) libLoad() {
 	u.libs.mod = fileModTime(u.libs.path)
 	rememberUserNames(u.libs.lib)
 	pend := append([]string(nil), u.libs.lib.Pending...)
+	pendPre := append([]string(nil), u.libs.lib.PendPre...)
 	u.libs.mu.Unlock()
-	if len(pend) > 0 { // fichiers jetés pendant qu'ils jouaient : rien n'est encore ouvert, on les supprime maintenant
+	if len(pend) > 0 || len(pendPre) > 0 { // jetés pendant qu'ils jouaient : rien n'est encore ouvert, on les supprime maintenant
 		go func() {
 			defer recoverLib()
-			u.libDeleteFiles(pend)
+			if len(pendPre) > 0 {
+				u.libPurgePresets(pendPre)
+			}
+			if len(pend) > 0 {
+				u.libDeleteFiles(pend)
+			}
 			u.libSave()
 		}()
 	}

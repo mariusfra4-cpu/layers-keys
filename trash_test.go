@@ -45,6 +45,9 @@ func TestCorbeilleBibliotheque(t *testing.T) {
 // le fichier quitte l'ordinateur : un WAV tout de suite, un SF2 seulement quand tous ses sons sont jetés,
 // un SF2 encore ouvert au prochain démarrage
 func TestCorbeilleSupprimeLeFichier(t *testing.T) {
+	if fullDelete {
+		t.Skip("version JB : voir trash_jb_test.go")
+	}
 	dir := t.TempDir()
 	u, _, _ := newTestUI(t, filepath.Join(t.TempDir(), "config.json"))
 	t.Cleanup(waitLibSaves)
