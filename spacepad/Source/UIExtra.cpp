@@ -33,8 +33,10 @@ void MixBar::paint (juce::Graphics& g)
     auto f = theme::ui (11.0f, 2); f.setExtraKerningFactor (0.14f);
     g.setFont (f);
     g.setColour (theme::accent.withAlpha (0.5f + 0.5f * juce::jlimit (0.0f, 1.0f, 2.0f * (1.0f - v))));
+    g.setFont (fitFont (f, "PAD", 54.0f));
     g.drawText ("PAD", b.withWidth (60), juce::Justification::centred);
     g.setColour (theme::amber.withAlpha (0.5f + 0.5f * juce::jlimit (0.0f, 1.0f, 2.0f * v)));
+    g.setFont (fitFont (f, "CROWD", 56.0f));
     g.drawText ("CROWD", b.withTrimmedLeft (b.getWidth() - 62), juce::Justification::centred);
 }
 

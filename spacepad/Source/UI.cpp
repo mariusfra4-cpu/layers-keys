@@ -30,7 +30,7 @@ juce::Font ui (float h, int weight)
     // comme Layers Keys : Jost Medium pour le texte, Jost Bold pour le gras
     static auto r = face (BinaryData::JostMedium_ttf, BinaryData::JostMedium_ttfSize);
     static auto b = face (BinaryData::JostBold_ttf, BinaryData::JostBold_ttfSize);
-    return juce::Font (juce::FontOptions().withTypeface (weight >= 1 ? b : r).withHeight (h * 1.08f * textScale()));
+    return juce::Font (juce::FontOptions().withTypeface (weight >= 1 ? b : r).withHeight ((h * 1.26f + 1.5f) * textScale()));
 }
 juce::Colour colourFor (const juce::String& name)
 {

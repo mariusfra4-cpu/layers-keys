@@ -6,6 +6,14 @@ namespace spacepad
 {
 inline juce::String U (const char* s) { return juce::String::fromUTF8 (s); }
 
+// écriture agrandie qui n'a pas la place : elle reprend la taille qu'il faut (rien n'est coupé)
+inline juce::Font fitFont (juce::Font f, const juce::String& text, float width)
+{
+    for (int i = 0; i < 12 && juce::GlyphArrangement::getStringWidth (f, text) > width; ++i)
+        f.setHeight (f.getHeight() * 0.92f);
+    return f;
+}
+
 // texte avec une lueur (à préparer une fois dans une image, jamais à chaque image : le flou coûte cher)
 inline void glowText (juce::Graphics& g, const juce::String& t, juce::Font f, juce::Rectangle<float> r, juce::Justification j, juce::Colour c, juce::Colour glow, int radius, float kerning = 0)
 {
