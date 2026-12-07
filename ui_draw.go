@@ -261,8 +261,8 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	if v > 0.004 {
 		lw := fw * v
 		f := func() {
-			c.Glow(fx, ty-1.5, lw, 3, 1.5, 9, col, 0.7)
-			c.RRectHGrad(fx, ty-2, lw, 4, 2, lerpColor(col, 0x000000, 0.1), lerpColor(col, 0xffffff, 0.3), 1)
+			c.Glow(fx, ty-1.5, lw, 3, 1.5, 7, col, 0.5)
+			c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.15), lerpColor(col, 0xffffff, 0.25), 1)
 		}
 		if tcol {
 			raw(c, f)
@@ -623,7 +623,7 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	top, bot := uint32(0x16203a), uint32(0x0d1424)
 	if sel {
 		top, bot = 0x1e2c4a, 0x111b30
-		raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 16, trackCols[i], 0.5) })
+		raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 11, trackCols[i], 0.22) })
 	} else {
 		c.Glow(fx, fy+1, fw, fh, 9, 6, 0x000000, 0.45)
 	}
@@ -633,32 +633,26 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	} else {
 		c.RRectStroke(fx, fy, fw, fh, 9, 1, 0x26364f, 0.9)
 	}
+	c.Rect(x+10, y+1, rowW-20, 1, 0xffffff, 0.06)
 	chSrc, _, _ := u.eng.ChInfo(i)
 	empty := chSrc == nil && u.srcCfg[i].Kind == ""
 	acc := trackCols[i]
-	lit := 1.0 // force de la lumière de la piste
 	switch {
-	case ch.Mute:
-		acc, lit = lerpColor(acc, 0x2a3446, 0.55), 0
 	case empty:
-		acc, lit = lerpColor(acc, 0x2a3446, 0.25), 0.5
+		acc = lerpColor(acc, 0x2a3446, 0.45)
+	case ch.Mute:
+		acc = lerpColor(acc, 0x2a3446, 0.55)
 	}
 	raw(c, func() {
-		if lit > 0 { // lumière de la couleur de la piste, du bord gauche vers le centre
-			c.RRectHGrad(fx+1, fy+1, 260, fh-2, 8, lerpColor(acc, top, 0.62), top, 0.55*lit)
-			if !sel {
-				c.RRectStroke(fx, fy, fw, fh, 9, 1, acc, 0.35*lit)
+		if !ch.Mute { // barre allumée : un peu de lumière autour (moins sur une piste vide)
+			a := 0.6
+			if empty {
+				a = 0.3
 			}
+			c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 9, acc, a)
 		}
-	})
-	c.Rect(x+10, y+1, rowW-20, 1, 0xffffff, 0.06)
-	raw(c, func() {
-		if lit > 0 {
-			c.Glow(float64(x+5), float64(y+6), 6, float64(rowH-12), 3, 13, acc, 0.85*lit)
-			c.Glow(float64(x+18), float64(y+12), 20, float64(rowH-24), 8, 12, acc, 0.35*lit) // halo derrière le numéro
-		}
-		c.RRectGrad(float64(x+5), float64(y+6), 6, float64(rowH-12), 3, lerpColor(acc, 0xffffff, 0.4), acc, 1)
-		c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, lerpColor(acc, 0xffffff, 0.15*lit), 1)
+		c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.4), acc, 1)
+		c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
 	})
 
 	_, name, cat := u.eng.ChInfo(i)
