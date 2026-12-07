@@ -1347,17 +1347,6 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
             g.setFont(fName);
             g.drawText("JB PRAISE", juce::Rectangle<float>(bx + wBy, by0, wName + 4, 13), juce::Justification::left);
         }
-        // motif en chevrons de chaque côté
-        g.setColour(juce::Colour(0xffc89a55).withAlpha(0.5f));
-        for (float side : {-1.f, 1.f}) {
-            float cx = side < 0 ? x - 30 : x + total + 30;
-            g.drawLine(cx, 29, cx - side * 150, 29, 1);
-            for (int i = 0; i < 9; ++i) {
-                float px = cx - side * (i * 16 + 4);
-                g.drawLine(px, 23, px - side * 8, 29, 1);
-                g.drawLine(px - side * 8, 29, px, 35, 1);
-            }
-        }
     }
     // étiquettes gravées
     auto label = [&](const char* t, int x, int y, int w, float size = 9.5f) {
