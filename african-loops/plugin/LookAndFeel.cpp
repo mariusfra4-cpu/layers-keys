@@ -15,7 +15,9 @@ juce::Typeface::Ptr jost(bool bold) {
 }
 
 juce::Font font(float size, bool bold) {
-    if (auto t = jost(bold)) return juce::Font(juce::FontOptions(t).withHeight(size));
+    // Jost dessine plus petit que la police du système à taille égale : agrandie pour rester bien lisible
+    // (les petites étiquettes un peu plus que les grands textes)
+    if (auto t = jost(bold)) return juce::Font(juce::FontOptions(t).withHeight(size * (size < 11.f ? 1.24f : size < 14.f ? 1.18f : 1.12f)));
     return juce::Font(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain));
 }
 
