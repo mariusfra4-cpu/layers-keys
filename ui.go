@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -455,6 +456,11 @@ func (u *UI) loadSource(i int, sc SrcCfg) {
 				if err == nil {
 					ic = soundIcon(name, sc.File, false, 0, 0)
 				}
+			}
+			if err == nil && (sc.Kind == "audio" || strings.EqualFold(filepath.Ext(sc.File), ".sf3")) {
+				// le décodage a laissé beaucoup de mémoire temporaire : on la nettoie maintenant, pendant « chargement… »,
+				// plutôt qu'au milieu du jeu (le nettoyage prendrait alors du temps au son)
+				runtime.GC()
 			}
 			u.mu.Lock()
 			if u.gen[i] != g { // un choix plus récent a pris la place

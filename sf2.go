@@ -523,14 +523,23 @@ func (s *SF2) preload(ids []int) {
 		}
 	}
 	s.mu.Unlock()
-	if len(todo) < 2 {
-		return
-	}
 	if s.view() != nil { // projection mémoire : rien à copier, on prépare seulement les pages (en douceur)
 		for _, id := range todo {
 			_, _ = s.sampleData(id)
 		}
-		s.touch(todo)
+		// toutes les pages du son, même un seul échantillon ou déjà vu : le système a pu les retirer de la mémoire depuis,
+		// et le premier jeu irait alors les chercher sur le disque (craquements)
+		all, done := make([]int, 0, len(ids)), map[int]bool{}
+		for _, id := range ids {
+			if !done[id] && s.isCached(id) {
+				done[id] = true
+				all = append(all, id)
+			}
+		}
+		s.touch(all)
+		return
+	}
+	if len(todo) < 2 {
 		return
 	}
 	// on laisse des cœurs libres au son (et à l'hôte, ex. Ableton) pendant le chargement :

@@ -5,7 +5,7 @@ package main
 // Il n'y a que des chiffres techniques. Le journal est celui de lklog (voir lklog.go).
 
 import (
-	"runtime"
+	"runtime/metrics"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -25,11 +25,13 @@ func startDiag(e *Engine) {
 				if n == 0 {
 					continue
 				}
-				var m runtime.MemStats
-				runtime.ReadMemStats(&m)
+				// runtime/metrics ne fige pas le programme (ReadMemStats le fige, son compris)
+				ms := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}, {Name: "/gc/cycles/total:gc-cycles"}}
+				metrics.Read(ms)
+				heap, ngc := ms[0].Value.Uint64(), uint32(ms[1].Value.Uint64())
 				lklog("diagnostic : %d bloc(s) audio lent(s) en 2 s, le pire à %d %% du temps disponible · chargements en cours : %d · mémoire du programme %d Mo · nettoyages mémoire +%d",
-					n, mx/10, atomic.LoadInt32(&loadsNow), m.HeapAlloc>>20, m.NumGC-lastGC)
-				lastGC = m.NumGC
+					n, mx/10, atomic.LoadInt32(&loadsNow), heap>>20, ngc-lastGC)
+				lastGC = ngc
 			}
 		}()
 	})

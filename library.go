@@ -53,6 +53,7 @@ type Library struct {
 	Favs    []string       `json:"favs,omitempty"`  // sons favoris (★), partagés entre le logiciel et les plugins
 	Setup   string         `json:"setup,omitempty"` // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
 	Moves   map[string]int `json:"moves,omitempty"` // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
+	Hidden  []string       `json:"hidden,omitempty"` // sons jetés à la corbeille : plus jamais affichés (gardé après une nouvelle analyse)
 	rescan  bool           // à analyser de nouveau (liste d'une ancienne version)
 }
 
@@ -276,13 +277,73 @@ func (l *Library) relabel() {
 // byCat : les sons de chaque famille
 func (l *Library) byCat() [nCat][]LibSound {
 	var out [nCat][]LibSound
+	hid := l.hiddenSet()
 	for _, s := range l.Sounds {
+		if hid[s.favKey()] {
+			continue // jeté à la corbeille
+		}
 		if m, ok := l.Moves[s.favKey()]; ok && m >= 0 && m < nCat {
 			s.Cat = m // rangée choisie à la main
 		}
 		out[s.Cat] = append(out[s.Cat], s)
 	}
 	return out
+}
+
+func (l *Library) hiddenSet() map[string]bool {
+	m := make(map[string]bool, len(l.Hidden))
+	for _, k := range l.Hidden {
+		m[k] = true
+	}
+	return m
+}
+
+// libTrashSound : corbeille de la bibliothèque. Le son disparaît de la liste pour toujours (même après une nouvelle
+// analyse) ; le fichier n'est pas effacé du disque, car un SF2 contient souvent d'autres sons.
+func (u *UI) libTrashSound(s LibSound) {
+	u.libRefresh()
+	key := s.favKey()
+	u.libs.mu.Lock()
+	l := u.libs.lib
+	if l == nil {
+		u.libs.mu.Unlock()
+		return
+	}
+	cp := *l
+	cp.Hidden = append(append([]string(nil), l.Hidden...), key)
+	cp.Favs = nil
+	for _, f := range l.Favs {
+		if f != key {
+			cp.Favs = append(cp.Favs, f)
+		}
+	}
+	u.libs.lib = &cp
+	u.libs.mu.Unlock()
+	u.host.Invalidate()
+	go func() {
+		defer recoverLib()
+		u.libSave()
+	}()
+}
+
+// libRestoreTrash : fait revenir tous les sons jetés à la corbeille
+func (u *UI) libRestoreTrash() {
+	u.libRefresh()
+	u.libs.mu.Lock()
+	l := u.libs.lib
+	if l == nil || len(l.Hidden) == 0 {
+		u.libs.mu.Unlock()
+		return
+	}
+	cp := *l
+	cp.Hidden = nil
+	u.libs.lib = &cp
+	u.libs.mu.Unlock()
+	u.host.Invalidate()
+	go func() {
+		defer recoverLib()
+		u.libSave()
+	}()
 }
 
 // libMoveSound : range un son dans une autre rangée (glisser-déposer). Enregistré à part, comme les favoris.

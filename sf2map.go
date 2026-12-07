@@ -62,6 +62,11 @@ func (s *SF2) touch(ids []int) {
 
 var touchSink int16
 
+func (s *SF2) isCached(id int) bool {
+	_, ok := s.cacheGet(id)
+	return ok
+}
+
 func (s *SF2) cacheGet(id int) ([]int16, bool) {
 	s.mu.Lock()
 	d, ok := s.cache[id]

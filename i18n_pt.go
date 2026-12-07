@@ -90,7 +90,7 @@ var ptTable = map[string]string{
 	"CHOISIR LE DOSSIER DES PADS…": "ESCOLHER A PASTA DE PADS…",
 	"CHŒURS":                       "CORAL",
 	"CLOCHES":                      "SINOS",
-	"Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger · ◀ ▶ = autres familles · Échap pour fermer": "Clique = carregar · ★ = favorito · arraste um som para outra fileira para movê-lo · ◀ ▶ = mais famílias · Esc para fechar",
+	"Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer": "Clique = carregar · ★ = favorito · arraste um som para outra fileira para movê-lo, ou para a lixeira · ◀ ▶ = mais famílias · Esc para fechar",
 	"« %s » rangé dans %s":                 "«%s» movido para %s",
 	"CONTINUER":                            "CONTINUAR",
 	"COUPE-BAS":                            "CORTE GRAVES",

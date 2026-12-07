@@ -3,7 +3,12 @@ package main
 // textes ajoutés : entrée MIDI (Paramètres › Audio)
 func init() {
 	for k, v := range map[string][3]string{ // EN, ES, PT
-		"ENTRÉE MIDI": {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"ENTRÉE MIDI":                        {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"CORBEILLE":                          {"TRASH", "PAPELERA", "LIXEIRA"},
+		"LÂCHE ICI POUR SUPPRIMER":           {"DROP HERE TO DELETE", "SUELTA AQUÍ PARA BORRAR", "SOLTE AQUI PARA APAGAR"},
+		"RESTAURER %d SON(S)":                {"RESTORE %d SOUND(S)", "RESTAURAR %d SONIDO(S)", "RESTAURAR %d SOM(NS)"},
+		"« %s » supprimé de la bibliothèque": {"“%s” removed from the library", "«%s» eliminado de la biblioteca", "«%s» removido da biblioteca"},
+		"Glisse un son sur la corbeille pour le supprimer de la bibliothèque":  {"Drag a sound onto the trash to remove it from the library", "Arrastra un sonido a la papelera para quitarlo de la biblioteca", "Arraste um som para a lixeira para removê-lo da biblioteca"},
 		"Aucun clavier détecté — branche-le en USB, il apparaît ici tout seul": {"No keyboard found — plug it in over USB, it shows up here by itself", "Ningún teclado detectado — conéctalo por USB, aparecerá aquí solo", "Nenhum teclado detectado — conecte-o por USB, ele aparece aqui sozinho"},
 		"Connecté":                                    {"Connected", "Conectado", "Conectado"},
 		"Occupé par un autre logiciel":                {"Used by another program", "Ocupado por otro programa", "Ocupado por outro programa"},

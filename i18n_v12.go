@@ -139,7 +139,7 @@ func init() {
 		"%d fichiers lus":            {"%d files read", "%d archivos leídos"},
 		"Une seule fois : ensuite tes sons sont gardés. Tu peux déjà jouer.": {"Only once: your sounds are kept afterwards. You can already play.", "Solo una vez: después tus sonidos se guardan. Ya puedes tocar."},
 		"CONTINUER": {"CONTINUE", "CONTINUAR"},
-		"Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger · ◀ ▶ = autres familles · Échap pour fermer": {"Click = load · ★ = favorite · drag a sound to another row to move it · ◀ ▶ = more families · Esc to close", "Clic = cargar · ★ = favorito · arrastra un sonido a otra fila para moverlo · ◀ ▶ = más familias · Esc para cerrar"},
+		"Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer": {"Click = load · ★ = favorite · drag a sound to another row to move it, or onto the trash · ◀ ▶ = more families · Esc to close", "Clic = cargar · ★ = favorito · arrastra un sonido a otra fila para moverlo, o a la papelera · ◀ ▶ = más familias · Esc para cerrar"},
 		"« %s » rangé dans %s": {"“%s” moved to %s", "«%s» movido a %s"},
 		"Mets tes sons dans le dossier « %s » (dans Musique), ou choisis ton dossier.": {"Put your sounds in the “%s” folder (in Music), or choose your folder.", "Pon tus sonidos en la carpeta «%s» (en Música), o elige tu carpeta."},
 	} {
