@@ -16,7 +16,7 @@ func (u *UI) openSoundMenu(ch int) {
 	u.libRefresh() // bibliothèque partagée avec le logiciel autonome : toujours la dernière
 	u.libTrack = ch
 	u.ov = &overlay{title: Tf("Choisir le son de la piste %d", ch+1), wide: true, sel: -1,
-		hint: T("Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")}
+		hint: T("Clic = charger · ★ = favori · ✎ = renommer · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")}
 	u.ov.custom = u.drawLibrary
 	u.host.Invalidate()
 }
@@ -44,6 +44,30 @@ func drawStar(c *Canvas, cx, cy, r float64, filled bool, col uint32) {
 			c.Tri(cx, cy, px[i], py[i], px[j], py[j], col, 1)
 		}
 		c.Line(px[i], py[i], px[j], py[j], 1.3, col, 1)
+	}
+}
+
+// crayon : renommer
+func drawPencil(c *Canvas, cx, cy, r float64, col uint32) {
+	c.Line(cx-r*0.75, cy+r*0.75, cx+r*0.55, cy-r*0.55, 3.2, col, 1)
+	c.Line(cx+r*0.7, cy-r*0.7, cx+r*0.95, cy-r*0.95, 3.2, col, 1)
+	c.Line(cx-r, cy+r, cx-r*0.75, cy+r*0.75, 1.4, col, 1)
+	c.Line(cx-r*0.2, cy+r, cx+r, cy+r, 1.2, col, 1)
+}
+
+// renommer un son : case de texte, puis retour à la bibliothèque
+func (u *UI) openRenameSound(ch int, s LibSound) {
+	back := func() { u.openSoundMenu(ch) }
+	u.promptText(T("Nom du son"), soundName(s.Name), func(n string) {
+		if msg := u.libRenameSound(s, n); msg != "" {
+			u.Toast(msg)
+		}
+		if u.ov == nil {
+			back()
+		}
+	})
+	if u.ov != nil && u.ov.input {
+		u.ov.back = back
 	}
 }
 
@@ -237,7 +261,12 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			c.TextRaw(rr.x+8, rr.y, rr.w-34, rr.h, soundName(s.Name), fontSm, fg, 0)
+			hov := rr.has(u.mx, u.my) && u.libs.drag == nil
+			tw := rr.w - 34
+			if hov {
+				tw -= 26 // place du crayon
+			}
+			c.TextRaw(rr.x+8, rr.y, tw, rr.h, soundName(s.Name), fontSm, fg, 0)
 			// clic = charger le son ; on le garde appuyé et on le glisse vers une autre rangée = le ranger là-bas
 			sx, sy := 0, 0
 			from := k
@@ -308,6 +337,18 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			}
 			drawStar(c, float64(rr.x+rr.w-14), float64(rr.y+rr.h/2), 7, fav, sc)
 			u.reg(region{r: star, id: fmt.Sprintf("libstar%d_%d", k, i), down: func(int, int) { u.libToggleFav(s) }})
+			// ✎ (sous la souris) : donner un nom au son
+			if hov {
+				pen := rect{rr.x + rr.w - 54, rr.y, 26, rr.h}
+				pc := uint32(0x8a97b0)
+				if on {
+					pc = colDark
+				} else if pen.has(u.mx, u.my) {
+					pc = colGold
+				}
+				drawPencil(c, float64(pen.x+13), float64(pen.y+pen.h/2), 6.5, pc)
+				u.reg(region{r: pen, id: fmt.Sprintf("libpen%d_%d", k, i), down: func(int, int) { u.openRenameSound(ch, s) }})
+			}
 		}
 		// barre de défilement de la rangée : on l'attrape et on la fait glisser ; elle grossit sous la souris
 		if len(list) > rows {

@@ -45,17 +45,19 @@ func (s LibSound) src() SrcCfg {
 
 // Library : contenu du fichier bibliotheque.json.
 type Library struct {
-	Version int            `json:"version"`
-	Dir     string         `json:"dir,omitempty"`     // dossier de sons choisi
-	Scanned string         `json:"scanned,omitempty"` // date de la dernière analyse
-	Sounds  []LibSound     `json:"sounds,omitempty"`
-	Pads    PadCfg         `json:"pads"`
-	Favs    []string       `json:"favs,omitempty"`    // sons favoris (★), partagés entre le logiciel et les plugins
-	Setup   string         `json:"setup,omitempty"`   // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
-	Moves   map[string]int `json:"moves,omitempty"`   // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
-	Hidden  []string       `json:"hidden,omitempty"`  // sons jetés à la corbeille : plus jamais affichés (gardé après une nouvelle analyse)
-	Pending []string       `json:"pending,omitempty"` // fichiers à envoyer à la corbeille de l'ordinateur (encore ouverts au moment du geste)
-	rescan  bool           // à analyser de nouveau (liste d'une ancienne version)
+	Version int               `json:"version"`
+	Dir     string            `json:"dir,omitempty"`     // dossier de sons choisi
+	Scanned string            `json:"scanned,omitempty"` // date de la dernière analyse
+	Sounds  []LibSound        `json:"sounds,omitempty"`
+	Pads    PadCfg            `json:"pads"`
+	Favs    []string          `json:"favs,omitempty"`   // sons favoris (★), partagés entre le logiciel et les plugins
+	Setup   string            `json:"setup,omitempty"`  // dossier de l'installateur déjà analysé (pour ne le faire qu'une fois)
+	Moves   map[string]int    `json:"moves,omitempty"`  // sons glissés à la main dans une autre rangée (gardé après une nouvelle analyse)
+	Hidden  []string          `json:"hidden,omitempty"` // sons jetés à la corbeille : plus jamais affichés (gardé après une nouvelle analyse)
+	Pending []string          `json:"pending,omitempty"`
+	Names   map[string]string `json:"names,omitempty"`   // noms donnés aux sons par l'utilisateur
+	Renamed map[string]string `json:"renamed,omitempty"` // fichiers renommés : ancien chemin → nouveau (anciens projets) // fichiers à envoyer à la corbeille de l'ordinateur (encore ouverts au moment du geste)
+	rescan  bool              // à analyser de nouveau (liste d'une ancienne version)
 }
 
 // favKey : identité d'un son pour les favoris (le même fichier SF2 contient plusieurs sons)
@@ -283,6 +285,9 @@ func (l *Library) byCat() [nCat][]LibSound {
 		if hid[s.favKey()] {
 			continue // jeté à la corbeille
 		}
+		if n := l.Names[s.favKey()]; n != "" {
+			s.Name = n // nom choisi par l'utilisateur
+		}
 		if m, ok := l.Moves[s.favKey()]; ok && m >= 0 && m < nCat {
 			s.Cat = m // rangée choisie à la main
 		}
@@ -493,6 +498,7 @@ func (u *UI) libLoad() {
 	u.libs.lib = loadLibrary(u.libs.path)
 	u.libs.lib.Pads.On = false // au démarrage, les pads attendent qu'on les rallume (pas de son surprise)
 	u.libs.mod = fileModTime(u.libs.path)
+	rememberUserNames(u.libs.lib)
 	pend := append([]string(nil), u.libs.lib.Pending...)
 	u.libs.mu.Unlock()
 	if len(pend) > 0 { // fichiers jetés pendant qu'ils jouaient : rien n'est encore ouvert, on les supprime maintenant
@@ -520,6 +526,7 @@ func (u *UI) libRefresh() {
 			l.Pads.On = u.libs.lib.Pads.On
 		}
 		u.libs.lib, u.libs.mod = l, m
+		rememberUserNames(l)
 		u.libs.mu.Unlock()
 		lklog("bibliothèque relue (%d sons) : %s", len(l.Sounds), p)
 	}

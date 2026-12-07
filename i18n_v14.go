@@ -3,8 +3,11 @@ package main
 // textes ajoutés : entrée MIDI (Paramètres › Audio)
 func init() {
 	for k, v := range map[string][3]string{ // EN, ES, PT
-		"ENTRÉE MIDI":                        {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
-		"CORBEILLE":                          {"TRASH", "PAPELERA", "LIXEIRA"},
+		"ENTRÉE MIDI":        {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"CORBEILLE":          {"TRASH", "PAPELERA", "LIXEIRA"},
+		"Nom du son":         {"Sound name", "Nombre del sonido", "Nome do som"},
+		"Son renommé « %s »": {"Sound renamed “%s”", "Sonido renombrado «%s»", "Som renomeado «%s»"},
+		"Son renommé « %s » (dans le logiciel seulement : fichier protégé)": {"Sound renamed “%s” (in the app only: the file is protected)", "Sonido renombrado «%s» (solo en el programa: archivo protegido)", "Som renomeado «%s» (só no programa: arquivo protegido)"},
 		"LÂCHE ICI POUR SUPPRIMER":           {"DROP HERE TO DELETE", "SUELTA AQUÍ PARA BORRAR", "SOLTE AQUI PARA APAGAR"},
 		"RESTAURER %d SON(S)":                {"RESTORE %d SOUND(S)", "RESTAURAR %d SONIDO(S)", "RESTAURAR %d SOM(NS)"},
 		"« %s » supprimé de la bibliothèque": {"“%s” removed from the library", "«%s» eliminado de la biblioteca", "«%s» removido da biblioteca"},

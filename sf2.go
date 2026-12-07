@@ -61,6 +61,7 @@ type SF2 struct {
 	sf3      bool // échantillons compressés (Ogg Vorbis)
 
 	phdr       []sfPHdr
+	phdrOff    int64 // position des noms des sons dans le fichier (pour les renommer)
 	pbag, ibag []sfBag
 	pgen, igen []sfGen
 	inst       []sfInst
@@ -165,6 +166,9 @@ func (s *SF2) parse() error {
 					}
 					haveSmpl = true
 				case ltype == "pdta":
+					if sid == "phdr" {
+						s.phdrOff = sbody
+					}
 					if ssize > 256<<20 {
 						return errors.New("SoundFont corrompu")
 					}

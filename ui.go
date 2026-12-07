@@ -401,6 +401,7 @@ func (u *UI) setIcon(i, k int) { atomic.StoreInt32(&u.icons[i], int32(k)) }
 func (u *UI) icon(i int) int   { return int(atomic.LoadInt32(&u.icons[i])) }
 
 func (u *UI) loadSource(i int, sc SrcCfg) {
+	sc = u.libResolve(sc) // fichier renommé, nom choisi par l'utilisateur
 	u.srcCfg[i] = sc
 	defer u.autoApply(i)
 	u.mu.Lock()
@@ -477,6 +478,9 @@ func (u *UI) loadSource(i int, sc SrcCfg) {
 				u.eng.SetSource(i, nil, fallback, "ERREUR · NON CHARGÉ")
 				u.Toast(fileErrText(err))
 			} else {
+				if n := u.userNameFor(sc); n != "" {
+					name = n
+				}
 				u.eng.SetSource(i, src, name, cat)
 				if ic >= 0 {
 					u.setIcon(i, ic)
@@ -752,7 +756,11 @@ func (u *UI) overlayKey(vk int) {
 	}
 	switch vk {
 	case vkEscape:
-		u.closeOverlay()
+		if o.input && o.back != nil {
+			o.back() // annuler un renommage : retour à la bibliothèque
+		} else {
+			u.closeOverlay()
+		}
 	case vkReturn:
 		if o.input {
 			ok, txt := o.onOK, o.text
