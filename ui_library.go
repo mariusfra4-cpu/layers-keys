@@ -272,8 +272,11 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 					return
 				}
 				if trash.has(px, py) {
-					u.libTrashSound(*d)
-					u.Toast(Tf("« %s » supprimé de la bibliothèque", soundName(d.Name)))
+					if u.libTrashSound(*d) {
+						u.Toast(Tf("« %s » supprimé (fichier mis dans la Corbeille de l'ordinateur)", soundName(d.Name)))
+					} else {
+						u.Toast(Tf("« %s » supprimé de la bibliothèque", soundName(d.Name)))
+					}
 					return
 				}
 				for _, dz := range u.libs.drops {
@@ -364,7 +367,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	}
 	c.Text(trash.x+44, trash.y, trash.w-52, trash.h, tl, fontSm, fg, 0)
 	u.reg(region{r: trash, id: "libtrash", down: func(int, int) {
-		u.Toast(T("Glisse un son sur la corbeille pour le supprimer de la bibliothèque"))
+		u.Toast(T("Glisse un son sur la corbeille : il disparaît du logiciel, et son fichier part dans la Corbeille de l'ordinateur"))
 	}})
 	if nHid > 0 && !dragging {
 		u.button(c, "libRestore", rect{trash.x - 250, trash.y + 5, 240, 28}, Tf("RESTAURER %d SON(S)", nHid), false, fontXs, u.libRestoreTrash)
