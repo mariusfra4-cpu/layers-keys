@@ -122,11 +122,13 @@ public final class RemoteView extends View {
         p.setStyle(Paint.Style.FILL);
         if (on) {
             glow(c, rf, r, onCol);
+            p.setAlpha(255);
             p.setShader(new LinearGradient(0, y, 0, y + h, lighter(onCol), darker(onCol), Shader.TileMode.CLAMP));
             c.drawRoundRect(rf, r, r, p);
             p.setShader(null);
             stroke(c, rf, r, lighter(onCol));
         } else {
+            p.setAlpha(255);
             p.setShader(new LinearGradient(0, y, 0, y + h, 0xff1d2a45, 0xff141d31, Shader.TileMode.CLAMP));
             c.drawRoundRect(rf, r, r, p);
             p.setShader(null);
@@ -153,6 +155,7 @@ public final class RemoteView extends View {
             p.setColor((col & 0xffffff) | ((22 + (3 - k) * 14) << 24));
             c.drawRoundRect(gr, rad + e, rad + e, p);
         }
+        p.setColor(0xff000000); // opaque à nouveau : le dégradé qui suit ne doit pas être transparent
     }
 
     static int darker(int col) {
@@ -220,6 +223,7 @@ public final class RemoteView extends View {
             float y0 = top + dp(6), h = H - top - dp(10);
             rf.set(x, y0, x + w, y0 + h);
             if (master) glow(c, rf, dp(10), GOLD);
+            p.setAlpha(255);
             p.setShader(new LinearGradient(0, y0, 0, y0 + h, PANEL, PANEL2, Shader.TileMode.CLAMP));
             c.drawRoundRect(rf, dp(10), dp(10), p);
             p.setShader(null);
@@ -290,7 +294,8 @@ public final class RemoteView extends View {
         p.setColor(0x90000000);
         c.drawRoundRect(rf, dp(6), dp(6), p);
         rf.set(cx - capW / 2, yy - capH / 2, cx + capW / 2, yy + capH / 2);
-        p.setShader(new LinearGradient(0, rf.top, 0, rf.bottom, 0xffeef1f7, 0xff9aa3b4, Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+            p.setShader(new LinearGradient(0, rf.top, 0, rf.bottom, 0xffeef1f7, 0xff9aa3b4, Shader.TileMode.CLAMP));
         c.drawRoundRect(rf, dp(6), dp(6), p);
         p.setShader(null);
         p.setColor(0x55303a4c);
@@ -313,6 +318,7 @@ public final class RemoteView extends View {
             boolean on = st.preset == k;
             rf.set(x, y, x + bw, y + bh);
             if (on) glow(c, rf, dp(10), GOLD);
+            p.setAlpha(255);
             p.setShader(new LinearGradient(0, y, 0, y + bh, on ? 0xff2a2a22 : 0xff1b2741, on ? 0xff17170f : 0xff111a2d, Shader.TileMode.CLAMP));
             c.drawRoundRect(rf, dp(10), dp(10), p);
             p.setShader(null);
@@ -335,7 +341,8 @@ public final class RemoteView extends View {
         float sy = y0 + 2 * (rh + dp(10));
         rf.set(rx, sy, rx + rw, sy + rh);
         if (st.panicFlash) glow(c, rf, dp(9), RED);
-        p.setShader(new LinearGradient(0, sy, 0, sy + rh, st.panicFlash ? 0xff8a2a38 : 0xff5a1f29, 0xff3a141b, Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+            p.setShader(new LinearGradient(0, sy, 0, sy + rh, st.panicFlash ? 0xff8a2a38 : 0xff5a1f29, 0xff3a141b, Shader.TileMode.CLAMP));
         c.drawRoundRect(rf, dp(9), dp(9), p);
         p.setShader(null);
         stroke(c, rf, dp(9), 0xffa5404f);
@@ -343,7 +350,8 @@ public final class RemoteView extends View {
         // réverbération
         float fy = y0 + 3 * (rh + dp(10));
         rf.set(rx, fy, rx + rw, fy + rh);
-        p.setShader(new LinearGradient(0, fy, 0, fy + rh, 0xff1d2a45, 0xff141d31, Shader.TileMode.CLAMP));
+        p.setAlpha(255);
+            p.setShader(new LinearGradient(0, fy, 0, fy + rh, 0xff1d2a45, 0xff141d31, Shader.TileMode.CLAMP));
         c.drawRoundRect(rf, dp(9), dp(9), p);
         p.setShader(null);
         stroke(c, rf, dp(9), 0xff2a3a58);
