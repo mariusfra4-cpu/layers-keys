@@ -1,0 +1,33 @@
+
+7-Zip 26.06 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-11-06
+
+Scanning the drive for archives:
+1 file, 4633107 bytes (4525 KiB)
+
+Listing archive: .\Layers-Keys-Setup-1.0.1.exe
+
+--
+Path = .\Layers-Keys-Setup-1.0.1.exe
+Type = Nsis
+Physical Size = 4633107
+Method = LZMA:23
+Solid = +
+Headers Size = 72846
+Embedded Stub Size = 64512
+SubType = NSIS-3 Unicode
+
+   Date      Time    Attr         Size   Compressed  Name
+------------------- ----- ------------ ------------  ------------------------
+2026-12-08 09:52:36 .....       154542      4568591  $PLUGINSDIR\modern-wizard.bmp
+                    .....         9728               $PLUGINSDIR\nsDialogs.dll
+                    .....        12288               $PLUGINSDIR\System.dll
+2026-12-08 09:52:36 .....        25818               $PLUGINSDIR\modern-header.bmp
+                    .....         5632               $PLUGINSDIR\LangDLL.dll
+                    .....         7168               $PLUGINSDIR\nsExec.dll
+2026-12-08 09:52:36 .....      6012928               LayersKeys.exe
+2026-12-08 09:52:36 .....      5697024               LayersKeys.exe
+2026-12-08 09:52:36 .....        23984               LayersKeys.ico
+2026-12-08 09:52:36 .....      6046720               $COMMONFILES64\VST3\Layers Keys.vst3\Contents\x86_64-win\Layers Keys.vst3
+                    .....                            Desinstaller.exe
+------------------- ----- ------------ ------------  ------------------------
+2026-12-08 09:52:36           17995832      4568591  11 files
