@@ -1,0 +1,96 @@
+name: Layers Pack (Windows)
+on:
+  push:
+    paths: ['tools/layerspack/**', '.github/workflows/pack.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Tests du moteur (Windows)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\lp | Out-Null
+          go test -count=1 -v ./tools/layerspack/ 2>&1 | Tee-Object C:\lp\01_tests.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Construction
+        shell: pwsh
+        run: |
+          $env:GOOS = "windows"; $env:GOARCH = "amd64"
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o C:\lp\LayersPack.exe ./tools/layerspack/ 2>&1 | Tee-Object C:\lp\02_build.txt
+          Get-Item C:\lp\LayersPack.exe | Format-List Name,Length | Out-String | Tee-Object -Append C:\lp\02_build.txt
+      - name: Essai de la fenêtre
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $log = "C:\lp\03_fenetre.txt"
+          New-Item -ItemType Directory -Force -Path "C:\pk" | Out-Null
+          $env:LAYERSPACK_DEMO = "C:\pk\Demo Pack.sf2"
+          go test -count=1 -run TestMakeDemoFile ./tools/layerspack/ | Out-Null
+          Remove-Item Env:\LAYERSPACK_DEMO
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public class W {
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);
+            [StructLayout(LayoutKind.Sequential)] public struct P { public int X; public int Y; }
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            public static void Click(IntPtr h, int x, int y, int n) {
+              P p = new P(); p.X = x; p.Y = y; ClientToScreen(h, ref p); SetCursorPos(p.X, p.Y);
+              for (int i = 0; i < n; i++) { mouse_event(2, 0, 0, 0, 0); mouse_event(4, 0, 0, 0, 0); System.Threading.Thread.Sleep(60); }
+            }
+          }
+          "@
+          $wsh = New-Object -ComObject WScript.Shell
+          function Snap($n) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+            $bmp.Save("C:\lp\capture_$n.png")
+          }
+          $p = Start-Process C:\lp\LayersPack.exe -ArgumentList '"C:\pk\Demo Pack.sf2"' -PassThru
+          Start-Sleep 4
+          $h = (Get-Process -Id $p.Id).MainWindowHandle
+          "fenêtre : $h, en marche : " + (-not $p.HasExited) | Tee-Object $log
+          [W]::SetForegroundWindow($h) | Out-Null
+          Start-Sleep 1
+          Snap "1_ouvert"
+          # double-clic sur le nom du premier son, nouveau nom, Entrée
+          [W]::Click($h, 220, 124, 2); Start-Sleep 1
+          Snap "2_renommage"
+          $wsh.SendKeys("Grand Piano Eglise"); Start-Sleep 1
+          $wsh.SendKeys("{ENTER}"); Start-Sleep 1
+          # cocher le 2e et le 3e son puis « Retirer du pack » (touche Suppr)
+          [W]::Click($h, 30, 158, 1); Start-Sleep 0.5
+          [W]::Click($h, 30, 192, 1); Start-Sleep 0.5
+          Snap "3_coches"
+          $wsh.SendKeys("{DELETE}"); Start-Sleep 1
+          Snap "4_confirmation"
+          $wsh.SendKeys("{ENTER}"); Start-Sleep 1
+          # écouter le premier son (clic sur la ligne puis Entrée)
+          [W]::Click($h, 70, 124, 1); Start-Sleep 0.5
+          $wsh.SendKeys("{ENTER}"); Start-Sleep 2
+          Snap "5_ecoute"
+          $wsh.SendKeys("^s"); Start-Sleep 3
+          Snap "6_enregistre"
+          "en marche après les essais : " + (-not $p.HasExited) | Tee-Object -Append $log
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem C:\pk | Format-Table Name,Length | Out-String | Tee-Object -Append $log
+          $env:LAYERSPACK_CHECK = "C:\pk\Demo Pack.sf2"
+          $env:LAYERSPACK_CHECK_NAME = "Grand Piano Eglise"
+          go test -count=1 -v -run TestCheckSaved ./tools/layerspack/ 2>&1 | Tee-Object -Append $log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layerspack
+          path: C:\lp
