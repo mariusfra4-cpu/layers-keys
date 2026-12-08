@@ -1,0 +1,3 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-08 23:44:22.479 A  LayersRemote[7509:735b] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-08 23:44:22.486 A  LayersRemote[7509:735b] (CoreFoundation) Loading Preferences From User Session CFPrefsD

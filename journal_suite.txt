@@ -1,0 +1,20 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-08 23:45:42.827 Df LayersRemote[11676:95bc] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:42.840 Df backboardd[3927:8420] [com.apple.iohid:default] Connection added: IOHIDEventSystemConnection uuid:85840734-2AE1-4DE9-817F-C1C15373B4AA pid:11676 process:LayersRemote type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 325 attributes:{
+    HighFrequency = 0;
+    bundleID = "com.jbpraise.layersremote";
+    pid = 11676;
+} state:0x0 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
+2026-12-08 23:45:42.840 Df backboardd[3927:8420] [com.apple.BackBoard:HID] Adding client connection: <BKHIDClientConnection: 0x600001729b80; IOHIDEventSystemConnectionRef: 0x104719020; vpid: 11676(v5D3E); taskPort: 0x1398F; bundleID: com.jbpraise.layersremote> for client: IOHIDEventSystemConnection uuid:85840734-2AE1-4DE9-817F-C1C15373B4AA pid:11676 process:LayersRemote type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 325 attributes:{
+    HighFrequency = 0;
+    bundleID = "com.jbpraise.layersremote";
+    pid = 11676;
+} state:0x0 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
+2026-12-08 23:45:42.843 Df runningboardd[3908:94f1] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:43.020 Df LayersRemote[11676:95bc] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:43.021 Df LayersRemote[11676:95bc] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:43.175 Df SpringBoard[3903:94fb] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:44.478 Df LayersRemote[11676:95bc] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:44.524 Df fontservicesd[5909:85f9] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:45:44.525 Df LayersRemote[11676:95d6] (Security) SecTaskCopyDebugDescription: LayersRemote[11676]/0#-1 LF=22
+2026-12-08 23:46:01.884 Df log[12303:0] [com.apple.log:] log run noninteractively, parent: 3780 (launchd_sim), args: 'log' 'show' '--last' '20s' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "LayersRemote"'

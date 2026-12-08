@@ -1,0 +1,40 @@
+2026-12-08 23:45:05.207 Df LayersRemote[10010:85cd] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-08 23:45:05.208 Df LayersRemote[10010:85bc] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x1038077c0> (8522EC6F-1B27-4963-9140-8D3064039049)
+2026-12-08 23:45:05.210 Df LayersRemote[10010:85cd] [com.apple.xpc:session] [0x600002104cd0] Session created.
+2026-12-08 23:45:05.211 Df LayersRemote[10010:85cd] [com.apple.xpc:session] [0x600002104cd0] Session created from connection [0x600003d040f0]
+2026-12-08 23:45:05.212 Df LayersRemote[10010:85cd] [com.apple.xpc:connection] [0x600003d040f0] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-08 23:45:05.213 Df LayersRemote[10010:85cd] [com.apple.xpc:session] [0x600002104cd0] Session activated
+2026-12-08 23:45:05.229 Df LayersRemote[10010:85cd] [com.apple.xpc:connection] [0x103a08df0] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-08 23:45:05.232 Df LayersRemote[10010:85c9] (Security) SecTaskLoadEntitlements failed error=22 cs_flags=200, pid=10010
+2026-12-08 23:45:05.233 Df LayersRemote[10010:85c9] (Security) SecTaskCopyDebugDescription: LayersRemote[10010]/0#-1 LF=22
+2026-12-08 23:45:05.319 A  LayersRemote[10010:85c9] (RunningBoardServices) didChangeInheritances
+2026-12-08 23:45:05.334 A  LayersRemote[10010:85cd] (RunningBoardServices) didChangeInheritances
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [2EA7CE99-B466-4071-AD98-DAA60D50223F] (reporting strategy default)>
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [BCFF77F3-359E-4BD1-88FC-9E269467EC60] (reporting strategy default)>
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.network:activity] Set activity <nw_activity 50:1 [2EA7CE99-B466-4071-AD98-DAA60D50223F] (reporting strategy default)> as the global parent
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-08 23:45:05.349 Df LayersRemote[10010:85bc] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-08 23:45:05.350 Df LayersRemote[10010:85bc] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.jbpraise.layersremote-default  persistentID: 8522EC6F-1B27-4963-9140-8D3064039049
+2026-12-08 23:45:05.351 Df LayersRemote[10010:85bc] [com.apple.UIKit:InterfaceStyle] Should not send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x1038077c0> (8522EC6F-1B27-4963-9140-8D3064039049)
+2026-12-08 23:45:05.352 A  LayersRemote[10010:85bc] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-08 23:45:05.355 Df LayersRemote[10010:85bc] [com.apple.UIKit:EventDeferring] [0x600002909570] Scene target of event deferring environments did update: scene: 0x1038077c0; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-08 23:45:05.355 Df LayersRemote[10010:85bc] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x1038077c0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.jbpraise.layersremote-default
+2026-12-08 23:45:05.356 Df LayersRemote[10010:85bc] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.jbpraise.layersremote-default  persistentID: 8522EC6F-1B27-4963-9140-8D3064039049
+2026-12-08 23:45:05.360 Df LayersRemote[10010:85bc] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x1038077c0> (8522EC6F-1B27-4963-9140-8D3064039049)
+2026-12-08 23:45:05.360 Df LayersRemote[10010:85bc] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.jbpraise.layersremote-default  persistentID: 8522EC6F-1B27-4963-9140-8D3064039049
+2026-12-08 23:45:05.360 Df LayersRemote[10010:85bc] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-08 23:45:05.361 Df LayersRemote[10010:85bc] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-08 23:45:05.362 Df LayersRemote[10010:85bc] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-08 23:45:05.363 Df LayersRemote[10010:85bc] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-08 23:45:05.364 Df LayersRemote[10010:85bc] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.jbpraise.layersremote-default  persistentID: 8522EC6F-1B27-4963-9140-8D3064039049
+2026-12-08 23:45:05.365 Df LayersRemote[10010:85bc] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.jbpraise.layersremote-default  persistentID: 8522EC6F-1B27-4963-9140-8D3064039049
+2026-12-08 23:45:05.437 A  LayersRemote[10010:85c9] (RunningBoardServices) didChangeInheritances
+2026-12-08 23:45:05.440 Df LayersRemote[10010:85bc] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-08 23:45:05.440 Df LayersRemote[10010:85bc] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-08 23:45:05.440 Df LayersRemote[10010:85bc] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for: <(null): 0x0; > force: 1
+2026-12-08 23:45:05.445 Df LayersRemote[10010:85bc] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-08 23:45:05.484 Df LayersRemote[10010:85bc] [com.apple.network:activity] <nw_activity 50:1 [2EA7CE99-B466-4071-AD98-DAA60D50223F] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 2452ms
+2026-12-08 23:45:05.484 Df LayersRemote[10010:85bc] [com.apple.network:activity] <nw_activity 50:2 [BCFF77F3-359E-4BD1-88FC-9E269467EC60] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 2452ms
+2026-12-08 23:45:05.485 Df LayersRemote[10010:85bc] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [2EA7CE99-B466-4071-AD98-DAA60D50223F] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-08 23:45:05.485 Df LayersRemote[10010:85bc] [com.apple.network:activity] Unset the global parent activity
