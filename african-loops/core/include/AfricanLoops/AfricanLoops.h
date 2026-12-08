@@ -33,6 +33,8 @@ struct Audio {
     // Longueur incertaine à quelques millisecondes près (MP3 sans les chiffres de
     // l'encodeur) : elle ne doit pas servir à corriger le tempo.
     bool lengthUncertain = false;
+    // calage sur le premier temps fait au chargement (alignToDownbeat) : début retiré et longueur gardée, en images
+    int alignShift = 0, alignLen = 0;
 
     int frames() const { return (int)L.size(); }
     double seconds() const { return rate > 0 ? (double)L.size() / rate : 0; }
@@ -143,6 +145,7 @@ struct LoopInfo {
     std::vector<Percussion> percussions;
     std::vector<Hit> hits;
     std::vector<double> slices;  // débuts des coups (s) : servent au changement de tempo
+    int alignShift = 0, alignLen = 0;  // calage sur le premier temps trouvé à l'analyse (voir Audio)
 };
 
 // Analyse complète (tempo + percussions).
@@ -159,6 +162,14 @@ struct GridFit {
     std::vector<double> hits;  // coups (secondes), pour l'aimant des repères
 };
 GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCountIn);
+// loop qui commence par un petit silence ou une levée (fichier = silence/levée + N mesures exactes) :
+// elle démarre sur le vrai premier temps, la levée est replacée à la fin (elle sonne avant le temps 1)
+bool alignToDownbeat(Audio& a);
+// Calage déjà connu (bibliothèque) : appliqué tel quel au prochain chargement de ce fil, sans le recalculer.
+struct AlignHint {
+    AlignHint(int shift, int len);
+    ~AlignHint();
+};
 // Analyse + une piste par percussion trouvée (ou la loop entière s'il n'y en a pas).
 LoopInfo separate(const Audio& a, const std::string& filename, std::vector<Stem>& stems);
 // Séparation seule, avec une analyse déjà faite (celle de la bibliothèque) : très rapide.

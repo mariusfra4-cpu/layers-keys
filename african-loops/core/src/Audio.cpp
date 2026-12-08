@@ -406,7 +406,11 @@ void prepareLoop(Audio& a, bool fromMp3) {
     // décompte aux baguettes avant le beat : coupé, la boucle commence sur le vrai premier temps
     if (trimCountIn() && tKeepCountIn == 0)
         if (const int c = countInLength(a); c > 0 && c < a.frames() - a.rate) crop(c, a.frames());
-    if (!fromMp3) return;
+    const bool align = trimCountIn() && tKeepCountIn == 0;
+    if (!fromMp3) {
+        if (align) alignToDownbeat(a);
+        return;
+    }
     // silence de l'encodeur MP3 : au plus ~60 ms au début et à la fin, presque nul
     const int maxPad = std::min(a.frames() / 4, a.rate * 60 / 1000);
     constexpr float quiet = 3e-4f;
@@ -418,6 +422,7 @@ void prepareLoop(Audio& a, bool fromMp3) {
     if (head >= maxPad) head = 0;
     if (tail >= maxPad) tail = 0;
     if (head > 0 || tail > 0) crop(head, a.frames() - tail);
+    if (align) alignToDownbeat(a);
 }
 
 double readMp3Bpm(const std::vector<uint8_t>& b) {

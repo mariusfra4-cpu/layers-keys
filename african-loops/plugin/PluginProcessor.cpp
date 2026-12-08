@@ -616,9 +616,21 @@ void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket) {
         }
         auto c = std::make_shared<Current>();
         c->file = file;
+        // loop déjà analysée avec le dossier : on réutilise tout (tempo, coups, calage), rien à recalculer
+        std::shared_ptr<const Library> lib0 = library();
+        const Entry* known = nullptr;
+        if (lib0)
+            if (const Entry* e = lib0->find(toUtf8(file)); e && lib0->upToDate(*e)) known = e;
         Audio a;
         juce::String err;
-        if (!loadAudio(file, a, err)) {
+        bool loaded;
+        if (known) {
+            africanloops::AlignHint hint(known->info.alignShift, known->info.alignLen);
+            loaded = loadAudio(file, a, err);
+        } else {
+            loaded = loadAudio(file, a, err);
+        }
+        if (!loaded) {
             if (ticket == loadTicket.load()) {
                 std::lock_guard<std::mutex> lk(stateMu);
                 error = file.getFileName() + " : " + lang::tr(err);
@@ -628,15 +640,8 @@ void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket) {
             return;
         }
         if (ticket != loadTicket.load()) return;  // une autre loop a été choisie entre-temps
-        // loop déjà analysée avec le dossier : on réutilise tout (tempo, coups), rien à recalculer
-        bool cached = false;
-        if (auto l = library()) {
-            if (const Entry* e = l->find(toUtf8(file)); e && l->upToDate(*e)) {
-                c->info = e->info;
-                cached = true;
-            }
-        }
-        if (!cached) c->info = analyse(a, toUtf8(file));
+        if (known) c->info = known->info;
+        else c->info = analyse(a, toUtf8(file));
         if (ticket != loadTicket.load()) return;
         // forme d'onde réduite (affichage)
         const int points = 1200, frames = a.frames();

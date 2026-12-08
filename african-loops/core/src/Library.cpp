@@ -20,7 +20,7 @@ namespace africanloops {
 
 const char* const kUncategorized = "Non classés";
 const char* const kIndexFile = ".africanloops-index.json";
-constexpr int kIndexVersion = 6;  // 6 : décompte aux baguettes coupé  // 5 : styles reconnus dans tous les dossiers  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
+constexpr int kIndexVersion = 7;  // 7 : loops calées sur le premier temps  // 6 : décompte aux baguettes coupé  // 5 : styles reconnus dans tous les dossiers  // 2 : coups gardés ; 3 : boucle préparée ; 4 : tempo calé sur la longueur exacte
 
 // ---------------------------------------------------------------- styles
 
@@ -362,7 +362,9 @@ bool Library::save() const {
         o << ", \"info\": {\"tempo\": {\"bpm\": " << n(t.bpm) << ", \"beats\": " << t.beats << ", \"bars\": " << t.bars
           << ", \"source\": " << q(t.source) << ", \"confidence\": " << n(t.confidence) << ", \"alternatives\": [";
         for (size_t k = 0; k < t.alternatives.size(); ++k) o << (k ? ", " : "") << n(t.alternatives[k]);
-        o << "]}, \"seconds\": " << n(e.info.seconds) << ", \"rate\": " << e.info.rate << ", \"percussions\": [";
+        o << "]}, \"seconds\": " << n(e.info.seconds) << ", \"rate\": " << e.info.rate;
+        if (e.info.alignShift > 0) o << ", \"align\": [" << e.info.alignShift << ", " << e.info.alignLen << "]";
+        o << ", \"percussions\": [";
         for (size_t k = 0; k < e.info.percussions.size(); ++k) {
             const auto& p = e.info.percussions[k];
             o << (k ? ", " : "") << "{\"kind\": " << q(p.kind) << ", \"hits\": " << p.hits << ", \"share\": " << n(p.share) << "}";
@@ -423,6 +425,10 @@ bool Library::loadIndex(const std::string& root, Library& out) {
         for (const auto& a : jt["alternatives"].arr()) e.info.tempo.alternatives.push_back(a.num());
         e.info.seconds = ji["seconds"].num();
         e.info.rate = (int)ji["rate"].num();
+        if (const auto& al = ji["align"].arr(); al.size() == 2) {
+            e.info.alignShift = (int)al[0].num();
+            e.info.alignLen = (int)al[1].num();
+        }
         for (const auto& jp : ji["percussions"].arr())
             e.info.percussions.push_back({jp["kind"].str(), (int)jp["hits"].num(), jp["share"].num()});
         for (const auto& s2 : ji["slices"].arr()) e.info.slices.push_back(s2.num());
@@ -439,7 +445,7 @@ bool Library::loadIndex(const std::string& root, Library& out) {
         const int ver = (int)j["version"].num();
         // index d'une ancienne version : la loop sera analysée à nouveau (avant la 4 : tempo à recalculer)
         // avant la 6 (décompte aux baguettes) ou réglage du décompte changé : la loop sera analysée à nouveau
-        if (ver < 6 || j["countIn"].flag() != trimCountIn()) e.size = -1;
+        if (ver < 7 || j["countIn"].flag() != trimCountIn()) e.size = -1;
         // avant la 5, le style manuel n'était pas noté : un style différent du nom du premier dossier
         // (l'ancien classement) avait été choisi à la main
         if (ver < 5 && !e.manualStyle) {
@@ -522,6 +528,8 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
                 e.error = err.empty() ? "fichier illisible" : err;
             } else {
                 e.info = analyse(a, e.path);
+                e.info.alignShift = a.alignShift;
+                e.info.alignLen = a.alignLen;
             }
             std::lock_guard<std::mutex> lk(mu);
             ++done;

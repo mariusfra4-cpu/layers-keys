@@ -8,6 +8,9 @@
 #include <atomic>
 #include <cstdio>
 #include <thread>
+#include <cstdarg>
+#include <random>
+#include <mutex>
 
 namespace {
 
@@ -139,12 +142,252 @@ int presentation(const juce::File& shots) {
     return 0;
 }
 
+// --audit : contrôle complet (rapidité des changements de loop, trous et clics dans le son, calage, réglages)
+juce::String fmt(const char* f, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, f);
+    std::vsnprintf(buf, sizeof buf, f, ap);
+    va_end(ap);
+    return juce::String::fromUTF8(buf);
+}
+
+int audit(const juce::File& outDir) {
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Audit Loops");
+    dir.deleteRecursively();
+    struct T { juce::String name; double bpm; int bars; double start; };  // vérité : premier temps (s) dans le fichier
+    std::vector<T> truth;
+    auto put = [&](const juce::String& name, Audio a, double bpm, int bars, double start) {
+        auto f = dir.getChildFile(name);
+        f.getParentDirectory().createDirectory();
+        auto b = encodeWAV(a, 0, 0);
+        f.replaceWithData(b.data(), b.size());
+        truth.push_back({name, bpm, bars, start});
+    };
+    auto lead = [](Audio a, const std::vector<float>& pre) {
+        a.L.insert(a.L.begin(), pre.begin(), pre.end());
+        a.R = a.L;
+        return a;
+    };
+    // nappes continues (pour entendre le moindre trou ou clic au changement)
+    auto pad = [](double bpm, int bars, double hz) {
+        Audio a; a.rate = 44100;
+        const double len = bars * 4 * 60.0 / bpm;
+        const int n = (int)std::lround(len * 44100);
+        const double f = std::round(hz * len) / len;  // nombre entier de périodes : la boucle elle-même est sans couture
+        a.L.resize((size_t)n);
+        for (int i = 0; i < n; ++i) a.L[(size_t)i] = 0.3f * (float)std::sin(2 * 3.14159265358979 * f * i / 44100.0);
+        a.R = a.L;
+        return a;
+    };
+    put("P/Nappe 70.wav", pad(70, 2, 220), 70, 2, 0);
+    put("P/Nappe 140.wav", pad(140, 4, 330), 140, 4, 0);
+    put("P/Nappe 120.wav", pad(120, 16, 262), 120, 16, 0);
+    put("P/Nappe 96.wav", pad(96, 4, 196), 96, 4, 0);
+    put("P/Nappe 88.wav", pad(88, 4, 294), 88, 4, 0);
+    put("A/Propre 96.wav", drums(96, 4, 1), 96, 4, 0);
+    put("A/Silence debut 104.wav", lead(drums(104, 2, 2), std::vector<float>((size_t)(0.35 * 44100), 0.f)), 104, 2, 0.35);
+    {
+        const double six = 60.0 / 92 / 4;
+        std::vector<float> pre((size_t)std::lround(six * 44100), 0.f);
+        for (size_t i = 0; i < pre.size() && i < 2500; ++i) pre[i] = 0.3f * (float)std::sin(2 * 3.14159 * 330.0 * (double)i / 44100) * (float)std::exp(-(double)i / 1500.0);
+        put("A/Levee 92.wav", lead(drums(92, 2, 3), pre), 92, 2, six);
+    }
+    {
+        Audio a = drums(88, 4, 4);
+        std::mt19937 rng(9);
+        std::uniform_real_distribution<double> nz(-1, 1);
+        for (int i = 0; i < (int)(0.8 * 44100); ++i) a.L.push_back(0.06f * (float)nz(rng) * (float)std::exp(-i / (0.2 * 44100)));
+        a.R = a.L;
+        put("A/Reverb fin 88.wav", a, 88, 4, 0);
+    }
+    put("A/Long 16 mesures 120.wav", drums(120, 16, 5), 120, 16, 0);
+    put("A/Lent 70.wav", drums(70, 2, 6), 70, 2, 0);
+    put("A/Rapide 140.wav", drums(140, 4, 7), 140, 4, 0);
+    // MP3 de test (vraies loops encodées)
+    if (auto mp3 = juce::File(juce::SystemStats::getEnvironmentVariable("AL_TEST_MP3", {})); mp3.isDirectory())
+        for (auto& f : mp3.findChildFiles(juce::File::findFiles, false, "loop_*.mp3")) {
+            auto parts = juce::StringArray::fromTokens(f.getFileNameWithoutExtension(), "_", "");
+            if (parts.size() >= 3) {
+                dir.getChildFile("MP3").createDirectory();
+                f.copyFileTo(dir.getChildFile("MP3/" + f.getFileName()));
+                truth.push_back({"MP3/" + f.getFileName(), parts[1].getDoubleValue(), parts[2].getIntValue() / 4, 0});
+            }
+        }
+
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    // fil audio en temps réel ; on garde le niveau de chaque bloc et les sauts brusques d'échantillon
+    std::atomic<bool> run{true};
+    std::mutex mu;
+    std::vector<std::pair<double, float>> levels;  // (ms, rms)
+    float lastL = 0;
+    float maxJump = 0;
+    std::atomic<bool> watchJumps{false};
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        while (run) {
+            proc.processBlock(buf, midi);
+            double e = 0;
+            float jump = 0, prev = lastL;
+            for (int i = 0; i < 512; ++i) {
+                const float v = buf.getSample(0, i);
+                e += v * v;
+                jump = std::max(jump, std::abs(v - prev));
+                prev = v;
+            }
+            lastL = prev;
+            {
+                std::lock_guard<std::mutex> lk(mu);
+                levels.push_back({juce::Time::getMillisecondCounterHiRes() - t0, (float)std::sqrt(e / 512)});
+                if (watchJumps) maxJump = std::max(maxJump, jump);
+            }
+            std::this_thread::sleep_for(std::chrono::microseconds(10667));
+        }
+    });
+
+    juce::String report;
+    auto line = [&](const juce::String& t) { std::printf("%s\n", t.toRawUTF8()); report << t << "\n"; };
+
+    // 1. bibliothèque : tempo et longueur trouvés à l'analyse
+    proc.scanFolderAsync(dir);
+    waitFor([&] { return proc.library() != nullptr && !proc.isScanning(); }, 120000);
+    line("== 1. BIBLIOTHÈQUE (tempo trouvé à l'analyse, et décalage du premier temps à la lecture)");
+    auto lib = proc.library();
+    for (auto& t : truth) {
+        const auto f = dir.getChildFile(t.name);
+        const Entry* e = lib ? lib->find(f.getFullPathName().toStdString()) : nullptr;
+        double bpm = e ? e->info.tempo.bpm : 0;
+        int beats = e ? e->info.tempo.beats : 0;
+        // à la lecture, la loop commence au début du fichier préparé : où tombe le vrai premier temps ?
+        Audio a;
+        juce::String err;
+        AfricanLoopsProcessor::loadAudio(f, a, err);
+        Audio raw;
+        {
+            africanloops::KeepCountIn keep;
+            AfricanLoopsProcessor::loadAudio(f, raw, err);
+        }
+        const double cut = raw.seconds() - a.seconds();  // ce que la préparation a retiré au début
+        const double off = t.start - cut;
+        const bool tempoOk = std::abs(bpm - t.bpm) < 0.3, lenOk = beats == t.bars * 4, startOk = std::abs(off) < 0.012;
+        line(fmt("  %-34s %s tempo %6.2f (vrai %6.1f) %s | temps %2d (vrai %2d) %s | 1er temps à %+6.0f ms %s",
+                                     t.name.toRawUTF8(), e ? "" : "[ABSENTE]", bpm, t.bpm, tempoOk ? "OK " : "FAUX", beats, t.bars * 4, lenOk ? "OK " : "FAUX",
+                                     off * 1000, startOk ? "OK" : "DÉCALÉ"));
+        // et le calage de l'éditeur
+        auto g = africanloops::fitGrid(raw, f.getFileName().toStdString(), true);
+        const bool gOk = std::abs(g.start - t.start) < 0.006 && std::abs(g.bpm - t.bpm) < 0.06 && g.bars == t.bars;
+        line(fmt("      éditeur : début %.4f (vrai %.4f), %.2f BPM, %d mesures, grille %.0f %% %s", g.start, t.start, g.bpm, g.bars,
+                                     g.onGrid * 100, gOk ? "OK" : "<< À CORRIGER"));
+    }
+
+    // 2. rapidité des changements de loop et continuité du son
+    line("");
+    line("== 2. CHANGEMENT DE LOOP (temps de réaction, trous, clics)");
+    proc.loadLoopAsync(dir.getChildFile("P/Nappe 96.wav"));
+    waitFor([&] { return !proc.isLoading(); }, 10000);
+    proc.setPlaying(true);
+    waitFor([] { return false; }, 1500);
+    const char* modes[] = {"MESURE", "TEMPS", "DIRECT"};
+    const juce::String order[] = {"P/Nappe 70.wav", "P/Nappe 140.wav", "P/Nappe 120.wav", "P/Nappe 96.wav", "P/Nappe 88.wav", "P/Nappe 70.wav"};
+    for (int m = 2; m >= 0; --m) {
+        setParam(proc, ids::switchQ, (float)m);
+        for (int k = 0; k < 6; ++k) {
+            const auto f = dir.getChildFile(order[k]);
+            {
+                std::lock_guard<std::mutex> lk(mu);
+                maxJump = 0;
+            }
+            watchJumps = true;
+            const double s0 = juce::Time::getMillisecondCounterHiRes() - t0;
+            proc.chooseLoop(f);
+            waitForFast([&] { return proc.switchPending() || (proc.current() && proc.current()->file == f); }, 15000);
+            const double pend = juce::Time::getMillisecondCounterHiRes() - t0 - s0;
+            const bool wasPending = proc.switchPending();
+            waitForFast([&] { return !proc.isLoading(); }, 15000);
+            std::printf("     (attente au son : %.0f ms, en file : %d, tempo %.1f)\n", pend, (int)wasPending, proc.displayedBPM());
+            const double ready = juce::Time::getMillisecondCounterHiRes() - t0 - s0;
+            waitForFast([&] { return proc.current() && proc.current()->file == f && !proc.switchPending(); }, 15000);
+            const double heard = juce::Time::getMillisecondCounterHiRes() - t0 - s0;
+            waitFor([] { return false; }, 700);
+            watchJumps = false;
+            // plus long silence pendant le changement
+            double gap = 0, run0 = -1;
+            float jump;
+            {
+                std::lock_guard<std::mutex> lk(mu);
+                jump = maxJump;
+                for (auto& [ms, rms] : levels) {
+                    if (ms < s0 || ms > s0 + heard + 700) continue;
+                    if (rms < 0.05f) { if (run0 < 0) run0 = ms; gap = std::max(gap, ms - run0 + 10.7); }
+                    else run0 = -1;
+                }
+            }
+            line(fmt("  %-7s → %-28s prête en %5.0f ms, entendue en %5.0f ms | silence max %4.0f ms %s | saut max %.2f %s", modes[m],
+                                         order[k].fromFirstOccurrenceOf("/", false, false).toRawUTF8(), ready, heard, gap, gap > 25 ? "<< TROU" : "",
+                                         jump, jump > 0.04f ? "<< CLIC ?" : ""));
+        }
+    }
+
+    // 3. réglages
+    line("");
+    line("== 3. RÉGLAGES");
+    auto level = [&](int ms) {
+        waitFor([] { return false; }, ms);
+        std::lock_guard<std::mutex> lk(mu);
+        double e = 0; int n = 0;
+        for (auto it = levels.rbegin(); it != levels.rend() && n < 20; ++it, ++n) e += it->second;
+        return n ? e / n : 0.0;
+    };
+    {
+        setParam(proc, ids::switchQ, 2);
+        const double before = level(600);
+        setParam(proc, ids::masterMute, 1);
+        const double muted = level(400);
+        setParam(proc, ids::masterMute, 0);
+        line(fmt("  Master Mute : %.3f → %.4f %s", before, muted, muted < before * 0.05 ? "OK" : "<< NE COUPE PAS"));
+        setParam(proc, ids::master, 0.5f);
+        const double half = level(400);
+        setParam(proc, ids::master, 1.f);
+        line(fmt("  Volume Master 50 %% : %.3f → %.3f %s", before, half, half < before * 0.8 && half > before * 0.2 ? "OK" : "<< ?"));
+        setParam(proc, ids::metronome, 1);
+        proc.setPlaying(false);
+        waitFor([] { return false; }, 1500);
+        proc.setPlaying(true);
+        const double metro = level(800);
+        setParam(proc, ids::metronome, 0);
+        line(fmt("  Métronome : niveau %.3f %s", metro, metro > 0.001 ? "OK" : "<< MUET"));
+        setParam(proc, ids::presetBpm, 0);
+        setParam(proc, ids::bpm, 100);
+        waitFor([] { return false; }, 300);
+        const double shown = proc.displayedBPM();
+        setParam(proc, ids::presetBpm, 1);
+        waitFor([] { return false; }, 300);
+        const double own = proc.displayedBPM();
+        line(fmt("  PRESET éteint : tempo %.1f (attendu 100) %s ; PRESET allumé : %.1f (tempo de la loop) %s", shown,
+                                     std::abs(shown - 100) < 0.5 ? "OK" : "<< FAUX", own, std::abs(own - 100) > 0.5 ? "OK" : "<< ?"));
+        // coupe du décompte
+        const bool trim = africanloops::trimCountIn();
+        line(fmt("  Couper le décompte : %s", trim ? "allumé (par défaut)" : "éteint"));
+    }
+    run = false;
+    audio.join();
+    outDir.getChildFile("audit.txt").replaceWithText(report);
+    dir.deleteRecursively();
+    return 0;
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
     shots.createDirectory();
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
+    if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
 
     // un dossier de loops comme celui d'un musicien
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Mes Loops");

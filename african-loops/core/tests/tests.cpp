@@ -748,13 +748,28 @@ static void testSeamlessFiles() {
         m.R.insert(m.R.end(), 700, 0.f);
         prepareLoop(m, true);
         CHECK(m.frames() <= n && m.frames() > n - 50, "silence MP3 non retiré : %d au lieu de %d", m.frames(), n);
-        // un vrai soupir au début (plus de 60 ms) est gardé
-        Audio r = a;
-        r.L.insert(r.L.begin(), kRate / 5, 0.f);
-        r.R.insert(r.R.begin(), kRate / 5, 0.f);
+        // un vrai soupir au début (plus de 60 ms, dans la mesure) est gardé
+        Audio r = synthLoop(100, 2, 0);
+        std::fill(r.L.begin(), r.L.begin() + kRate / 5, 0.f);
+        std::fill(r.R.begin(), r.R.begin() + kRate / 5, 0.f);
         const int before = r.frames();
         prepareLoop(r, true);
         CHECK(r.frames() == before, "un silence musical a été coupé");
+        // silence en trop avant N mesures exactes : la loop démarre sur le premier temps
+        Audio s = a;
+        s.L.insert(s.L.begin(), kRate / 5, 0.f);
+        s.R.insert(s.R.begin(), kRate / 5, 0.f);
+        prepareLoop(s, false);
+        CHECK(std::abs(s.frames() - n) < 30, "silence avant le premier temps non retiré : %d au lieu de %d", s.frames(), n);
+        // même calage, déjà connu (bibliothèque) : appliqué sans recalcul, identique
+        Audio h = a;
+        h.L.insert(h.L.begin(), kRate / 5, 0.f);
+        h.R.insert(h.R.begin(), kRate / 5, 0.f);
+        {
+            AlignHint hint(s.alignShift, s.alignLen);
+            prepareLoop(h, false);
+        }
+        CHECK(s.alignShift == kRate / 5 && h.frames() == s.frames() && h.L == s.L, "calage connu mal réappliqué (%d)", s.alignShift);
     }
     current = "tempo écrit dans le MP3 (ID3)";
     {

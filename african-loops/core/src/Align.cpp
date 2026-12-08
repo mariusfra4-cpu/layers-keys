@@ -208,4 +208,52 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
     return g;
 }
 
+namespace {
+thread_local bool tHint = false;
+thread_local int tHintShift = 0, tHintLen = 0;
+
+bool rotate(Audio& a, int s, int len) {
+    const int n = a.frames();
+    if (s <= 0 || len <= s || s + len > n + 1 || len < a.rate / 4) return false;
+    len = std::min(len, n - s);
+    Audio out = a;
+    out.L.assign(a.L.begin() + s, a.L.begin() + s + len);
+    out.R.assign(a.R.begin() + s, a.R.begin() + s + len);
+    // la levée (ou le silence) avant le temps 1 : à la fin de la boucle, juste avant le retour au temps 1
+    for (int j = 0; j < s; ++j) {
+        out.L[(size_t)(len - s + j)] += a.L[(size_t)j];
+        out.R[(size_t)(len - s + j)] += a.R[(size_t)j];
+    }
+    // ce qui dépasse après les N mesures (queue de réverb) : repart sur le début
+    for (int j = s + len; j < n && j - s - len < len; ++j) {
+        out.L[(size_t)(j - s - len)] += a.L[(size_t)j];
+        out.R[(size_t)(j - s - len)] += a.R[(size_t)j];
+    }
+    out.alignShift = s;
+    out.alignLen = len;
+    a = std::move(out);
+    return true;
+}
+}  // namespace
+
+AlignHint::AlignHint(int shift, int len) { tHint = true; tHintShift = shift; tHintLen = len; }
+AlignHint::~AlignHint() { tHint = false; }
+
+bool alignToDownbeat(Audio& a) {
+    if (tHint) {
+        tHint = false;  // une seule fois : pour ce fichier-là
+        return tHintShift > 0 && rotate(a, tHintShift, tHintLen);
+    }
+    const int n = a.frames();
+    if (n < a.rate || a.rate <= 0) return false;
+    const GridFit g = fitGrid(a, "", false);
+    if (g.bpm <= 0 || g.bars <= 0 || g.onGrid < 0.6) return false;
+    const double bar = 4 * 60.0 / g.bpm;
+    if (g.start < 0.008 || g.start > 0.5 * bar) return false;
+    // le reste doit faire pile N mesures : sinon le silence fait partie du rythme (un soupir voulu)
+    const double rest = a.seconds() - g.start, want = g.bars * bar;
+    if (std::abs(rest - want) > std::max(0.012, 0.01 * bar)) return false;
+    return rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate));
+}
+
 }  // namespace africanloops
