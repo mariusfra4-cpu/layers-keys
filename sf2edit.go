@@ -36,7 +36,10 @@ func riffChunks(b []byte) (out [][2][]byte) { // [id, corps]
 			n = len(b) - p - 8
 		}
 		out = append(out, [2][]byte{id, b[p+8 : p+8+n]})
-		p += 8 + n + n&1
+		p += 8 + n
+		if n&1 == 1 && !(p+4 <= len(b) && isChunkID(b[p:p+4])) {
+			p++ // octet de remplissage (absent dans certains fichiers)
+		}
 	}
 	return
 }

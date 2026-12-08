@@ -7,6 +7,14 @@ import (
 	"testing"
 )
 
+func hashI16(d []int16) uint64 {
+	h := uint64(1469598103934665603)
+	for _, v := range d {
+		h = (h ^ uint64(uint16(v))) * 1099511628211
+	}
+	return h
+}
+
 // empreinte des sons d'un fichier : nom → régions (données, boucles, accord…)
 func sf2Fingerprint(t *testing.T, p string) map[string]string {
 	s, err := OpenSF2(p)
@@ -22,8 +30,9 @@ func sf2Fingerprint(t *testing.T, p string) map[string]string {
 		}
 		var b []string
 		for _, r := range regs {
-			b = append(b, fmt.Sprintf("%d-%d %d-%d %v %v %d %v %d %d %d %d %d %v", r.KeyLo, r.KeyHi, r.VelLo, r.VelHi,
-				r.Rate, r.Root, len(r.Data), r.Tune, r.Start, r.End, r.LoopStart, r.LoopEnd, r.LoopMode, r.Data[r.Start:r.End]))
+			// (la longueur totale n'est pas comparée : après la fin du son, le fichier réécrit met 46 points de silence)
+			b = append(b, fmt.Sprintf("%d-%d %d-%d %v %v %v %d %d %d %d %d %v", r.KeyLo, r.KeyHi, r.VelLo, r.VelHi,
+				r.Rate, r.Root, r.Tune, r.Start, r.End, r.LoopStart, r.LoopEnd, r.LoopMode, hashI16(r.Data[r.Start:r.End])))
 		}
 		out[fmt.Sprintf("%d:%d %s", pr.Bank, pr.Num, pr.Name)] = fmt.Sprint(b)
 	}

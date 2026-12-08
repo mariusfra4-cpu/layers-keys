@@ -107,6 +107,28 @@ func (s *SF2) Close() { s.f.Close() }
 func rd32(b []byte) uint32 { return binary.LittleEndian.Uint32(b) }
 func rd16(b []byte) uint16 { return binary.LittleEndian.Uint16(b) }
 
+// nextChunk : début de la partie suivante. La règle RIFF ajoute un octet de remplissage après une partie de
+// taille impaire, mais certains logiciels (MuseScore…) l'oublient : on regarde ce qui est vraiment écrit.
+func (s *SF2) nextChunk(end int64) int64 {
+	if end&1 == 0 {
+		return end
+	}
+	var id [4]byte
+	if _, err := s.f.ReadAt(id[:], end); err == nil && isChunkID(id[:]) {
+		return end // pas d'octet de remplissage
+	}
+	return end + 1
+}
+
+func isChunkID(b []byte) bool {
+	for _, c := range b {
+		if c < 0x20 || c > 0x7e {
+			return false
+		}
+	}
+	return len(b) == 4
+}
+
 func (s *SF2) parse() error {
 	var hdr [12]byte
 	if _, err := s.f.ReadAt(hdr[:], 0); err != nil {
@@ -178,10 +200,10 @@ func (s *SF2) parse() error {
 					}
 					pdta[sid] = b
 				}
-				p = sbody + ssize + (ssize & 1)
+				p = s.nextChunk(sbody + ssize)
 			}
 		}
-		pos = body + size + (size & 1)
+		pos = s.nextChunk(body + size)
 	}
 	if !haveSmpl {
 		return errors.New("ce SoundFont ne contient pas d'échantillons (SF2 sans données)")

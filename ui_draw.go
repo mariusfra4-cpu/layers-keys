@@ -375,7 +375,7 @@ func (u *UI) drawHeaderLive(c *Canvas) {
 		pn += " *"
 	}
 	if u.Plugin {
-		c.Text(72, 36, 160, 14, "Plugin · "+buildTag, fontXs, colGold, 0) // version visible : on sait quel plugin le DAW a chargé
+		c.Text(72, 36, 160, 14, "Plugin · "+buildTag+editionTag, fontXs, colGold, 0) // version visible : on sait quel plugin le DAW a chargé
 	} else {
 		c.Text(72, 36, 150, 14, Tf("Projet : %s", pn), fontXs, colText2, 0)
 	}

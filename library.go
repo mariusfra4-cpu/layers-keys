@@ -10,6 +10,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -347,7 +348,11 @@ func (u *UI) libTrashSound(s LibSound) bool {
 		u.libSave()
 		if fullDelete { // version JB : on dit ce qui s'est vraiment passé
 			if w > 0 {
-				u.Toast(Tf("« %s » : fichier bloqué par un autre logiciel (Ableton ?). Ferme-le : il sera supprimé au prochain démarrage", soundName(s.Name)))
+				why := takePurgeErr()
+				if why == "" {
+					why = T("fichier bloqué")
+				}
+				u.Toast(Tf("« %s » NON supprimé : %s", soundName(s.Name), why))
 			} else {
 				u.Toast(Tf("« %s » supprimé définitivement de l'ordinateur", soundName(s.Name)))
 			}
@@ -386,6 +391,33 @@ func (u *UI) fileInUse(p string) bool {
 	return ok
 }
 
+// purgeErr : raison du dernier échec de suppression (version JB : affichée au musicien)
+var purgeErr struct {
+	sync.Mutex
+	msg string
+}
+
+func setPurgeErr(f string, err error) {
+	msg := err.Error()
+	switch {
+	case os.IsPermission(err):
+		msg = "accès refusé (pack ouvert dans un autre logiciel, ou dossier protégé)"
+	case strings.Contains(strings.ToLower(msg), "being used") || strings.Contains(msg, "utilis"):
+		msg = "fichier utilisé par un autre logiciel"
+	}
+	purgeErr.Lock()
+	purgeErr.msg = filepath.Base(f) + " : " + msg
+	purgeErr.Unlock()
+}
+
+func takePurgeErr() string {
+	purgeErr.Lock()
+	defer purgeErr.Unlock()
+	m := purgeErr.msg
+	purgeErr.msg = ""
+	return m
+}
+
 // trashFile : Corbeille de l'ordinateur, ou effacement définitif dans la version JB
 func trashFile(p string) error {
 	if fullDelete {
@@ -413,11 +445,13 @@ func (u *UI) libPurgePresets(items []string) (waiting int) {
 		case !fileExists(f):
 			done[key] = true
 		case u.fileInUse(f) && !u.releaseSF2(f):
+			setPurgeErr(f, errors.New("un son est en train de se charger, réessaie dans un instant"))
 			wait = append(wait, it)
 		default:
 			n, err := sf2RemovePreset(f, bank, prog)
 			if err != nil {
 				lklog("corbeille : son %d:%d non retiré de %s (%v)", bank, prog, f, err)
+				setPurgeErr(f, err)
 				if strings.Contains(err.Error(), "introuvable") {
 					done[key] = true
 				} else {
@@ -480,6 +514,7 @@ func (u *UI) libDeleteFiles(files []string) (waiting int) {
 		default:
 			if err := trashFile(f); err != nil {
 				lklog("corbeille : %s gardé pour plus tard (%v)", f, err)
+				setPurgeErr(f, err)
 				wait[f] = true
 			} else {
 				lklog("corbeille : fichier supprimé de l'ordinateur : %s", f)
