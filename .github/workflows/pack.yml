@@ -4,7 +4,7 @@ on:
     paths: ['tools/layerspack/**', '.github/workflows/pack.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   pack:
     runs-on: windows-latest
@@ -89,8 +89,18 @@ jobs:
           $env:LAYERSPACK_CHECK = "C:\pk\Demo Pack.sf2"
           $env:LAYERSPACK_CHECK_NAME = "Grand Piano Eglise"
           go test -count=1 -v -run TestCheckSaved ./tools/layerspack/ 2>&1 | Tee-Object -Append $log
-      - uses: actions/upload-artifact@v4
+      - name: Publier
         if: always()
-        with:
-          name: layerspack
-          path: C:\lp
+        shell: bash
+        run: |
+          mkdir -p /tmp/o
+          cp /c/lp/* /tmp/o/ 2>/dev/null || true
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-pack-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/o/* . 2>/dev/null || true
+          echo "run $GITHUB_RUN_ID" > run.txt
+          git add -A
+          git commit -m "layers pack $GITHUB_RUN_ID"
+          git push -f origin HEAD:refs/heads/ci-pack
