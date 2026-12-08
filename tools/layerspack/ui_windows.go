@@ -355,6 +355,7 @@ type app struct {
 	status           string
 	editIdx          int
 	editOld          uintptr
+	listOld          uintptr
 	editDone         bool
 	result           chan func()
 	wav              []byte
@@ -490,6 +491,7 @@ func (a *app) create() {
 		send(hd, wmSetFont, a.fSmall, 0)
 	}
 	send(a.list, wmSetFont, a.fNorm, 0)
+	a.listOld = call(pSetWindowLongPtrW, a.list, ^uintptr(3), listProcCB) // couleur du texte de l'en-tête
 	send(a.list, lvmSetBkColor, 0, uintptr(colPanel))
 	send(a.list, lvmSetTextBkColor, 0, uintptr(colPanel))
 	send(a.list, lvmSetTextColor, 0, uintptr(colText))
@@ -629,12 +631,14 @@ func (a *app) paint() {
 				tot += a.pack.sampleBytes(sid)
 			}
 		}
-		a.text(dc, name, rect{s(770), s(10), W - s(20), s(36)}, a.fBold, colText, 2)
 		info := fmt.Sprintf("%d sons · %s · %d sélectionnés", len(a.pack.Presets), HumanSize(tot), len(a.checked()))
+		col := colMuted
 		if a.pack.Dirty {
-			info = "modifié, pas encore enregistré · " + info
+			info = "non enregistré · " + info
+			col = colGold
 		}
-		a.text(dc, info, rect{s(700), s(34), W - s(20), s(56)}, a.fSmall, colMuted, 2)
+		a.text(dc, name, rect{s(770), s(10), W - s(20), s(36)}, a.fBold, colText, 2)
+		a.text(dc, info, rect{s(770), s(34), W - s(20), s(56)}, a.fSmall, col, 2)
 	} else {
 		a.text(dc, "Aucun pack ouvert : clique « Ouvrir un pack » ou glisse un SF2 / SF3 ici", rect{s(770), s(10), W - s(20), s(56)}, a.fSmall, colMuted, 2)
 	}
@@ -1103,6 +1107,27 @@ func (a *app) play(i int) {
 		call(pPlaySoundW, uintptr(unsafe.Pointer(&a.wav[0])), 0, 0x4|0x1|0x2)
 		a.setStatus("▶ " + pr.Name())
 	})
+}
+
+// en-tête de la liste : texte clair sur fond sombre
+var listProcCB = syscall.NewCallback(listProc)
+
+func listProc(h uintptr, m uint32, w, l uintptr) uintptr {
+	a := &A
+	if m == wmNotify {
+		hd := (*nmhdr)(unsafe.Pointer(l))
+		if hd.code == nmCustomDrawN && hd.hwndFrom == send(h, lvmGetHeader, 0, 0) {
+			cd := (*nmCustomDraw)(unsafe.Pointer(l))
+			switch cd.stage {
+			case 1:
+				return 0x20 // NOTIFYITEMDRAW
+			case 0x10001:
+				call(pSetTextColor, cd.hdc, uintptr(colMuted))
+				return 0
+			}
+		}
+	}
+	return call(pCallWindowProcW, a.listOld, h, uintptr(m), w, l)
 }
 
 // ---- renommage dans la liste ----
