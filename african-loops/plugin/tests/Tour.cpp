@@ -381,6 +381,89 @@ int audit(const juce::File& outDir) {
     return 0;
 }
 
+// --lecture <fichier> : joue la loop (à son tempo puis à d'autres) et vérifie que chaque coup tombe sur le temps
+int lecture(const juce::File& outDir, const juce::File& file) {
+    juce::String report;
+    auto line = [&](const juce::String& t) { std::printf("%s\n", t.toRawUTF8()); report << t << "\n"; };
+    for (double target : {0.0, 90.0, 120.0}) {
+        AfricanLoopsProcessor proc;
+        proc.setPlayConfigDetails(0, 2, 48000, 512);
+        proc.prepareToPlay(48000, 512);
+        setParam(proc, ids::syncHost, 0);
+        proc.loadLoopAsync(file);
+        waitFor([&] { return !proc.isLoading() && proc.current() != nullptr; }, 20000);
+        pause(300);
+        const double own = proc.current()->info.tempo.bpm;
+        if (target > 0) {
+            setParam(proc, ids::presetBpm, 0);
+            setParam(proc, ids::bpm, (float)target);
+        }
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        for (int i = 0; i < 4; ++i) proc.processBlock(buf, midi);  // paramètres pris en compte
+        proc.setPlaying(true);
+        std::vector<float> out;
+        const int blocks = (int)(48000 * 12.0 / 512);
+        for (int b = 0; b < blocks; ++b) {
+            proc.processBlock(buf, midi);
+            for (int i = 0; i < 512; ++i) out.push_back(0.5f * (buf.getSample(0, i) + buf.getSample(1, i)));
+        }
+        const double bpm = proc.displayedBPM();
+        // coups : montée d'énergie (fenêtres de 2 ms), au-dessus de 20 % du plus fort
+        float peak = 0;
+        for (float v : out) peak = std::max(peak, std::abs(v));
+        std::vector<double> hits;
+        int last = -100000;
+        for (int i = 0; i < (int)out.size(); ++i)
+            if (std::abs(out[(size_t)i]) > 0.2f * peak) {
+                if (i - last > 48000 / 20) hits.push_back(i / 48000.0);
+                last = i;
+            }
+        // la loop d'origine à la même vitesse : ses coups, décalés du rapport de tempo, sont la vérité
+        const double ratio = own / bpm;
+        Audio src;
+        juce::String err;
+        AfricanLoopsProcessor::loadAudio(file, src, err);
+        std::vector<double> want;
+        {
+            float pk = 0;
+            for (float v : src.L) pk = std::max(pk, std::abs(v));
+            int lastS = -100000;
+            const double len = src.seconds() * ratio;
+            for (int i = 0; i < src.frames(); ++i)
+                if (std::abs(src.L[(size_t)i]) > 0.2f * pk) {
+                    if (i - lastS > src.rate / 20)
+                        for (double t = (double)i / src.rate * ratio; t < 12; t += len) want.push_back(t);
+                    lastS = i;
+                }
+            std::sort(want.begin(), want.end());
+        }
+        // chaque coup attendu : le coup entendu le plus proche
+        double worst = 0, sum = 0;
+        int found = 0, missing = 0;
+        for (double w : want) {
+            if (w > 11.5) continue;
+            double best = 1e9;
+            for (double h : hits) best = std::min(best, std::abs(h - w));
+            if (best < 0.06) { ++found; sum += best; worst = std::max(worst, best); }
+            else ++missing;
+        }
+        line(fmt("  tempo de lecture %6.2f BPM (loop : %.2f) : %d coups attendus retrouvés, %d manquants, écart moyen %.1f ms, pire %.1f ms %s",
+                 bpm, own, found, missing, found ? sum / found * 1000 : 0, worst * 1000, worst < 0.015 && missing == 0 ? "OK" : "<< DÉCALÉ"));
+        // et le premier temps de chaque mesure : un coup dessus ?
+        const double barSec = 4 * 60.0 / bpm;
+        juce::String bars = "     temps 1 des mesures (écart au coup le plus proche, ms) :";
+        for (int b = 0; b * barSec < 11.5; ++b) {
+            double best = 1e9;
+            for (double h : hits) best = std::min(best, std::abs(h - b * barSec));
+            bars << " " << juce::String(best * 1000, 1);
+        }
+        line(bars);
+    }
+    outDir.getChildFile("lecture.txt").replaceWithText(report);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);
@@ -388,6 +471,7 @@ int main(int argc, char** argv) {
     shots.createDirectory();
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
+    if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
 
     // un dossier de loops comme celui d'un musicien
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Mes Loops");

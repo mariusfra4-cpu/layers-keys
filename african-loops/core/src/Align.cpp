@@ -212,7 +212,7 @@ namespace {
 thread_local bool tHint = false;
 thread_local int tHintShift = 0, tHintLen = 0;
 
-bool rotate(Audio& a, int s, int len) {
+bool rotate(Audio& a, int s, int len, bool wrap = true) {
     const int n = a.frames();
     if (s <= 0 || len <= s || s + len > n + 1 || len < a.rate / 4) return false;
     len = std::min(len, n - s);
@@ -220,12 +220,12 @@ bool rotate(Audio& a, int s, int len) {
     out.L.assign(a.L.begin() + s, a.L.begin() + s + len);
     out.R.assign(a.R.begin() + s, a.R.begin() + s + len);
     // la levée (ou le silence) avant le temps 1 : à la fin de la boucle, juste avant le retour au temps 1
-    for (int j = 0; j < s; ++j) {
+    for (int j = 0; wrap && j < s; ++j) {
         out.L[(size_t)(len - s + j)] += a.L[(size_t)j];
         out.R[(size_t)(len - s + j)] += a.R[(size_t)j];
     }
     // ce qui dépasse après les N mesures (queue de réverb) : repart sur le début
-    for (int j = s + len; j < n && j - s - len < len; ++j) {
+    for (int j = s + len; wrap && j < n && j - s - len < len; ++j) {
         out.L[(size_t)(j - s - len)] += a.L[(size_t)j];
         out.R[(size_t)(j - s - len)] += a.R[(size_t)j];
     }
@@ -242,16 +242,39 @@ AlignHint::~AlignHint() { tHint = false; }
 bool alignToDownbeat(Audio& a) {
     if (tHint) {
         tHint = false;  // une seule fois : pour ce fichier-là
-        return tHintShift > 0 && rotate(a, tHintShift, tHintLen);
+        return tHintShift > 0 && rotate(a, tHintShift, tHintLen, a.seconds() <= 40);
     }
     const int n = a.frames();
     if (n < a.rate || a.rate <= 0) return false;
-    const GridFit g = fitGrid(a, "", false);
-    if (g.bpm <= 0 || g.bars <= 0 || g.onGrid < 0.6) return false;
+    // morceau long (plus de 40 s, souvent un beat entier de plusieurs minutes) : le début suffit pour le calage
+    const bool longTrack = a.seconds() > 40;
+    GridFit g;
+    if (longTrack) {
+        Audio head;
+        head.rate = a.rate;
+        head.metaBPM = a.metaBPM;
+        head.L.assign(a.L.begin(), a.L.begin() + std::min(n, a.rate * 30));
+        head.R.assign(a.R.begin(), a.R.begin() + std::min(n, a.rate * 30));
+        g = fitGrid(head, "", false);
+        // tempo d'un morceau : rond (104,16 → 104) sinon le décalage grandit sur les minutes
+        if (a.metaBPM > 0 && std::abs(a.metaBPM - g.bpm) < 1) g.bpm = a.metaBPM;
+        else if (const double r = std::round(g.bpm * 2) / 2; std::abs(r - g.bpm) < 0.3) g.bpm = r;
+    } else {
+        g = fitGrid(a, "", false);
+    }
+    if (g.bpm <= 0 || g.bars <= 0 || g.onGrid < (longTrack ? 0.5 : 0.6)) return false;
     const double bar = 4 * 60.0 / g.bpm;
-    if (g.start < 0.008 || g.start > 0.5 * bar) return false;
-    // le reste doit faire pile N mesures : sinon le silence fait partie du rythme (un soupir voulu)
-    const double rest = a.seconds() - g.start, want = g.bars * bar;
+    if (g.start < 0.008 || g.start > (longTrack ? 1.0 : 0.5) * bar) return false;
+    const double rest = a.seconds() - g.start;
+    if (longTrack) {
+        // on garde un nombre entier de mesures : le retour au début tombe aussi sur le temps
+        const double want = std::floor(rest / bar + 0.02) * bar;
+        if (want < 8 * bar) return false;
+        // (la suite du morceau n'est pas une queue de réverb : rien n'est replié)
+        return rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate), false);
+    }
+    // loop : le reste doit faire pile N mesures, sinon le silence fait partie du rythme (un soupir voulu)
+    const double want = g.bars * bar;
     if (std::abs(rest - want) > std::max(0.012, 0.01 * bar)) return false;
     return rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate));
 }

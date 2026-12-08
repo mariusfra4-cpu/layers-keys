@@ -770,6 +770,16 @@ static void testSeamlessFiles() {
             prepareLoop(h, false);
         }
         CHECK(s.alignShift == kRate / 5 && h.frames() == s.frames() && h.L == s.L, "calage connu mal réappliqué (%d)", s.alignShift);
+        // morceau long (beat de plusieurs minutes) : 0,6 s de silence, coupé au milieu d'une mesure
+        Audio lg = synthLoop(100, 30, 0);  // 72 s
+        lg.L.insert(lg.L.begin(), (size_t)(0.6 * kRate), 0.f);
+        lg.R.insert(lg.R.begin(), (size_t)(0.6 * kRate), 0.f);
+        lg.L.resize(lg.L.size() - kRate / 3);
+        lg.R.resize(lg.R.size() - kRate / 3);
+        prepareLoop(lg, false);
+        const double barS = 2.4;
+        CHECK(std::abs(lg.alignShift - 0.6 * kRate) < kRate * 0.004 && std::abs(lg.seconds() / barS - std::round(lg.seconds() / barS)) < 0.003,
+              "morceau long mal calé : retiré %.4f s, %.3f mesures", lg.alignShift / (double)kRate, lg.seconds() / barS);
     }
     current = "tempo écrit dans le MP3 (ID3)";
     {
