@@ -23,6 +23,18 @@ SW=$(( (W - $(dp 10)) / 9 ))
 BTOP=$(( TOP + $(dp 36) )); BH=$(( H / 10 )); [ $BH -lt $(dp 40) ] && BH=$(dp 40)
 FTOP=$(( BTOP + BH + $(dp 12) )); FBOT=$(( H - $(dp 34) ))
 shot 1_mixeur
+# renommer la piste 1 : toucher son nom, taper « Louange », OK
+SX0=$(dp 5)
+adb shell input tap $(( SX0 + $(dp 40) )) $(( TOP + $(dp 22) ))
+sleep 2
+shot 1b_renommer
+adb shell input text Louange
+sleep 1
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+OKB=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E 'text="OK"' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/' | head -1)
+if [ -n "$OKB" ]; then set -- $OKB; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); log "renommage : OK touché"; else log "renommage : bouton OK introuvable"; adb shell input keyevent 4; fi
+sleep 2
+shot 1c_renomme
 # M de la piste 1 (premier tiers des boutons de la bande 1)
 SX=$(dp 5); BW=$(( (SW - $(dp 6) - $(dp 16)) / 3 ))
 adb shell input tap $(( SX + $(dp 4) + BW / 2 )) $(( BTOP + BH / 2 ))
