@@ -1,0 +1,17 @@
+fenêtre : 131212, en marche : True
+en marche après les essais : True
+
+Name                     Length
+----                     ------
+Demo Pack (original).sf2 266208
+Demo Pack.sf2            177572
+
+
+=== RUN   TestCheckSaved
+    demo_test.go:93: son : "Grand Piano Eglise"
+    demo_test.go:93: son : "Rhodes Worship"
+    demo_test.go:93: son : "Strings Ensemble"
+    demo_test.go:93: son : "Organ B3 Full"
+--- PASS: TestCheckSaved (0.00s)
+PASS
+ok  	minipiano/tools/layerspack	0.023s

@@ -1,0 +1,14 @@
+=== RUN   TestMakeDemoFile
+--- PASS: TestMakeDemoFile (0.00s)
+=== RUN   TestCheckSaved
+    demo_test.go:85: 
+--- SKIP: TestCheckSaved (0.00s)
+=== RUN   TestDemoPack
+--- PASS: TestDemoPack (0.08s)
+=== RUN   TestRealPacks
+    pack_test.go:21: aucun pack de test
+--- SKIP: TestRealPacks (0.00s)
+=== RUN   TestNames
+--- PASS: TestNames (0.00s)
+PASS
+ok  	minipiano/tools/layerspack	0.112s
