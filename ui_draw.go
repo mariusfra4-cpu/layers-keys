@@ -261,8 +261,8 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	if v > 0.004 {
 		lw := fw * v
 		f := func() {
-			c.Glow(fx, ty-1.5, lw, 3, 1.5, 7, col, 0.5)
-			c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.15), lerpColor(col, 0xffffff, 0.25), 1)
+			c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.3)
+			c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.25), lerpColor(col, 0xffffff, 0.15), 1)
 		}
 		if tcol {
 			raw(c, f)
@@ -375,7 +375,7 @@ func (u *UI) drawHeaderLive(c *Canvas) {
 		pn += " *"
 	}
 	if u.Plugin {
-		c.Text(72, 36, 160, 14, "Plugin · "+buildTag+editionTag, fontXs, colGold, 0) // version visible : on sait quel plugin le DAW a chargé
+		c.Text(72, 36, 160, 14, "Plugin · "+buildTag, fontXs, colGold, 0) // version visible : on sait quel plugin le DAW a chargé
 	} else {
 		c.Text(72, 36, 150, 14, Tf("Projet : %s", pn), fontXs, colText2, 0)
 	}
@@ -639,19 +639,15 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	acc := trackCols[i]
 	switch {
 	case empty:
-		acc = lerpColor(acc, 0x2a3446, 0.45)
+		acc = lerpColor(acc, 0x2a3446, 0.6)
 	case ch.Mute:
 		acc = lerpColor(acc, 0x2a3446, 0.55)
 	}
 	raw(c, func() {
-		if !ch.Mute { // barre allumée : un peu de lumière autour (moins sur une piste vide)
-			a := 0.6
-			if empty {
-				a = 0.3
-			}
-			c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 9, acc, a)
+		c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.3), acc, 1)
+		if !empty && !ch.Mute {
+			c.Glow(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, 7, acc, 0.35)
 		}
-		c.RRectGrad(float64(x+5), float64(y+6), 5, float64(rowH-12), 2.5, lerpColor(acc, 0xffffff, 0.4), acc, 1)
 		c.Text(x+16, y, 24, rowH, fmt.Sprint(i+1), fontXl, acc, 1)
 	})
 

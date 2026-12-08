@@ -16,7 +16,7 @@ func (u *UI) openSoundMenu(ch int) {
 	u.libRefresh() // bibliothèque partagée avec le logiciel autonome : toujours la dernière
 	u.libTrack = ch
 	u.ov = &overlay{title: Tf("Choisir le son de la piste %d", ch+1), wide: true, sel: -1,
-		hint: libHint()}
+		hint: T("Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger · ◀ ▶ = autres familles · Échap pour fermer")}
 	u.ov.custom = u.drawLibrary
 	u.host.Invalidate()
 }
@@ -47,42 +47,6 @@ func drawStar(c *Canvas, cx, cy, r float64, filled bool, col uint32) {
 	}
 }
 
-// crayon : renommer
-func drawPencil(c *Canvas, cx, cy, r float64, col uint32) {
-	c.Line(cx-r*0.75, cy+r*0.75, cx+r*0.55, cy-r*0.55, 3.2, col, 1)
-	c.Line(cx+r*0.7, cy-r*0.7, cx+r*0.95, cy-r*0.95, 3.2, col, 1)
-	c.Line(cx-r, cy+r, cx-r*0.75, cy+r*0.75, 1.4, col, 1)
-	c.Line(cx-r*0.2, cy+r, cx+r, cy+r, 1.2, col, 1)
-}
-
-// renommer un son : case de texte, puis retour à la bibliothèque
-func (u *UI) openRenameSound(ch int, s LibSound) {
-	back := func() { u.openSoundMenu(ch) }
-	u.promptText(T("Nom du son"), soundName(s.Name), func(n string) {
-		if msg := u.libRenameSound(s, n); msg != "" {
-			u.Toast(msg)
-		}
-		if u.ov == nil {
-			back()
-		}
-	})
-	if u.ov != nil && u.ov.input {
-		u.ov.back = back
-	}
-}
-
-// poubelle : couvercle, poignée et cuve avec trois traits
-func drawTrash(c *Canvas, cx, cy, r float64, col uint32) {
-	c.Line(cx-r, cy-r*0.75, cx+r, cy-r*0.75, 1.8, col, 1)
-	c.Line(cx-r*0.35, cy-r*1.05, cx+r*0.35, cy-r*1.05, 1.8, col, 1)
-	c.Line(cx-r*0.75, cy-r*0.55, cx-r*0.6, cy+r, 1.6, col, 1)
-	c.Line(cx+r*0.75, cy-r*0.55, cx+r*0.6, cy+r, 1.6, col, 1)
-	c.Line(cx-r*0.6, cy+r, cx+r*0.6, cy+r, 1.6, col, 1)
-	for _, dx := range []float64{-0.3, 0, 0.3} {
-		c.Line(cx+r*dx, cy-r*0.3, cx+r*dx, cy+r*0.7, 1.2, col, 1)
-	}
-}
-
 // libPickFile : bouton « Ouvrir un fichier… » (un son hors du dossier de sons)
 func (u *UI) libPickFile(ch int) {
 	if p, ok := u.host.OpenFile("sound"); ok {
@@ -94,13 +58,8 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	ch := u.libTrack
 	lib := u.library()
 	u.libs.mu.Lock()
-	dir := lib.Dir
+	dir, sounds := lib.Dir, len(lib.Sounds)
 	cats := lib.byCat()
-	nHid := len(lib.Hidden)
-	sounds := 0
-	for k := range cats {
-		sounds += len(cats[k])
-	}
 	favSet := lib.favSet()
 	var favs []LibSound
 	if len(favSet) > 0 {
@@ -195,9 +154,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 	cw := (r.w - gap*(nVis-1)) / nVis
 	u.libs.drops = u.libs.drops[:0]
 	listTop := top + 40
-	rows := (r.y + r.h - 52 - listTop) / libRowH
-	// corbeille, en bas à droite : on y glisse un son pour ne plus jamais le voir
-	trash := rect{r.x + r.w - 260, r.y + r.h - 40, 260, 38}
+	rows := (r.y + r.h - 6 - listTop) / libRowH
 	cur := u.srcCfg[ch]
 	// la molette sur les titres fait glisser les familles
 	u.reg(region{r: rect{r.x, top, r.w, 32}, id: "libheads", wheel: func(d int) { slide(-int(sgn(d))) }})
@@ -261,12 +218,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			if on {
 				fg = colDark
 			}
-			hov := canRename && rr.has(u.mx, u.my) && u.libs.drag == nil
-			tw := rr.w - 34
-			if hov {
-				tw -= 26 // place du crayon
-			}
-			c.TextRaw(rr.x+8, rr.y, tw, rr.h, soundName(s.Name), fontSm, fg, 0)
+			c.TextRaw(rr.x+8, rr.y, rr.w-34, rr.h, soundName(s.Name), fontSm, fg, 0)
 			// clic = charger le son ; on le garde appuyé et on le glisse vers une autre rangée = le ranger là-bas
 			sx, sy := 0, 0
 			from := k
@@ -300,17 +252,6 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 					u.closeOverlay()
 					return
 				}
-				if trash.has(px, py) {
-					gone := u.libTrashSound(*d)
-					switch {
-					case fullDelete: // le message vient quand la suppression est faite
-					case gone:
-						u.Toast(Tf("« %s » supprimé (fichier mis dans la Corbeille de l'ordinateur)", soundName(d.Name)))
-					default:
-						u.Toast(Tf("« %s » supprimé de la bibliothèque", soundName(d.Name)))
-					}
-					return
-				}
 				for _, dz := range u.libs.drops {
 					if !dz.r.has(px, py) || dz.k == u.libs.dragFrom {
 						continue
@@ -340,18 +281,6 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 			}
 			drawStar(c, float64(rr.x+rr.w-14), float64(rr.y+rr.h/2), 7, fav, sc)
 			u.reg(region{r: star, id: fmt.Sprintf("libstar%d_%d", k, i), down: func(int, int) { u.libToggleFav(s) }})
-			// ✎ (sous la souris) : donner un nom au son
-			if hov {
-				pen := rect{rr.x + rr.w - 54, rr.y, 26, rr.h}
-				pc := uint32(0x8a97b0)
-				if on {
-					pc = colDark
-				} else if pen.has(u.mx, u.my) {
-					pc = colGold
-				}
-				drawPencil(c, float64(pen.x+13), float64(pen.y+pen.h/2), 6.5, pc)
-				u.reg(region{r: pen, id: fmt.Sprintf("libpen%d_%d", k, i), down: func(int, int) { u.openRenameSound(ch, s) }})
-			}
 		}
 		// barre de défilement de la rangée : on l'attrape et on la fait glisser ; elle grossit sous la souris
 		if len(list) > rows {
@@ -391,30 +320,6 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 				place(py)
 			}, drag: func(px, py int) { place(py) }})
 		}
-	}
-	// corbeille (et retour des sons supprimés)
-	dragging := u.libs.drag != nil && u.active != nil
-	over := dragging && trash.has(u.libs.dragX, u.libs.dragY)
-	bg, line, fg := uint32(0x121a29), uint32(0x3a4660), uint32(colText2)
-	switch {
-	case over:
-		bg, line, fg = 0x5a1c1c, 0xff5a5a, 0xffffff
-	case dragging:
-		bg, line, fg = 0x2a1616, 0xd04848, 0xff8a8a
-	}
-	c.RRect(float64(trash.x), float64(trash.y), float64(trash.w), float64(trash.h), 9, bg, 1)
-	c.RRectStroke(float64(trash.x), float64(trash.y), float64(trash.w), float64(trash.h), 9, 1.6, line, 1)
-	drawTrash(c, float64(trash.x+26), float64(trash.y+trash.h/2), 9, fg)
-	tl := "CORBEILLE"
-	if dragging {
-		tl = "LÂCHE ICI POUR SUPPRIMER"
-	}
-	c.Text(trash.x+44, trash.y, trash.w-52, trash.h, tl, fontSm, fg, 0)
-	u.reg(region{r: trash, id: "libtrash", down: func(int, int) {
-		u.Toast(T("Glisse un son sur la corbeille : il disparaît du logiciel, et son fichier part dans la Corbeille de l'ordinateur"))
-	}})
-	if nHid > 0 && !dragging {
-		u.button(c, "libRestore", rect{trash.x - 250, trash.y + 5, 240, 28}, Tf("RESTAURER %d SON(S)", nHid), false, fontXs, u.libRestoreTrash)
 	}
 	// son en train d'être glissé : la rangée visée s'allume, le nom suit la souris
 	if d := u.libs.drag; d != nil && u.active != nil {
@@ -579,11 +484,4 @@ func (u *UI) libSettingsItems() []olItem {
 	items = append(items, olItem{text: padTxt, sub: padSub, action: func() { u.padChooseDir(); u.OpenSettings() }})
 	items = append(items, olItem{text: T("Ouvrir la fenêtre des pads"), sub: T("tonalités, mode automatique, volume"), action: u.OpenPads})
 	return items
-}
-
-func libHint() string {
-	if canRename {
-		return T("Clic = charger · ★ = favori · ✎ = renommer · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")
-	}
-	return T("Clic = charger · ★ = favori · glisse un son vers une autre rangée pour le ranger, ou sur la corbeille · ◀ ▶ = autres familles · Échap pour fermer")
 }

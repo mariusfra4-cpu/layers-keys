@@ -234,7 +234,7 @@ func (u *UI) drawSettingsWin(c *Canvas) {
 		u.reg(region{r: r, id: fmt.Sprintf("settab%d", t), down: func(int, int) { u.setTab = t; u.host.Invalidate() }})
 		ty += 46
 	}
-	c.Text(W.x+24, W.y+W.h-setFootH-34, setSideW-30, 16, "Layers Keys "+buildTag[1:]+editionTag, fontXs, colText2, 0)
+	c.Text(W.x+24, W.y+W.h-setFootH-34, setSideW-30, 16, "Layers Keys "+buildTag[1:], fontXs, colText2, 0)
 	c.Rect(W.x+setSideW, W.y+setHeadH+1, 1, W.h-setHeadH-setFootH-1, 0x223049, 0.9)
 
 	// pied
@@ -615,6 +615,6 @@ func (u *UI) setMidiTab(s *setRow) {
 		s.section("AIDE")
 		cy = s.row("Journal du plugin", "à envoyer à JB Praise en cas de problème")
 		s.btn("setlog", cy, right, "Ouvrir", false, func() { u.ov = nil; u.OnShowLog() })
-		s.c.Text(s.x+s.w-520, cy-10, 300, 20, "Layers Keys "+buildTag+editionTag, fontSm, colText2, 2)
+		s.c.Text(s.x+s.w-520, cy-10, 300, 20, "Layers Keys "+buildTag, fontSm, colText2, 2)
 	}
 }

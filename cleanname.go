@@ -26,9 +26,6 @@ var (
 
 func soundName(s string) string {
 	o := strings.TrimSpace(s)
-	if isUserName(o) {
-		return o // nom donné par l'utilisateur : affiché tel quel
-	}
 	if t := reGFX.ReplaceAllString(o, " "); strings.IndexFunc(t, unicode.IsLetter) >= 0 {
 		o = strings.TrimSpace(t)
 	}
