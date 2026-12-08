@@ -4,6 +4,8 @@
 #include "../Licence.h"
 #include "../SetLive.h"
 #include "../Lang.h"
+#include "../FxPage.h"
+#include "../Settings.h"
 
 #include <atomic>
 #include <cstdio>
@@ -464,6 +466,187 @@ int lecture(const juce::File& outDir, const juce::File& file) {
     return 0;
 }
 
+// --video : film d'une minute de tous les écrans (en anglais), images + son réel + légendes
+int video(const juce::File& outDir) {
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops JB Praise");
+    dir.deleteRecursively();
+    struct L { const char* path; double bpm; int bars; };
+    const L loops[] = {
+        {"Highlife/Ghana Highlife Classic 118bpm.wav", 118, 4}, {"Highlife/Palm Wine Highlife.wav", 112, 4},
+        {"I Love/I Love Ghana Praise 120bpm.wav", 120, 4},      {"I Love/I Love Adoration 90bpm.wav", 90, 4},
+        {"Afrobeat/Afrobeat Lagos 104bpm.wav", 104, 4},         {"Afrobeat/Afrobeat Praise Party.wav", 102, 4},
+        {"Jazz/Jazz Swing Gospel.wav", 132, 4},                 {"Worship/Worship Slow 68bpm.wav", 68, 4},
+        {"Worship/Worship Praise Night 72bpm.wav", 72, 4},      {"Zben/Zben Kinshasa 140bpm.wav", 140, 4},
+        {"Zben/Zben Seben Fire.wav", 136, 4},                   {"Rumba/Rumba Congolaise Douce 90bpm.wav", 90, 4},
+        {"Gospel/Gospel Sunday Service 100bpm.wav", 100, 4},    {"Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav", 128, 4},
+        {"Makossa/Makossa Douala Groove 118bpm.wav", 118, 4},   {"Amapiano/Amapiano Log Drum 112bpm.wav", 112, 4},
+    };
+    unsigned seed = 7;
+    for (auto& l : loops) writeLoop(dir.getChildFile(juce::String::fromUTF8(l.path)), l.bpm, l.bars, seed++);
+    auto f = [&](const char* p) { return dir.getChildFile(juce::String::fromUTF8(p)); };
+    auto frames = outDir.getChildFile("frames");
+    frames.deleteRecursively();
+    frames.createDirectory();
+
+    lang::set(lang::En);
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    std::atomic<bool> run{true}, recording{false};
+    std::mutex mu;
+    std::vector<float> sound;
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        auto next = std::chrono::steady_clock::now();
+        while (run) {
+            proc.processBlock(buf, midi);
+            if (recording) {
+                std::lock_guard<std::mutex> lk(mu);
+                for (int i = 0; i < 512; ++i) { sound.push_back(buf.getSample(0, i)); sound.push_back(buf.getSample(1, i)); }
+            }
+            next += std::chrono::microseconds(10667);
+            std::this_thread::sleep_until(next);
+        }
+    });
+    std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+    ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+    pause(300);
+    proc.scanFolderAsync(dir);
+    waitFor([&] { return !proc.isScanning(); }, 60000);
+    pause(300);
+    auto* styles = findChild<juce::ListBox>(*ed, "styles");
+    auto* list = findChild<juce::ListBox>(*ed, "loops");
+    if (styles) styles->selectRow(1);
+    proc.loadLoopAsync(f("Highlife/Ghana Highlife Classic 118bpm.wav"));
+    waitFor([&] { return !proc.isLoading(); }, 20000);
+    pause(500);
+
+    // film : une image toutes les 100 ms (horloge réelle), légendes horodatées
+    juce::String concat, captions;
+    int n = 0;
+    double t0 = 0, lastT = 0;
+    juce::File lastFrame;
+    auto film = [&](int ms) {
+        const double end = juce::Time::getMillisecondCounterHiRes() + ms;
+        while (juce::Time::getMillisecondCounterHiRes() < end) {
+            const double now = juce::Time::getMillisecondCounterHiRes();
+            auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.6f);
+            auto out = frames.getChildFile(juce::String::formatted("f%05d.png", n++));
+            {
+                juce::FileOutputStream os(out);
+                juce::PNGImageFormat png;
+                png.writeImageToStream(img, os);
+            }
+            if (lastFrame.exists()) concat << "file '" << lastFrame.getFullPathName() << "'\nduration " << juce::String((now - lastT) / 1000.0, 3) << "\n";
+            lastFrame = out;
+            lastT = now;
+            const double wait = 100 - (juce::Time::getMillisecondCounterHiRes() - now);
+            if (wait > 0) pause((int)wait);
+        }
+    };
+    auto caption = [&](const char* text) {
+        captions << juce::String((juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0, 2) << "\t" << juce::String::fromUTF8(text) << "\n";
+    };
+    auto choose = [&](const char* p) {
+        proc.chooseLoop(f(p));
+    };
+
+    t0 = juce::Time::getMillisecondCounterHiRes();
+    lastT = t0;
+    recording = true;
+    proc.setPlaying(true);
+    caption("African Loops Pro - the loop player for church musicians and producers");
+    film(4500);
+    caption("All kinds of beats from the continent, sorted by style");
+    if (styles) styles->scrollToEnsureRowIsOnscreen(styles->getModel()->getNumRows() - 1);
+    film(1500);
+    choose("Afrobeat/Afrobeat Lagos 104bpm.wav");
+    film(2500);
+    caption("Switch loops live: no gap, no click, always on the beat");
+    choose("Zben/Zben Kinshasa 140bpm.wav");
+    film(2500);
+    choose("I Love/I Love Ghana Praise 120bpm.wav");
+    film(2500);
+    caption("Separate drums: kick, snare, hi-hat, djembe, talking drum. Volume, pan, mute, solo");
+    if (list) list->scrollToEnsureRowIsOnscreen(0);
+    film(4000);
+
+    caption("SET LIVE: prepare your whole service, one click per song");
+    if (auto* live = findChild<SetLivePage>(*ed)) {
+        LiveSet set = LiveSet::starter("Sunday Service");
+        const char* rows[] = {"OPENING", "PRAISE", "WORSHIP", "CLOSING"};
+        for (int r = 0; r < 4; ++r) set.rows[(size_t)r].name = rows[r];
+        auto fp = [&](const char* p) { return f(p).getFullPathName(); };
+        set.rows[0].pads = {fp("Gospel/Gospel Sunday Service 100bpm.wav"), fp("Highlife/Ghana Highlife Classic 118bpm.wav"), fp("Afrobeat/Afrobeat Praise Party.wav")};
+        set.rows[1].pads = {fp("I Love/I Love Ghana Praise 120bpm.wav"), fp("Zben/Zben Kinshasa 140bpm.wav"), fp("Zben/Zben Seben Fire.wav"),
+                            fp("Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav"), fp("Makossa/Makossa Douala Groove 118bpm.wav")};
+        set.rows[2].pads = {fp("Worship/Worship Praise Night 72bpm.wav"), fp("Worship/Worship Slow 68bpm.wav"), fp("I Love/I Love Adoration 90bpm.wav")};
+        set.rows[3].pads = {fp("Highlife/Palm Wine Highlife.wav"), fp("Amapiano/Amapiano Log Drum 112bpm.wav"), fp("Rumba/Rumba Congolaise Douce 90bpm.wav")};
+        live->set() = set;
+        live->setVisible(true);
+        live->toFront(false);
+        film(1500);
+        live->launch(0, 0);
+        film(2500);
+        live->launch(1, 1);
+        film(2500);
+        live->launch(2, 0);
+        film(3000);
+        live->setVisible(false);
+    }
+    caption("Effects: master, reverb and delay, modulation, EQ per drum, fades");
+    if (auto* fx = findChild<FxPage>(*ed)) {
+        fx->setVisible(true);
+        fx->toFront(false);
+        for (auto t : {FxPage::Master, FxPage::Send, FxPage::Mod, FxPage::TrackEq, FxPage::Fade}) {
+            fx->show(t);
+            film(1300);
+        }
+        fx->setVisible(false);
+    }
+    caption("Settings: playback, tempo, library, DAW sync, recording");
+    if (auto* sp = findChild<SettingsPage>(*ed)) {
+        sp->setVisible(true);
+        sp->toFront(false);
+        for (int sct : {1, 0, 2, 3, 4}) {
+            sp->showSection(sct);
+            film(1400);
+        }
+        sp->setVisible(false);
+    }
+    caption("Loop editor: your loop is put on the beat automatically");
+    if (auto* le = findChild<LoopEditorPage>(*ed)) {
+        le->setVisible(true);
+        le->toFront(false);
+        le->open(f("Afrobeat/Afrobeat Lagos 104bpm.wav"));
+        const double o0 = juce::Time::getMillisecondCounterHiRes();
+        waitFor([&] { return !le->busy(); }, 15000);
+        std::printf("éditeur prêt en %.0f ms (début %.3f s, %.2f BPM)\n", juce::Time::getMillisecondCounterHiRes() - o0, le->startSeconds(), le->tempo());
+        film(4500);
+        le->setVisible(false);
+    }
+    caption("Import your own MP3 and WAV loops - Windows, Mac, VST3 and AU");
+    choose("Highlife/Ghana Highlife Classic 118bpm.wav");
+    film(4000);
+    recording = false;
+    concat << "file '" << lastFrame.getFullPathName() << "'\nduration 0.1\nfile '" << lastFrame.getFullPathName() << "'\n";
+    outDir.getChildFile("frames.txt").replaceWithText(concat);
+    outDir.getChildFile("captions.txt").replaceWithText(captions);
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        outDir.getChildFile("sound.f32").replaceWithData(sound.data(), sound.size() * sizeof(float));
+    }
+    std::printf("%d images, %.1f s\n", n, (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0);
+    run = false;
+    audio.join();
+    ed.reset();
+    lang::set(lang::Fr);
+    dir.deleteRecursively();
+    return 0;
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);
@@ -471,6 +654,7 @@ int main(int argc, char** argv) {
     shots.createDirectory();
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
+    if (argc > 2 && juce::String(argv[2]) == "--video") return video(shots);
     if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
 
     // un dossier de loops comme celui d'un musicien
