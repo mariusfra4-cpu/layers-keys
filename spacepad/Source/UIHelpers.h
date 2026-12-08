@@ -6,6 +6,26 @@ namespace spacepad
 {
 inline juce::String U (const char* s) { return juce::String::fromUTF8 (s); }
 
+// texte sur plusieurs lignes : hauteur réelle (la place suit la taille des écritures, rien ne se chevauche)
+inline int wrappedHeight (const juce::String& s, juce::Font f, float width)
+{
+    juce::AttributedString a;
+    a.append (s, f);
+    a.setWordWrap (juce::AttributedString::byWord);
+    juce::TextLayout t;
+    t.createLayout (a, juce::jmax (10.0f, width));
+    return (int) std::ceil (t.getHeight()) + 2;
+}
+inline void drawWrapped (juce::Graphics& g, const juce::String& s, juce::Font f, juce::Colour c, juce::Rectangle<float> r)
+{
+    juce::AttributedString a;
+    a.append (s, f, c);
+    a.setWordWrap (juce::AttributedString::byWord);
+    juce::TextLayout t;
+    t.createLayout (a, r.getWidth());
+    t.draw (g, r);
+}
+
 // écriture agrandie qui n'a pas la place : elle reprend la taille qu'il faut (rien n'est coupé)
 inline juce::Font fitFont (juce::Font f, const juce::String& text, float width)
 {

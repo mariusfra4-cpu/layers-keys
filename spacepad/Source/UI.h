@@ -342,6 +342,8 @@ private:
     UiSettings s;
     int page = 0;
     int accent = 0, themeIdx = 0, bgIdx = 0, vizIdx = 0, namesIdx = 0, sizeIdx = 1, langIdx = 0, animIdx = 1, awakeIdx = 1, textSizeIdx = 0;
+    juce::String recInfoText() const;    // textes d'explication (leur place est calculée selon la taille des écritures)
+    juce::String midiInfoText() const;
     int keyModeIdx = 0, fadeIdx = 1, copyIdx = 0, crowdBgIdx = 0, dawRecIdx = 0;
     juce::TextButton clearRecBtn, keepKeysBtn;
     juce::Rectangle<int> recListArea, recInfoArea;

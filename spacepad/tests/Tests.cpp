@@ -405,6 +405,10 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
     section ("Capture de l'interface");
     outDir.createDirectory();
     setLang (Lang::FR);
+    // captures avec de grandes écritures (SPACEPAD_TEXTSIZE=1 ou 2)
+    const int shotTS = juce::SystemStats::getEnvironmentVariable ("SPACEPAD_TEXTSIZE", "0").getIntValue();
+    auto defaults = [shotTS] { UiSettings u; u.textSize = shotTS; return u; };
+    setUiSettings (defaults());
     SpacepadProcessor p;
     p.prepareToPlay (48000, 256);
     for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
@@ -432,8 +436,8 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
         v.setSides (true, true);
         { auto u = uiSettings(); u.textSize = 2; setUiSettings (u); }
         CHECK (std::abs (textScale() - 1.24f) < 0.001f, "ecritures tres grandes : x1,24 (comme Layers Keys)");
-        { auto u = uiSettings(); u.textSize = 0; setUiSettings (u); }
-        CHECK (std::abs (textScale() - 1.0f) < 0.001f, "ecritures normales");
+        { auto u = uiSettings(); u.textSize = shotTS; setUiSettings (u); }
+        CHECK (std::abs (textScale() - (shotTS == 0 ? 1.0f : shotTS == 1 ? 1.12f : 1.24f)) < 0.001f, "ecritures normales");
         // aperçu : côtés rentrés
         if (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_PREVIEW", {}).isNotEmpty())
         {
@@ -456,7 +460,7 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
                 v.applySettings();
                 shot (true, true, ts == 1 ? "apercu_ecritures_grandes.png" : "apercu_ecritures_tres_grandes.png");
             }
-            { auto u = uiSettings(); u.textSize = 0; setUiSettings (u); v.applySettings(); }
+            { auto u = uiSettings(); u.textSize = shotTS; setUiSettings (u); v.applySettings(); }
         }
         // onglet Crowd
         for (auto* c : v.getChildren())
@@ -510,7 +514,7 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
             f = outDir.getChildFile ("spacepad_or_tourbillon.png");
             f.deleteFile();
             if (auto os = f.createOutputStream()) png.writeImageToStream (img, *os);
-            setUiSettings (UiSettings()); v.applySettings();
+            setUiSettings (defaults()); v.applySettings();
         }
         auto shot = [&] (const char* name)
         {
@@ -564,7 +568,7 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
             v.applySettings(); v.animateForTests (1.0f);
             panel()->showTabIndex (1);
             shot ("spacepad_clair.png");
-            setUiSettings (UiSettings()); v.applySettings();
+            setUiSettings (defaults()); v.applySettings();
         }
         // côté crowd : grande salle, deux crowds, effets crowd, classement
         {

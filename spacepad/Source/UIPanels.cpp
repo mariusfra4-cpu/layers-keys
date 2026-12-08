@@ -1254,6 +1254,30 @@ SettingsOverlay::SettingsOverlay (SpacepadProcessor& p, std::function<void()> c)
     startTimerHz (8);
 }
 
+juce::String SettingsOverlay::recInfoText() const
+{
+    return L ("Quand le logiciel de musique enregistre, Spacepad garde tes actions (tonalit\xc3\xa9, Play/Stop, majeur/mineur, chants, crowds) \xc3\xa0 leur place dans le morceau. Quand il joue, Spacepad les rejoue. C'est gard\xc3\xa9 dans le projet.\nAbleton : allume \xc2\xab Automation Arm \xc2\xbb (\xc3\xa0 c\xc3\xb4t\xc3\xa9 du bouton d'enregistrement) puis enregistre : chaque action (souris, clavier MIDI, p\xc3\xa9""dale, setlist) devient une automation de Spacepad, rejou\xc3\xa9""e m\xc3\xaame fen\xc3\xaatre ferm\xc3\xa9""e.",
+                             "When the music software records, Spacepad keeps your actions (key, Play/Stop, major/minor, songs, crowds) at their place in the song. When it plays, Spacepad replays them. Saved in the project.\nAbleton: turn on \"Automation Arm\" (next to the record button), then record: every action (mouse, MIDI keyboard, pedal, setlist) becomes Spacepad automation, replayed even with the window closed.",
+                             "Cuando el programa de m\xc3\xbasica graba, Spacepad guarda tus acciones (tonalidad, Play/Stop, mayor/menor, canciones, crowds) en su lugar en la canci\xc3\xb3n. Al reproducir, Spacepad las repite. Se guarda en el proyecto.\nAbleton: activa \"Automation Arm\" (junto al bot\xc3\xb3n de grabaci\xc3\xb3n) y graba: cada acci\xc3\xb3n se vuelve una automatizaci\xc3\xb3n de Spacepad.");
+}
+
+juce::String SettingsOverlay::midiInfoText() const
+{
+    const auto u = uiSettings();
+    static const char* n[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+    auto noteTxt = [] (int note) { return juce::String (n[note % 12]) + juce::String (note / 12 - 1); };
+    juce::String info;
+    if (u.midiKeyMode == 0) info = L ("Seules les touches ", "Only the keys ", "Solo las teclas ") + noteTxt (u.zoneLow) + U (" \xe2\x86\x92 ") + noteTxt (u.zoneLow + 11)
+                                   + L (" changent la tonalit\xc3\xa9. Le reste du clavier est libre : le pad reste net.", " change the key. The rest of the keyboard is free: the pad stays put.", " cambian la tonalidad. El resto del teclado queda libre: el pad no se mueve.");
+    else if (u.midiKeyMode == 1) info = L ("Le MIDI ne change jamais la tonalit\xc3\xa9 : seulement l'\xc3\xa9""cran, le crochet et les p\xc3\xa9""dales assign\xc3\xa9""es.", "MIDI never changes the key: only the screen, the hook and assigned pedals.", "El MIDI nunca cambia la tonalidad: solo la pantalla, el gancho y los pedales asignados.");
+    else info = L ("Chaque note MIDI change la tonalit\xc3\xa9 (clavier r\xc3\xa9serv\xc3\xa9 \xc3\xa0 Spacepad).", "Every MIDI note changes the key (keyboard dedicated to Spacepad).", "Cada nota MIDI cambia la tonalidad (teclado reservado a Spacepad).");
+    if (inPlugin)
+        info << "\n" << L ("Dans votre logiciel de musique : armez la piste de Spacepad (ou moniteur sur \xc2\xab In \xc2\xbb) pour qu'il re\xc3\xa7oive le clavier et les p\xc3\xa9""dales.",
+                           "In your music software: arm the Spacepad track (or set monitoring to \xe2\x80\x9cIn\xe2\x80\x9d) so it receives the keyboard and pedals.",
+                           "En tu programa de m\xc3\xbasica: arma la pista de Spacepad (o monitor en \xc2\xab""In\xc2\xbb) para que reciba el teclado y los pedales.");
+    return info;
+}
+
 void SettingsOverlay::load()
 {
     s = uiSettings();
@@ -1391,7 +1415,7 @@ void SettingsOverlay::resized()
         zoneArea = top;
         zoneBtn.setBounds (top.withTrimmedTop (22).withHeight (36).withTrimmedLeft (16));
         c.removeFromTop (8);
-        infoArea = c.removeFromTop (inPlugin ? 38 : 22);
+        infoArea = c.removeFromTop (wrappedHeight (midiInfoText(), theme::ui (12.0f), (float) c.getWidth()));
         c.removeFromTop (6);
         midiListArea = c;
         const int rowH = juce::jmin (40, c.getHeight() / actCount);
@@ -1417,7 +1441,7 @@ void SettingsOverlay::resized()
         seg ({ L ("ENREGISTRER AVEC LE LOGICIEL DE MUSIQUE", "RECORD WITH THE MUSIC SOFTWARE", "GRABAR CON EL PROGRAMA DE M\xc3\x9aSICA"),
                { { L ("Automatique", "Automatic", "Autom\xc3\xa1tico"), {} }, { L ("D\xc3\xa9sactiv\xc3\xa9", "Off", "Desactivado"), {} } }, &dawRecIdx, c.removeFromTop (60).withWidth (420) });
         c.removeFromTop (8);
-        recInfoArea = c.removeFromTop (62);
+        recInfoArea = c.removeFromTop (wrappedHeight (recInfoText(), theme::ui (12.5f), (float) c.getWidth()));
         c.removeFromTop (8);
         auto side = c.removeFromRight (270);
         clearRecBtn.setBounds (side.removeFromTop (40));
@@ -1539,16 +1563,8 @@ void SettingsOverlay::paint (juce::Graphics& g)
         auto noteTxt = [] (int note) { return juce::String (n[note % 12]) + juce::String (note / 12 - 1); };
         g.setColour (theme::muted);
         g.setFont (theme::ui (12.0f));
-        juce::String info;
-        if (u.midiKeyMode == 0) info = L ("Seules les touches ", "Only the keys ", "Solo las teclas ") + noteTxt (u.zoneLow) + U (" \xe2\x86\x92 ") + noteTxt (u.zoneLow + 11)
-                                       + L (" changent la tonalit\xc3\xa9. Le reste du clavier est libre : le pad reste net.", " change the key. The rest of the keyboard is free: the pad stays put.", " cambian la tonalidad. El resto del teclado queda libre: el pad no se mueve.");
-        else if (u.midiKeyMode == 1) info = L ("Le MIDI ne change jamais la tonalit\xc3\xa9 : seulement l'\xc3\xa9""cran, le crochet et les p\xc3\xa9""dales assign\xc3\xa9""es.", "MIDI never changes the key: only the screen, the hook and assigned pedals.", "El MIDI nunca cambia la tonalidad: solo la pantalla, el gancho y los pedales asignados.");
-        else info = L ("Chaque note MIDI change la tonalit\xc3\xa9 (clavier r\xc3\xa9serv\xc3\xa9 \xc3\xa0 Spacepad).", "Every MIDI note changes the key (keyboard dedicated to Spacepad).", "Cada nota MIDI cambia la tonalidad (teclado reservado a Spacepad).");
-        if (inPlugin)
-            info << "\n" << L ("Dans votre logiciel de musique : armez la piste de Spacepad (ou moniteur sur \xc2\xab In \xc2\xbb) pour qu'il re\xc3\xa7oive le clavier et les p\xc3\xa9""dales.",
-                               "In your music software: arm the Spacepad track (or set monitoring to \xe2\x80\x9cIn\xe2\x80\x9d) so it receives the keyboard and pedals.",
-                               "En tu programa de m\xc3\xbasica: arma la pista de Spacepad (o monitor en \xc2\xab""In\xc2\xbb) para que reciba el teclado y los pedales.");
-        g.drawFittedText (info, infoArea, juce::Justification::centredLeft, inPlugin ? 2 : 1, 0.8f);
+        drawWrapped (g, midiInfoText(), theme::ui (12.0f), theme::muted, infoArea.toFloat());
+
         const int rowH = juce::jmin (40, midiListArea.getHeight() / actCount);
         for (int a = 0; a < actCount; ++a)
         {
@@ -1568,10 +1584,7 @@ void SettingsOverlay::paint (juce::Graphics& g)
     {
         g.setColour (theme::text.withAlpha (0.85f));
         g.setFont (theme::ui (12.5f));
-        g.drawFittedText (L ("Quand le logiciel de musique enregistre, Spacepad garde tes actions (tonalit\xc3\xa9, Play/Stop, majeur/mineur, chants, crowds) \xc3\xa0 leur place dans le morceau. Quand il joue, Spacepad les rejoue. C'est gard\xc3\xa9 dans le projet.\nAbleton : allume \xc2\xab Automation Arm \xc2\xbb (\xc3\xa0 c\xc3\xb4t\xc3\xa9 du bouton d'enregistrement) puis enregistre : chaque action (souris, clavier MIDI, p\xc3\xa9""dale, setlist) devient une automation de Spacepad, rejou\xc3\xa9""e m\xc3\xaame fen\xc3\xaatre ferm\xc3\xa9""e.",
-                             "When the music software records, Spacepad keeps your actions (key, Play/Stop, major/minor, songs, crowds) at their place in the song. When it plays, Spacepad replays them. Saved in the project.\nAbleton: turn on \"Automation Arm\" (next to the record button), then record: every action (mouse, MIDI keyboard, pedal, setlist) becomes Spacepad automation, replayed even with the window closed.",
-                             "Cuando el programa de m\xc3\xbasica graba, Spacepad guarda tus acciones (tonalidad, Play/Stop, mayor/menor, canciones, crowds) en su lugar en la canci\xc3\xb3n. Al reproducir, Spacepad las repite. Se guarda en el proyecto.\nAbleton: activa \"Automation Arm\" (junto al bot\xc3\xb3n de grabaci\xc3\xb3n) y graba: cada acci\xc3\xb3n se vuelve una automatizaci\xc3\xb3n de Spacepad."),
-                          recInfoArea, juce::Justification::topLeft, 4);
+        drawWrapped (g, recInfoText(), theme::ui (12.5f), theme::text.withAlpha (0.85f), recInfoArea.toFloat());
         const auto ev = proc.recording();
         auto lr = recListArea.toFloat();
         auto f = theme::ui (11.0f, 2); f.setExtraKerningFactor (0.16f);
