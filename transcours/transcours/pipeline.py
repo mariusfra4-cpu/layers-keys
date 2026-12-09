@@ -1,0 +1,408 @@
+"""Les étapes du traitement d'un cours : transcription, traduction, voix française, sous-titres.
+
+Chaque étape écrit son résultat sur le disque : si le PC s'éteint ou si l'on met en pause,
+le travail reprend là où il s'était arrêté.
+"""
+from __future__ import annotations
+
+import gc
+import logging
+import re
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from . import config, media
+from .langs import TARGET, lang_name, nllb_code
+from .media import Cancelled
+
+log = logging.getLogger(__name__)
+
+
+class PipelineError(Exception):
+    """Erreur expliquée en français, affichée telle quelle dans l'interface."""
+
+
+# ---------------------------------------------------------------- utilitaires
+
+def fmt_ts(t: float, sep: str = ".") -> str:
+    t = max(0.0, t)
+    ms = int(round(t * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
+
+
+def words_to_sentences(words: list[dict], max_len: float = 12.0, max_gap: float = 1.2) -> list[dict]:
+    """Regroupe les mots horodatés en phrases (pour bien traduire et bien doubler)."""
+    out: list[dict] = []
+    cur: list[dict] = []
+
+    def flush():
+        if cur:
+            text = "".join(w["word"] for w in cur).strip()
+            text = re.sub(r"\s+", " ", text)
+            if text:
+                out.append({"start": cur[0]["start"], "end": cur[-1]["end"], "text": text})
+            cur.clear()
+
+    for i, w in enumerate(words):
+        if cur and (w["start"] - cur[-1]["end"] > max_gap):
+            flush()
+        cur.append(w)
+        dur = cur[-1]["end"] - cur[0]["start"]
+        ends_sentence = w["word"].strip().endswith((".", "?", "!", "…", "。", "？", "！"))
+        soft_break = w["word"].strip().endswith((",", ";", ":", "，"))
+        if (ends_sentence and dur > 1.0) or dur >= max_len or (soft_break and dur >= max_len * 0.6):
+            flush()
+    flush()
+    return out
+
+
+# ---------------------------------------------------------------- étape 0 : préparation
+
+def prepare(src: Path, work: Path, cancel, progress) -> dict:
+    info = media.probe(src)
+    if info["duration"] <= 0:
+        raise PipelineError("Impossible de lire la durée de ce fichier : il est peut-être abîmé.")
+    audio = work / "audio16k.wav"
+    if not audio.exists() and not (work / "transcription.json").exists():
+        tmp = work / "audio16k.tmp.wav"
+        media.run_ffmpeg(
+            ["-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", str(tmp)],
+            cancel=cancel, duration=info["duration"], on_progress=lambda f: progress(f * 0.5),
+        )
+        tmp.replace(audio)
+
+    # Une copie lisible par le lecteur intégré, seulement si le fichier d'origine ne l'est pas.
+    needs_preview = (
+        src.suffix.lower() not in media.BROWSER_CONTAINERS
+        or (info["video"] and info["video"] not in media.BROWSER_VIDEO)
+        or info["audio"] not in media.BROWSER_AUDIO
+    )
+    info["preview"] = None
+    if needs_preview:
+        preview = work / "apercu.mp4"
+        if not preview.exists():
+            tmp = work / "apercu.tmp.mp4"
+            if info["video"]:
+                vargs = ["-c:v", "copy"] if info["video"] == "h264" else [
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+                    "-threads", str(config.cpu_threads())]
+                args = ["-i", str(src), "-map", "0:v:0", "-map", "0:a:0", *vargs,
+                        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(tmp)]
+            else:
+                args = ["-i", str(src), "-vn", "-c:a", "aac", "-b:a", "160k", str(tmp)]
+            media.run_ffmpeg(args, cancel=cancel, duration=info["duration"],
+                             on_progress=lambda f: progress(0.5 + f * 0.5))
+            tmp.replace(preview)
+        info["preview"] = preview.name
+    progress(1.0)
+    return info
+
+
+# ---------------------------------------------------------------- étape 1 : transcription
+
+CHUNK_SECONDS = 20 * 60  # on traite le son par tranches de 20 min : la mémoire reste faible
+
+
+def _wav_chunks(path: Path):
+    """Découpe le son (mono, 16 kHz) en tranches, coupées dans un moment de silence."""
+    sr = 16000
+    with wave.open(str(path), "rb") as w:
+        if w.getframerate() != sr or w.getnchannels() != 1 or w.getsampwidth() != 2:
+            raise PipelineError("Le son extrait n'a pas le bon format.")
+        total = w.getnframes()
+        pos = 0
+        carry = np.zeros(0, np.int16)
+        while pos < total or len(carry):
+            want = CHUNK_SECONDS * sr - len(carry)
+            data = np.frombuffer(w.readframes(max(0, want)), dtype="<i2")
+            pos += len(data)
+            buf = np.concatenate([carry, data])
+            carry = np.zeros(0, np.int16)
+            if pos < total and len(buf) > 20 * sr:
+                # cherche le passage le plus calme dans les 10 dernières secondes
+                tail = buf[-10 * sr:].astype(np.float32)
+                win = sr // 10
+                energy = (tail[: len(tail) // win * win].reshape(-1, win) ** 2).mean(axis=1)
+                cut = len(buf) - 10 * sr + int(np.argmin(energy)) * win + win // 2
+                buf, carry = buf[:cut], buf[cut:]
+            yield buf.astype(np.float32) / 32768.0
+
+
+def _load_whisper(model_dir: Path, gpu: bool):
+    from faster_whisper import WhisperModel
+
+    if gpu:
+        try:
+            return WhisperModel(str(model_dir), device="cuda", compute_type="int8_float16"), True
+        except Exception as e:  # noqa: BLE001
+            log.warning("Carte graphique indisponible, passage au processeur : %s", e)
+    return WhisperModel(str(model_dir), device="cpu", compute_type="int8",
+                        cpu_threads=config.cpu_threads(), num_workers=1), False
+
+
+def transcribe(work: Path, duration: float, cancel, progress) -> dict:
+    out = work / "transcription.json"
+    cached = config.read_json(out)
+    if cached:
+        return cached
+
+    settings = config.load_settings()
+    model_dir = config.whisper_model_dir(settings["quality"])
+    if not (model_dir / "model.bin").exists():
+        installed = config.installed_qualities()
+        if not installed:
+            raise PipelineError("Le modèle de reconnaissance vocale n'est pas installé. Relance l'installation.")
+        model_dir = config.whisper_model_dir(installed[0])
+
+    model, on_gpu = _load_whisper(model_dir, bool(settings.get("use_gpu")))
+    words: list[dict] = []
+    lang = None
+    offset = 0.0
+    try:
+        for audio in _wav_chunks(work / "audio16k.wav"):
+            chunk_len = len(audio) / 16000
+            while True:
+                try:
+                    segments, info = model.transcribe(
+                        audio, beam_size=3, vad_filter=True, word_timestamps=True,
+                        condition_on_previous_text=False, language=lang,
+                    )
+                    chunk_words = []
+                    for seg in segments:
+                        if cancel():
+                            raise Cancelled()
+                        for w in seg.words or []:
+                            chunk_words.append({"start": offset + float(w.start), "end": offset + float(w.end),
+                                                "word": w.word})
+                        progress(min(0.99, (offset + float(seg.end)) / max(duration, 1.0)))
+                    break
+                except Cancelled:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    if not on_gpu:
+                        raise
+                    log.warning("Erreur sur la carte graphique, on continue avec le processeur : %s", e)
+                    del model
+                    gc.collect()
+                    model, on_gpu = _load_whisper(model_dir, False)
+            if lang is None and chunk_words:
+                lang = info.language  # la langue détectée au début vaut pour tout le cours
+            words.extend(chunk_words)
+            offset += chunk_len
+            del audio
+    finally:
+        del model
+        gc.collect()
+
+    lang = lang or "en"
+    sentences = words_to_sentences(words)
+    data = {"lang": lang, "lang_name": lang_name(lang), "sentences": sentences}
+    config.write_json_atomic(out, data)
+    progress(1.0)
+    return data
+
+
+# ---------------------------------------------------------------- étape 2 : traduction
+
+class Translator:
+    def __init__(self):
+        import ctranslate2
+        import sentencepiece as spm
+
+        d = config.MODELS_DIR / "nllb"
+        if not (d / "model.bin").exists():
+            raise PipelineError("Le modèle de traduction n'est pas installé. Relance l'installation.")
+        self.sp = spm.SentencePieceProcessor(model_file=str(d / "sentencepiece.bpe.model"))
+        self.tr = ctranslate2.Translator(str(d), device="cpu", compute_type="int8",
+                                         inter_threads=1, intra_threads=config.cpu_threads())
+
+    def translate(self, texts: list[str], src_code: str, cancel, progress, batch: int = 12) -> list[str]:
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+        result: list[str] = [""] * len(texts)
+        for b in range(0, len(order), batch):
+            if cancel():
+                raise Cancelled()
+            idx = order[b:b + batch]
+            toks = [self.sp.encode(texts[i], out_type=str)[:400] + ["</s>", src_code] for i in idx]
+            res = self.tr.translate_batch(
+                toks, target_prefix=[[TARGET]] * len(idx), beam_size=2,
+                max_decoding_length=300, no_repeat_ngram_size=4, repetition_penalty=1.05,
+            )
+            for i, r in zip(idx, res):
+                hyp = [t for t in r.hypotheses[0] if t != TARGET]
+                result[i] = self.sp.decode(hyp).strip()
+            progress(min(1.0, (b + len(idx)) / max(1, len(order))))
+        return result
+
+
+def translate(work: Path, tx: dict, cancel, progress) -> dict:
+    out = work / "traduction.json"
+    cached = config.read_json(out)
+    if cached:
+        return cached
+    sents = tx["sentences"]
+    if tx["lang"] == "fr":
+        fr = [s["text"] for s in sents]
+    else:
+        code = nllb_code(tx["lang"])
+        if not code:
+            raise PipelineError(f"La langue détectée ({lang_name(tx['lang'])}) n'est pas prise en charge.")
+        translator = Translator()
+        try:
+            fr = translator.translate([s["text"] for s in sents], code, cancel, progress)
+        finally:
+            del translator
+            gc.collect()
+    data = {"sentences": [{**s, "fr": f} for s, f in zip(sents, fr)]}
+    config.write_json_atomic(out, data)
+    progress(1.0)
+    return data
+
+
+# ---------------------------------------------------------------- étape 3 : voix française
+
+def _synth(voice, text: str, length_scale: float) -> np.ndarray:
+    from piper_tts import SynthesisConfig
+
+    chunks = [c.audio_float_array for c in voice.synthesize(text, SynthesisConfig(length_scale=length_scale))]
+    return np.concatenate(chunks) if chunks else np.zeros(0, np.float32)
+
+
+def dub(work: Path, tr: dict, duration: float, voice_key: str, cancel, progress) -> str:
+    """Fabrique la piste audio française, calée sur le minutage de l'intervenant."""
+    out = work / f"voix_{voice_key}.m4a"
+    if out.exists():
+        return out.name
+    from piper_tts import PiperVoice
+
+    vinfo = config.VOICES.get(voice_key) or config.VOICES["homme"]
+    vpath = config.MODELS_DIR / "voix" / vinfo["file"]
+    if not vpath.exists():
+        raise PipelineError("La voix française n'est pas installée. Relance l'installation.")
+    voice = PiperVoice.load(str(vpath))
+    sr = voice.config.sample_rate
+    sents = [s for s in tr["sentences"] if s["fr"].strip()]
+    track = np.zeros(int((duration + 2) * sr), np.float32)
+    cursor = 0
+    try:
+        for i, s in enumerate(sents):
+            if cancel():
+                raise Cancelled()
+            next_start = sents[i + 1]["start"] if i + 1 < len(sents) else duration + 1.0
+            slot = max(0.4, next_start - s["start"])
+            audio = _synth(voice, s["fr"], 1.0)
+            spoken = len(audio) / sr
+            if spoken > slot * 1.03:
+                # Trop long pour la place disponible : on parle un peu plus vite (au plus ×1,45).
+                audio = _synth(voice, s["fr"], max(0.69, slot / spoken))
+            pos = max(int(s["start"] * sr), cursor)
+            end = pos + len(audio)
+            if end > len(track):
+                track = np.concatenate([track, np.zeros(end - len(track) + sr, np.float32)])
+            track[pos:end] += audio
+            cursor = end + int(0.05 * sr)
+            progress(0.95 * (i + 1) / max(1, len(sents)))
+    finally:
+        del voice
+        gc.collect()
+
+    pcm = (np.clip(track, -1.0, 1.0) * 32767).astype("<i2")
+    wav = work / "voix.tmp.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+    tmp = work / "voix.tmp.m4a"
+    media.run_ffmpeg(["-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(tmp)], cancel=cancel)
+    tmp.replace(out)
+    wav.unlink(missing_ok=True)
+    progress(1.0)
+    return out.name
+
+
+# ---------------------------------------------------------------- étape 4 : sous-titres
+
+def subtitles(work: Path, tr: dict) -> None:
+    sents = tr["sentences"]
+
+    def cues(key: str, srt: bool) -> str:
+        lines = [] if srt else ["WEBVTT", ""]
+        for n, s in enumerate(sents, 1):
+            text = s[key].strip()
+            if not text:
+                continue
+            sep = "," if srt else "."
+            if srt:
+                lines.append(str(n))
+            lines.append(f"{fmt_ts(s['start'], sep)} --> {fmt_ts(max(s['end'], s['start'] + 0.8), sep)}")
+            lines.append(text)
+            lines.append("")
+        return "\n".join(lines)
+
+    (work / "francais.vtt").write_text(cues("fr", False), encoding="utf-8")
+    (work / "original.vtt").write_text(cues("text", False), encoding="utf-8")
+    (work / "francais.srt").write_text(cues("fr", True), encoding="utf-8")
+    (work / "original.srt").write_text(cues("text", True), encoding="utf-8")
+    txt = []
+    for s in sents:
+        txt.append(f"[{fmt_ts(s['start'])[:8]}] {s['fr']}")
+    (work / "transcription_fr.txt").write_text("\n".join(txt), encoding="utf-8")
+
+
+# ---------------------------------------------------------------- export de la vidéo doublée
+
+def export(src: Path, work: Path, item: dict, cancel, progress) -> Path:
+    settings = config.load_settings()
+    voice_file = work / item["voice_file"] if item.get("voice_file") else None
+    srt = work / "francais.srt"
+    dest_dir = src.parent / "Transcours (français)"
+    try:
+        dest_dir.mkdir(exist_ok=True)
+        probe_file = dest_dir / ".test"
+        probe_file.write_text("ok")
+        probe_file.unlink()
+    except OSError:
+        dest_dir = config.DATA_DIR / "exports"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+    is_video = bool(item.get("video_codec"))
+    out = dest_dir / f"{src.stem} (FR){'.mp4' if is_video else '.m4a'}"
+    tmp = out.with_name(out.stem + ".en-cours" + out.suffix)
+    vol = float(settings["original_volume"])
+
+    args = ["-i", str(src)]
+    if voice_file and voice_file.exists():
+        args += ["-i", str(voice_file)]
+        filt = (f"[0:a:0]volume={vol:.2f}[o];[1:a]volume=1.0[f];"
+                f"[o][f]amix=inputs=2:duration=first:normalize=0[m]")
+        args += ["-filter_complex", filt]
+        amap = ["-map", "[m]"]
+    else:
+        amap = ["-map", "0:a:0"]
+    if is_video:
+        args += ["-i", str(srt)]
+        sub_index = 2 if voice_file and voice_file.exists() else 1
+        vcodec = ["-c:v", "copy"] if item.get("video_codec") == "h264" else [
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
+            "-threads", str(config.cpu_threads())]
+        args += ["-map", "0:v:0", *amap, "-map", "0:a:0", "-map", f"{sub_index}:s:0", *vcodec,
+                 "-c:a", "aac", "-b:a", "160k", "-c:s", "mov_text",
+                 "-metadata:s:a:0", "language=fra", "-metadata:s:a:0", "title=Français",
+                 "-metadata:s:a:1", "title=Original",
+                 "-metadata:s:s:0", "language=fra", "-disposition:a:0", "default",
+                 "-disposition:a:1", "0", "-movflags", "+faststart", str(tmp)]
+    else:
+        args += [*amap, "-c:a", "aac", "-b:a", "160k", str(tmp)]
+    media.run_ffmpeg(args, cancel=cancel, duration=item.get("duration"), on_progress=progress)
+    tmp.replace(out)
+    try:
+        (dest_dir / f"{src.stem} (FR).srt").write_text(srt.read_text(encoding="utf-8"), encoding="utf-8")
+    except OSError:
+        pass
+    progress(1.0)
+    return out

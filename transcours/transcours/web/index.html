@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcours</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E0F13" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>
+      </span>
+      <span class="brand-name">Transcours</span>
+    </a>
+    <nav class="nav">
+      <a href="#/" id="nav-lib">Bibliothèque</a>
+      <a href="#/" id="nav-player" class="hidden">Lecteur</a>
+    </nav>
+  </div>
+  <div class="topbar-right">
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A8B3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <span class="sr-only">Rechercher</span>
+      <input id="search" type="search" placeholder="Rechercher un cours ou une phrase dite dans une vidéo…" autocomplete="off">
+    </label>
+    <button class="icon-btn" id="open-settings" aria-label="Réglages" title="Réglages">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<dialog id="settings">
+  <form method="dialog" class="settings-form">
+    <h2>Réglages</h2>
+    <fieldset>
+      <legend>Voix française par défaut</legend>
+      <div id="set-voice" class="radio-list"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Qualité de la reconnaissance vocale</legend>
+      <div id="set-quality" class="radio-list"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Puissance utilisée</legend>
+      <div class="radio-list">
+        <label class="radio"><input type="radio" name="cpu" value="moitie"><span><b>Douce (recommandé)</b><small>Utilise la moitié du processeur : tu peux travailler à côté sans ralentissement.</small></span></label>
+        <label class="radio"><input type="radio" name="cpu" value="max"><span><b>Maximale</b><small>Plus rapide, à choisir quand tu n'utilises pas le PC.</small></span></label>
+      </div>
+      <label class="check"><input type="checkbox" id="set-gpu"> Utiliser la carte graphique NVIDIA si elle est disponible</label>
+    </fieldset>
+    <fieldset>
+      <legend>Voix d'origine en fond (mode « Les deux » et vidéo exportée)</legend>
+      <input type="range" id="set-orig" min="0" max="0.6" step="0.05">
+    </fieldset>
+    <div class="dialog-actions">
+      <button class="btn" value="cancel">Fermer</button>
+      <button class="btn btn-primary" id="save-settings" value="save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/web/app.js"></script>
+</body>
+</html>
