@@ -88,7 +88,7 @@ $targets = @(
 foreach ($lnkPath in $targets) {
     $lnk = $Shell.CreateShortcut($lnkPath)
     $lnk.TargetPath = $Pythonw
-    $lnk.Arguments = "-m transcours"
+    $lnk.Arguments = '"' + (Join-Path $Here "lancer.pyw") + '"'
     $lnk.WorkingDirectory = $Here
     $lnk.IconLocation = Join-Path $Here "assets\transcours.ico"
     $lnk.Description = "Traduire et doubler mes cours en français"
@@ -100,4 +100,4 @@ Write-Host "Installation terminée !" -ForegroundColor Green
 Write-Host "Ouvre Transcours avec l'icône « Transcours » sur ton bureau."
 Write-Host "Le logiciel fonctionne sans internet."
 $open = Read-Host "Ouvrir Transcours maintenant ? O/N [O]"
-if ($open -notmatch "^[nN]") { Start-Process $Pythonw -ArgumentList "-m transcours" -WorkingDirectory $Here }
+if ($open -notmatch "^[nN]") { Start-Process $Pythonw -ArgumentList ('"' + (Join-Path $Here "lancer.pyw") + '"') -WorkingDirectory $Here }
