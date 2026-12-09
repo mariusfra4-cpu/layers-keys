@@ -13,6 +13,17 @@ function Stop-Erreur($t) {
 }
 
 Write-Host "Installation de Transcours" -ForegroundColor Cyan
+
+# Version hors ligne : Python portable, composants et modèles sont déjà dans le dossier.
+$PortableW = Join-Path $Here "python\pythonw.exe"
+$HorsLigne = (Test-Path $PortableW) -and (Test-Path (Join-Path $Here "modeles\nllb\model.bin"))
+if ($HorsLigne) {
+    Write-Host "Version hors ligne : aucune connexion internet n'est nécessaire."
+    $Pythonw = $PortableW
+    Titre "Vérification"
+    & (Join-Path $Here "python\python.exe") -c "import faster_whisper, ctranslate2, piper_tts, flask, webview; print('Composants OK')"
+    if ($LASTEXITCODE -ne 0) { Stop-Erreur "Un composant est abîmé. Recopie le dossier complet depuis la clé USB." }
+} else {
 Write-Host "Durée : 10 à 30 minutes selon ta connexion (environ 2 Go à télécharger)."
 
 # 1. Python ---------------------------------------------------------------------------
@@ -64,6 +75,9 @@ if ($rep -match "^[oOyY]") { $qualites += "precis" }
 & $VPy (Join-Path $Here "setup_models.py") --qualite @qualites
 if ($LASTEXITCODE -ne 0) { Stop-Erreur "Le téléchargement des modèles a échoué. Relance l'installation : elle reprendra où elle s'est arrêtée." }
 
+$Pythonw = Join-Path $Venv "Scripts\pythonw.exe"
+}
+
 # 5. Raccourcis ---------------------------------------------------------------------------------
 Titre "5/5 Création des raccourcis"
 $Shell = New-Object -ComObject WScript.Shell
@@ -73,7 +87,7 @@ $targets = @(
 )
 foreach ($lnkPath in $targets) {
     $lnk = $Shell.CreateShortcut($lnkPath)
-    $lnk.TargetPath = Join-Path $Venv "Scripts\pythonw.exe"
+    $lnk.TargetPath = $Pythonw
     $lnk.Arguments = "-m transcours"
     $lnk.WorkingDirectory = $Here
     $lnk.IconLocation = Join-Path $Here "assets\transcours.ico"
@@ -84,6 +98,6 @@ foreach ($lnkPath in $targets) {
 Write-Host ""
 Write-Host "Installation terminée !" -ForegroundColor Green
 Write-Host "Ouvre Transcours avec l'icône « Transcours » sur ton bureau."
-Write-Host "À partir de maintenant, le logiciel fonctionne sans internet."
+Write-Host "Le logiciel fonctionne sans internet."
 $open = Read-Host "Ouvrir Transcours maintenant ? O/N [O]"
-if ($open -notmatch "^[nN]") { Start-Process (Join-Path $Venv "Scripts\pythonw.exe") -ArgumentList "-m transcours" -WorkingDirectory $Here }
+if ($open -notmatch "^[nN]") { Start-Process $Pythonw -ArgumentList "-m transcours" -WorkingDirectory $Here }

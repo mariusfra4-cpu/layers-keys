@@ -1,8 +1,12 @@
 @echo off
 cd /d "%~dp0"
-if not exist ".venv\Scripts\pythonw.exe" (
-  echo Transcours n est pas encore installe. Lance d abord INSTALLER.bat
-  pause
-  exit /b 1
+if exist "python\pythonw.exe" (
+  start "" "python\pythonw.exe" -m transcours
+  exit /b 0
 )
-start "" ".venv\Scripts\pythonw.exe" -m transcours
+if exist ".venv\Scripts\pythonw.exe" (
+  start "" ".venv\Scripts\pythonw.exe" -m transcours
+  exit /b 0
+)
+echo Transcours n est pas encore installe. Lance d abord INSTALLER.bat
+pause

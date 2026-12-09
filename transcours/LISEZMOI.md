@@ -8,16 +8,22 @@ Transcours traduit tes cours vidéo en français, **sans internet**, sur ton PC 
 - il affiche des sous-titres français (et, si tu veux, la phrase originale en dessous) ;
 - il te donne la transcription complète, cliquable, à côté de la vidéo.
 
-## Installation (une seule fois, environ 15 à 30 minutes)
+## Installation
 
-1. Décompresse le dossier `transcours` où tu veux, par exemple dans `Documents`.
-2. Double-clique sur **`INSTALLER.bat`**.
+### Version hors ligne (aucune connexion nécessaire)
+
+Le dossier contient déjà tout : Python, les composants et les modèles d'IA.
+
+1. Copie le dossier `transcours` sur ton PC, par exemple dans `Documents`. Évite `Program Files`.
+2. Double-clique sur **`INSTALLER.bat`**. En quelques secondes, il vérifie le dossier et crée l'icône **Transcours** sur ton bureau.
    - Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires** puis **Exécuter quand même**.
-   - Python est installé automatiquement s'il n'est pas déjà sur ton PC.
-   - Environ 2 Go sont téléchargés : les modèles d'IA de reconnaissance vocale, de traduction et les voix françaises.
-3. À la fin, une icône **Transcours** apparaît sur ton bureau.
+3. C'est tout. Tu peux aussi lancer le logiciel directement avec `Transcours.bat`.
 
-Après ça, plus besoin d'internet.
+Ne déplace plus le dossier après l'installation, sinon l'icône du bureau ne le retrouvera pas. Si tu le déplaces, relance simplement `INSTALLER.bat`.
+
+### Version légère (avec internet)
+
+Si le dossier ne contient pas les sous-dossiers `python` et `modeles`, `INSTALLER.bat` télécharge une seule fois environ 2 Go (Python, composants, modèles). Ensuite, le logiciel fonctionne sans internet.
 
 ## Utilisation
 
@@ -57,7 +63,7 @@ Sur un PC portable récent (4 cœurs), compte environ **un tiers de la durée de
 ## Bon à savoir
 
 - **La voix française** est une voix de synthèse naturelle (homme ou femme, au choix dans les Réglages ou dans le lecteur). Elle ne reproduit pas le timbre de l'intervenant : ce clonage de voix n'est pas assez rapide pour fonctionner hors ligne sans ralentir le PC.
-- **Mode Précis** : meilleure reconnaissance pour les accents forts ou le vocabulaire très technique, mais plus lent. Pour l'ajouter plus tard, relance `INSTALLER.bat` et réponds O à la question.
+- **Qualité de reconnaissance** (dans les Réglages) : « Équilibré » est recommandé. « Rapide » va environ trois fois plus vite et convient aux vieux PC, mais fait un peu plus d'erreurs sur les accents forts. Le mode « Précis » n'est pas inclus dans la version hors ligne (1,5 Go de plus).
 - Le traducteur (NLLB de Meta) est sous licence non commerciale : parfait pour suivre tes propres cours, pas pour revendre les traductions.
 - En cas de souci, le journal se trouve dans `donnees\journaux\transcours.log`.
 
