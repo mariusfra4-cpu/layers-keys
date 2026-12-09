@@ -99,6 +99,15 @@ def create_app(lib: Library, pick_files=None, pick_folder=None, open_path=None, 
         if not lib.get(iid):
             abort(404)
         data = config.read_json(config.WORK_DIR / iid / "traduction.json", {"sentences": []})
+        it = lib.get(iid) or {}
+        speech = None
+        if it.get("voice_file"):
+            vj = config.read_json(config.WORK_DIR / iid / it["voice_file"].replace(".m4a", ".json"), {})
+            speech = vj.get("speech")
+        if speech is None:  # cours doublés avant cette version : on se base sur les phrases
+            from .pipeline import merge_intervals
+            speech = merge_intervals([[s["start"], s["end"] + 0.4] for s in data["sentences"] if s.get("fr")])
+        data["speech"] = speech
         return jsonify(data)
 
     @app.get("/api/search")

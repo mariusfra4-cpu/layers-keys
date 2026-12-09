@@ -37,7 +37,7 @@ QUALITIES = {
 DEFAULT_SETTINGS = {
     "voice": "homme",
     "quality": "equilibre",
-    "original_volume": 0.15,  # niveau de la voix d'origine sous le doublage (mode « Les deux »)
+    "original_volume": 0.25,  # son d'origine (piano, musique…) PENDANT que la voix française parle ; plein volume sinon
     "use_gpu": False,
     "cpu_share": "moitie",  # « moitie » ou « max » des cœurs du processeur
 }

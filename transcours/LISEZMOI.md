@@ -30,11 +30,17 @@ Dans le lecteur :
 
 | Réglage | Choix |
 |---|---|
-| Audio | Voix française · Original · Les deux (français par-dessus l'original en fond) |
+| Audio | Voix française (piano et musique conservés) · Original · Les deux |
 | Sous-titres | Français · Français + original · Aucun |
 | Raccourcis | Espace = lecture/pause · ← → = reculer/avancer de 5 s · F = plein écran |
 
 **Exporter** crée une vraie vidéo MP4 dans un dossier `Transcours (français)` à côté de ta vidéo d'origine. Elle contient la voix française, la voix originale et les sous-titres, et se lit avec VLC, ton téléphone ou ta télé.
+
+## Le piano et la musique sont conservés
+
+Le son d'origine n'est jamais coupé. Dès que la voix française se tait, quand le prof joue une démonstration par exemple, le piano revient **à plein volume**, exactement comme dans la vidéo d'origine. Il baisse seulement pendant que la voix française parle, pour qu'on la comprenne bien.
+
+Si tu veux entendre plus fort le piano pendant que la voix française parle, monte le curseur « Son d'origine » dans les Réglages. Ce réglage s'applique aussi aux vidéos exportées.
 
 ## Ton PC reste fluide
 

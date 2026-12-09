@@ -390,6 +390,7 @@ class Player {
     };
     document.addEventListener("keydown", this.onKey);
     this.timer = setInterval(() => this.sync(), 400);
+    this.duckTimer = setInterval(() => this.duck(false), 50);
     this.drawPlay();
     this.drawSegs();
     this.drawSide();
@@ -410,6 +411,7 @@ class Player {
   async load() {
     const data = await api(`/api/item/${this.id}/transcript`);
     this.sentences = data.sentences || [];
+    this.speech = data.speech || [];
     $("#transcript").innerHTML = this.sentences.map((s, i) =>
       `<button class="line" data-i="${i}"><time>${fmtTime(s.start)}</time><span><span class="line-fr">${esc(s.fr)}</span>${this.item.lang !== "fr" ? `<span class="line-en">${esc(s.text)}</span>` : ""}</span></button>`).join("")
       || '<p class="muted">Aucune phrase.</p>';
@@ -429,23 +431,46 @@ class Player {
   frActive() { return this.fr && this.audioMode !== "orig"; }
 
   applyAudio() {
-    const vol = parseFloat(($("#vol") || {}).value || 1);
-    const orig = state ? state.settings.original_volume : 0.15;
     const v = this.video;
     if (!v) return;
-    if (!this.frActive()) {
-      v.muted = false; v.volume = vol;
-      if (this.fr) this.fr.pause();
-    } else if (this.audioMode === "fr") {
-      v.muted = true;
-      this.fr.volume = vol;
-    } else {
-      v.muted = false; v.volume = Math.min(1, vol * Math.max(orig, 0.12));
-      this.fr.volume = vol;
-    }
-    const badges = { fr: "Doublage français actif", orig: this.item.lang === "fr" ? "Audio original (français)" : "Audio original", mix: "Français + original en fond" };
+    v.muted = false;
+    if (this.fr) this.fr.volume = this.userVol();
+    if (!this.frActive() && this.fr) this.fr.pause();
+    this.duck(true);
+    const badges = { fr: "Doublage français · piano et musique conservés", orig: this.item.lang === "fr" ? "Audio original (français)" : "Audio original", mix: "Français + original en fond" };
     $("#badge").textContent = badges[this.audioMode];
     this.sync(true);
+  }
+
+  userVol() { return parseFloat(($("#vol") || {}).value || 1); }
+
+  /* Le son d'origine (piano, musique…) reste à plein volume ; il ne baisse que pendant que la voix française parle. */
+  inSpeech(t) {
+    const S = this.speech || [];
+    let lo = 0, hi = S.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (S[mid][1] + 0.25 < t) lo = mid + 1;
+      else if (S[mid][0] - 0.15 > t) hi = mid - 1;
+      else return true;
+    }
+    return false;
+  }
+
+  duck(instant) {
+    const v = this.video;
+    if (!v) return;
+    const floor = state ? state.settings.original_volume : 0.25;
+    let target = 1;
+    if (this.frActive()) {
+      if (this.audioMode === "mix") target = Math.max(floor, 0.6);
+      else if (this.inSpeech(v.currentTime)) target = floor;
+    }
+    const g = this.gain ?? target;
+    // baisse rapide quand la voix commence, remontée douce quand elle se tait
+    this.gain = instant ? target : g + (target - g) * (target < g ? 0.5 : 0.18);
+    if (Math.abs(this.gain - target) < 0.01) this.gain = target;
+    v.volume = Math.min(1, Math.max(0, this.userVol() * this.gain));
   }
 
   /* garde la voix française calée sur l'image */
@@ -564,12 +589,13 @@ class Player {
     const changedVoice = it.voice_file !== this.item.voice_file;
     const changed = JSON.stringify(it) !== JSON.stringify(this.item);
     this.item = it;
-    if (changedVoice) { this.setupFrAudio(); this.drawSegs(); }
+    if (changedVoice) { this.setupFrAudio(); this.drawSegs(); this.load(); }
     if (changed) this.drawSide();
   }
 
   destroy() {
     clearInterval(this.timer);
+    clearInterval(this.duckTimer);
     document.removeEventListener("keydown", this.onKey);
     if (this.fr) { this.fr.pause(); this.fr.src = ""; }
     if (this.video) { this.video.pause(); this.video.removeAttribute("src"); this.video.load(); }

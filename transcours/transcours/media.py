@@ -104,7 +104,7 @@ def probe(path: Path) -> dict:
         creationflags=_CREATIONFLAGS if IS_WINDOWS else 0,
     )
     text = proc.stderr.decode("utf-8", "replace")
-    info = {"duration": 0.0, "video": None, "audio": None}
+    info = {"duration": 0.0, "video": None, "audio": None, "channels": "stereo"}
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", text)
     if m:
         info["duration"] = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
@@ -114,6 +114,7 @@ def probe(path: Path) -> dict:
                 info["video"] = line.split("Video:")[1].strip().split()[0].strip(",")
         if "Stream #" in line and "Audio:" in line and info["audio"] is None:
             info["audio"] = line.split("Audio:")[1].strip().split()[0].strip(",")
+            info["channels"] = "mono" if ", mono," in line else "stereo"
     if not info["audio"] and not info["video"]:
         raise MediaError("Ce fichier est illisible ou abîmé : ce n'est peut-être pas une vraie vidéo.")
     if not info["audio"]:

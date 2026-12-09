@@ -289,6 +289,7 @@ def dub(work: Path, tr: dict, duration: float, voice_key: str, cancel, progress)
     sents = [s for s in tr["sentences"] if s["fr"].strip()]
     track = np.zeros(int((duration + 2) * sr), np.float32)
     cursor = 0
+    spoken_at: list[list[float]] = []  # moments où la voix française parle
     try:
         for i, s in enumerate(sents):
             if cancel():
@@ -305,6 +306,7 @@ def dub(work: Path, tr: dict, duration: float, voice_key: str, cancel, progress)
             if end > len(track):
                 track = np.concatenate([track, np.zeros(end - len(track) + sr, np.float32)])
             track[pos:end] += audio
+            spoken_at.append([round(pos / sr, 3), round(end / sr, 3)])
             cursor = end + int(0.05 * sr)
             progress(0.95 * (i + 1) / max(1, len(sents)))
     finally:
@@ -322,8 +324,20 @@ def dub(work: Path, tr: dict, duration: float, voice_key: str, cancel, progress)
     media.run_ffmpeg(["-i", str(wav), "-c:a", "aac", "-b:a", "96k", str(tmp)], cancel=cancel)
     tmp.replace(out)
     wav.unlink(missing_ok=True)
+    config.write_json_atomic(out.with_suffix(".json"), {"speech": merge_intervals(spoken_at)})
     progress(1.0)
     return out.name
+
+
+def merge_intervals(iv: list[list[float]], gap: float = 0.8) -> list[list[float]]:
+    """Fusionne les passages parlés proches : le son d'origine ne « pompe » pas entre deux phrases."""
+    out: list[list[float]] = []
+    for a, b in sorted(iv):
+        if out and a - out[-1][1] <= gap:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return out
 
 
 # ---------------------------------------------------------------- étape 4 : sous-titres
@@ -378,8 +392,14 @@ def export(src: Path, work: Path, item: dict, cancel, progress) -> Path:
     args = ["-i", str(src)]
     if voice_file and voice_file.exists():
         args += ["-i", str(voice_file)]
-        filt = (f"[0:a:0]volume={vol:.2f}[o];[1:a]volume=1.0[f];"
-                f"[o][f]amix=inputs=2:duration=first:normalize=0[m]")
+        # Le son d'origine (musique, piano…) garde son plein volume quand la voix française se tait ;
+        # il ne baisse jusqu'à `vol` que pendant qu'elle parle (« ducking »).
+        # même disposition (mono/stéréo) que l'original : le son d'origine n'est jamais atténué par une conversion
+        fmt = f"aformat=sample_rates=44100:channel_layouts={item.get('channels', 'stereo')}"
+        filt = (f"[0:a:0]{fmt},asplit=2[o1][o2];[1:a]{fmt},asplit=2[f1][f2];"
+                f"[o1][f1]sidechaincompress=threshold=0.003:ratio=20:attack=30:release=500[dk];"
+                f"[o2]volume={vol:.3f}[fl];[dk]volume={1 - vol:.3f}[dk2];"
+                f"[fl][dk2][f2]amix=inputs=3:duration=first:normalize=0[m]")
         args += ["-filter_complex", filt]
         amap = ["-map", "[m]"]
     else:

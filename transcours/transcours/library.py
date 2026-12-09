@@ -217,7 +217,8 @@ class Library:
         self._set(iid, status="processing", stage="preparation", progress=0.0, error=None)
         self._save()
         info = pipeline.prepare(src, work, cancel, prog("preparation"))
-        self._set(iid, duration=info["duration"], video_codec=info["video"], preview=info["preview"])
+        self._set(iid, duration=info["duration"], video_codec=info["video"], preview=info["preview"],
+                  channels=info["channels"])
 
         self._set(iid, stage="transcription", progress=0.0)
         tx = pipeline.transcribe(work, info["duration"], cancel, prog("transcription"))
@@ -252,5 +253,9 @@ class Library:
             self._set(iid, export={"status": "running", "progress": round(float(x), 3)})
 
         prog(0.0)
+        if "channels" not in it:  # cours traités avant cette version
+            from .media import probe
+            it["channels"] = probe(src)["channels"]
+            self._set(iid, channels=it["channels"])
         out = pipeline.export(src, self.work_dir(iid), it, self._cancelled, prog)
         self._set(iid, export={"status": "done", "path": str(out)})

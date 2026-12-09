@@ -54,8 +54,9 @@
       <label class="check"><input type="checkbox" id="set-gpu"> Utiliser la carte graphique NVIDIA si elle est disponible</label>
     </fieldset>
     <fieldset>
-      <legend>Voix d'origine en fond (mode « Les deux » et vidéo exportée)</legend>
-      <input type="range" id="set-orig" min="0" max="0.6" step="0.05">
+      <legend>Son d'origine (piano, musique) pendant que la voix française parle</legend>
+      <input type="range" id="set-orig" min="0" max="0.6" step="0.05" aria-describedby="orig-help">
+      <small id="orig-help" class="muted">Dès que la voix française se tait, le piano et la musique reviennent à plein volume. Ce réglage choisit seulement leur niveau pendant qu'elle parle : à droite, on les entend plus fort.</small>
     </fieldset>
     <div class="dialog-actions">
       <button class="btn" value="cancel">Fermer</button>
