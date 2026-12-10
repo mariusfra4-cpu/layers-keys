@@ -149,6 +149,7 @@ type UI struct {
 	srcCfg     [nCh]SrcCfg
 	learn      learnState  // MIDI Learn : associations CC → réglages
 	lastVel    [2]int32    // dernière vélocité reçue du clavier MIDI : avant / après la courbe
+	mvol       midiVol     // volume / expression MIDI : seulement depuis les canaux qui jouent
 	icons      [nCh]int32  // icône de chaque piste, choisie automatiquement d'après le son
 	labels     [nCh]string // noms des pistes choisis par l'utilisateur
 	sf2s       map[string]*SF2
@@ -1074,6 +1075,9 @@ func (u *UI) MidiFast(msg uint32) {
 	switch status & 0xF0 {
 	case 0x90:
 		if d2 > 0 {
+			if g, ch := u.mvol.note(int(status & 0x0F)); ch {
+				u.applyMidiVol(g)
+			}
 			in := d2
 			d2 = u.eng.MapVel(d2) // courbe de vélocité réglée dans les Paramètres
 			u.lastVel[0], u.lastVel[1] = int32(in), int32(d2)
@@ -1087,6 +1091,12 @@ func (u *UI) MidiFast(msg uint32) {
 	case 0xB0:
 		if u.learnMidi(d1, d2) {
 			return // consommé par l'apprentissage
+		}
+		if d1 == 7 || d1 == 11 {
+			if g, ok := u.mvol.control(int(status&0x0F), d1, d2); ok {
+				u.applyMidiVol(g)
+			}
+			return
 		}
 		u.eng.Control(d1, d2)
 	case 0xC0: // changement de programme : preset 1-8 (télécommande, pédalier MIDI…)

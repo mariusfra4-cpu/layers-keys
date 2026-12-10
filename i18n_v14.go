@@ -3,7 +3,8 @@ package main
 // textes ajoutés : entrée MIDI (Paramètres › Audio)
 func init() {
 	for k, v := range map[string][3]string{ // EN, ES, PT
-		"ENTRÉE MIDI": {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"ENTRÉE MIDI":         {"MIDI INPUT", "ENTRADA MIDI", "ENTRADA MIDI"},
+		"volume MIDI : %d %%": {"MIDI volume: %d %%", "volumen MIDI: %d %%", "volume MIDI: %d %%"},
 		"Aucun clavier détecté — branche-le en USB, il apparaît ici tout seul": {"No keyboard found — plug it in over USB, it shows up here by itself", "Ningún teclado detectado — conéctalo por USB, aparecerá aquí solo", "Nenhum teclado detectado — conecte-o por USB, ele aparece aqui sozinho"},
 		"Connecté":                                    {"Connected", "Conectado", "Conectado"},
 		"Occupé par un autre logiciel":                {"Used by another program", "Ocupado por otro programa", "Ocupado por outro programa"},

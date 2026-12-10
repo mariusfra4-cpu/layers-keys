@@ -246,7 +246,11 @@ func (u *UI) diagText() string {
 			loaded++
 		}
 	}
-	return Tf("demandé par la carte : %d · niveau : %.2f · %s · %d son(s)", pulled, peak, T(lic), loaded)
+	s := Tf("demandé par la carte : %d · niveau : %.2f · %s · %d son(s)", pulled, peak, T(lic), loaded)
+	if g := u.eng.cc7 * u.eng.cc11; g < 0.995 {
+		s += " · " + Tf("volume MIDI : %d %%", int(g*100+0.5))
+	}
+	return s
 }
 
 // bip joué par le système (Mac seulement)
