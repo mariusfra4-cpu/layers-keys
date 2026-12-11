@@ -6,15 +6,12 @@ package main
 // de musique (là où le plugin Layers Keys sonne). Elle parle directement à la carte son choisie, à sa fréquence à
 // elle, sans passer par la file audio (AudioQueue) qui, sur certains Mac, réclame le son sans jamais le jouer.
 //
-// Le fil audio du Mac ne fait que copier un petit réservoir ; le son est calculé à côté par le moteur, juste à temps.
 
 import (
 	"errors"
 	"fmt"
-	"runtime"
 	"sync"
 	"sync/atomic"
-	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -89,25 +86,16 @@ func halLoad() bool {
 	return halOK
 }
 
-// réservoir de son (stéréo entrelacé) entre le moteur et le fil audio du Mac
-const halRingFrames = 16384
-
 type halOut struct {
 	e       *Engine
 	unit    uintptr
 	rate    int
-	target  int // images d'avance gardées dans le réservoir
-	ring    [halRingFrames * 2]float32
-	wr, rd  atomic.Uint64 // en images
-	kick    chan struct{}
-	stop    chan struct{}
-	done    chan struct{}
-	under   atomic.Int64 // images manquantes (le moteur n'a pas suivi)
+	l, r    []float32 // calculs du moteur (utilisés seulement par le fil audio du Mac)
 	info    string
 	closeMu sync.Once
 }
 
-// appelé par le fil audio du Mac : copie le réservoir dans la carte son
+// appelé par le fil audio du Mac : calcule le son et le donne à la carte
 func halRender(refCon, flags, ts, bus, frames uintptr, ioData unsafe.Pointer) uintptr {
 	h := halCur.Load()
 	n := int(uint32(frames))
@@ -135,65 +123,21 @@ func halRender(refCon, flags, ts, bus, frames uintptr, ioData unsafe.Pointer) ui
 		}
 		return 0
 	}
-	rd, wr := h.rd.Load(), h.wr.Load()
-	avail := int(wr - rd)
-	k := n
-	if k > avail {
-		k = avail
-	}
-	for i := 0; i < k; i++ {
-		j := int((rd+uint64(i))%halRingFrames) * 2
-		out[2*i], out[2*i+1] = h.ring[j], h.ring[j+1]
-	}
-	for i := 2 * k; i < len(out); i++ {
-		out[i] = 0
-	}
-	if k < n {
-		h.under.Add(int64(n - k))
-	}
-	h.rd.Store(rd + uint64(k))
-	select {
-	case h.kick <- struct{}{}:
-	default:
+	// le son est calculé ici même, au moment où la carte le demande (comme dans le plugin)
+	for done := 0; done < n; {
+		k := n - done
+		if k > len(h.l) {
+			k = len(h.l)
+		}
+		l, r := h.l[:k], h.r[:k]
+		h.e.RenderF(l, r)
+		o := out[2*done:]
+		for i := 0; i < k; i++ {
+			o[2*i], o[2*i+1] = l[i], r[i]
+		}
+		done += k
 	}
 	return 0
-}
-
-// le moteur calcule le son à l'avance, par petits blocs, pour garder le réservoir plein juste ce qu'il faut
-func (h *halOut) produce() {
-	defer close(h.done)
-	runtime.LockOSThread()
-	const blk = 64
-	l, r := make([]float32, blk), make([]float32, blk)
-	lastUnder := int64(0)
-	for {
-		// la carte a manqué de son : on garde un peu plus d'avance (jusqu'à ≈ 85 ms à 48 kHz)
-		if u := h.under.Load(); u > lastUnder {
-			lastUnder = u
-			if h.target < 4096 {
-				h.target = h.target * 3 / 2
-				if h.target > 4096 {
-					h.target = 4096
-				}
-				lklog("AUHAL : le son a manqué, avance portée à %d images", h.target)
-			}
-		}
-		for int(h.wr.Load()-h.rd.Load()) < h.target {
-			h.e.RenderF(l, r)
-			wr := h.wr.Load()
-			for i := 0; i < blk; i++ {
-				j := int((wr+uint64(i))%halRingFrames) * 2
-				h.ring[j], h.ring[j+1] = l[i], r[i]
-			}
-			h.wr.Store(wr + blk)
-		}
-		select {
-		case <-h.stop:
-			return
-		case <-h.kick:
-		case <-time.After(20 * time.Millisecond):
-		}
-	}
 }
 
 func (h *halOut) Close() {
@@ -202,8 +146,6 @@ func (h *halOut) Close() {
 		halCur.CompareAndSwap(h, nil)
 		halUninit(h.unit)
 		halDispose(h.unit)
-		close(h.stop)
-		<-h.done
 	})
 }
 func (h *halOut) Info() string { return h.info }
@@ -278,22 +220,21 @@ func openHAL(e *Engine, uid, label string, frames int) (*halOut, error) {
 		return fail("initialisation", st)
 	}
 	e.SetSampleRate(rate)
-	target := 2 * frames
-	if target < 384 {
-		target = 384
-	}
-	h := &halOut{e: e, unit: unit, rate: rate, target: target,
-		kick: make(chan struct{}, 1), stop: make(chan struct{}), done: make(chan struct{})}
-	go h.produce()
+	h := &halOut{e: e, unit: unit, rate: rate, l: make([]float32, 1024), r: make([]float32, 1024)}
 	halCur.Store(h)
 	if st := halStart(unit); st != 0 {
 		halCur.CompareAndSwap(h, nil)
-		close(h.stop)
-		<-h.done
 		halUninit(unit)
 		halDispose(unit)
 		return nil, fmt.Errorf("AUHAL : démarrage refusé (%d)", st)
 	}
-	h.info = fmt.Sprintf("CoreAudio · %s · %d Hz · ≈ %.0f ms", label, rate, float64(frames+target)/float64(rate)*1000)
+	// tampon réellement accepté par la carte
+	got := uint32(frames)
+	gsz := uint32(4)
+	if caGetData(id, &fa, 0, nil, &gsz, unsafe.Pointer(&got)) != 0 || got == 0 {
+		got = uint32(frames)
+	}
+	frames = int(got)
+	h.info = fmt.Sprintf("CoreAudio · %s · %d Hz · ≈ %.0f ms", label, rate, float64(frames)/float64(rate)*1000)
 	return h, nil
 }

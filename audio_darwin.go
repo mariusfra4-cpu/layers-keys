@@ -234,13 +234,12 @@ func halDisabled() bool {
 // on le note et on relance sur l'ancienne sortie.
 func halWatch(h *halOut) {
 	p0, _ := h.e.DiagRead()
-	u0 := h.under.Load()
 	time.Sleep(3 * time.Second)
 	if halCur.Load() != h {
 		return // sortie déjà remplacée
 	}
 	p1, _ := h.e.DiagRead()
-	lklog("contrôle audio AUHAL à 3 s : %d images calculées (attendu environ %d), %d manquantes", p1-p0, h.rate*3, h.under.Load()-u0)
+	lklog("contrôle audio AUHAL à 3 s : %d images demandées par la carte (attendu environ %d)", p1-p0, h.rate*3)
 	if float64(p1-p0) >= 0.5*float64(h.rate)*3 {
 		return
 	}
