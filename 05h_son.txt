@@ -1,0 +1,63 @@
+=== natif (arm64)
+OK    Audio Unit « JB Praise: Layers Keys » trouvée
+      version annoncée : 1.0.1
+OK    son : instance créée
+OK    son : initialisation
+OK    son : silence avant toute note (crête 0.00000)
+OK    son : état du plugin lisible
+OK    son : Grand Piano chargé sur la piste 1 (état du plugin)
+OK    son : la note joue, le son sort du plugin (crête 0.2666)
+OK    son : note reçue en liste MIDI 1.0 (comme Logic récent), crête 0.3364 (code 0)
+OK    son : note reçue en liste MIDI 2.0 (comme Logic récent), crête 0.2718 (code 0)
+OK    son : stéréo entrelacée dans un seul tampon (crête 0.2673, code 0)
+OK    CocoaUI annoncée (taille 16, code 0)
+OK    CocoaUI lue (code 0)
+      paquet : /Users/runner/Library/Audio/Plug-Ins/Components/LayersKeys.component  classe : LKAUViewFactory
+OK    paquet de l'interface trouvé
+OK    classe de l'interface trouvée dans le paquet du plugin (comme Logic / FL Studio)
+OK    la classe appartient bien au paquet du plugin (/Users/runner/Library/Audio/Plug-Ins/Components/LayersKeys.component)
+OK    la classe déclare le protocole AUCocoaUIBase
+OK    la fabrique répond à uiViewForAudioUnit:withSize:
+OK    vue de l'éditeur créée (888 x 551)
+OK    son : la note joue aussi avec la fenêtre ouverte (crête 0.2779)
+
+TEST DU SON : TOUT VA BIEN (0 échec(s))
+EXIT 0
+=== x86_64
+OK    Audio Unit « JB Praise: Layers Keys » trouvée
+      version annoncée : 1.0.1
+OK    son : instance créée
+OK    son : initialisation
+OK    son : silence avant toute note (crête 0.00000)
+OK    son : état du plugin lisible
+OK    son : Grand Piano chargé sur la piste 1 (état du plugin)
+OK    son : la note joue, le son sort du plugin (crête 0.2691)
+OK    son : note reçue en liste MIDI 1.0 (comme Logic récent), crête 0.3965 (code 0)
+OK    son : note reçue en liste MIDI 2.0 (comme Logic récent), crête 0.2720 (code 0)
+OK    son : stéréo entrelacée dans un seul tampon (crête 0.2660, code 0)
+OK    CocoaUI annoncée (taille 16, code 0)
+OK    CocoaUI lue (code 0)
+      paquet : /Users/runner/Library/Audio/Plug-Ins/Components/LayersKeys.component  classe : LKAUViewFactory
+OK    paquet de l'interface trouvé
+OK    classe de l'interface trouvée dans le paquet du plugin (comme Logic / FL Studio)
+OK    la classe appartient bien au paquet du plugin (/Users/runner/Library/Audio/Plug-Ins/Components/LayersKeys.component)
+OK    la classe déclare le protocole AUCocoaUIBase
+OK    la fabrique répond à uiViewForAudioUnit:withSize:
+OK    vue de l'éditeur créée (888 x 551)
+OK    son : la note joue aussi avec la fenêtre ouverte (crête 0.2809)
+
+TEST DU SON : TOUT VA BIEN (0 échec(s))
+EXIT 0
+=== journal du plugin (diagnostic du son)
+2026-12-11 01:13:33  AU son : 222 blocs demandés (+57, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 118 / liste 0, notes jouées 59 (+15), crête de sortie 0.3381
+2026-12-11 01:13:36  AU son : 281 blocs demandés (+59, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 148 / liste 0, notes jouées 74 (+15), crête de sortie 0.3788
+2026-12-11 01:13:39  AU son : 343 blocs demandés (+62, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 177 / liste 0, notes jouées 89 (+15), crête de sortie 0.3549
+2026-12-11 01:13:42  AU son : 405 blocs demandés (+62, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 208 / liste 0, notes jouées 104 (+15), crête de sortie 0.3477
+2026-12-11 01:13:45  AU son : 460 blocs demandés (+55, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 238 / liste 0, notes jouées 119 (+15), crête de sortie 0.3225
+2026-12-11 01:13:49  AU son : 64 blocs demandés (+64, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 35 / liste 0, notes jouées 18 (+18), crête de sortie 0.4470
+2026-12-11 01:13:52  AU son : 117 blocs demandés (+53, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 67 / liste 0, notes jouées 33 (+15), crête de sortie 0.3810
+2026-12-11 01:13:55  AU son : 176 blocs demandés (+59, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 98 / liste 0, notes jouées 49 (+16), crête de sortie 0.3876
+2026-12-11 01:13:58  AU son : 244 blocs demandés (+68, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 131 / liste 0, notes jouées 65 (+16), crête de sortie 0.4290
+2026-12-11 01:14:01  AU son : 300 blocs demandés (+56, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 165 / liste 0, notes jouées 83 (+18), crête de sortie 0.3802
+2026-12-11 01:14:04  AU son : 358 blocs demandés (+58, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 197 / liste 0, notes jouées 99 (+16), crête de sortie 0.3861
+2026-12-11 01:14:07  AU son : 408 blocs demandés (+50, dernier 512 images, 2 tampons), 0 refusés (code 0), messages MIDI reçus : classique 232 / liste 0, notes jouées 116 (+17), crête de sortie 0.3984

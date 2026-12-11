@@ -1,0 +1,49 @@
+=== langues de l'assistant
+/tmp/pkx/Resources:
+background-dark.png
+background.png
+conclusion.html
+en.lproj
+es.lproj
+fr.lproj
+pt.lproj
+welcome.html
+
+/tmp/pkx/Resources/en.lproj:
+background-dark.png
+background.png
+conclusion.html
+Localizable.strings
+welcome.html
+
+/tmp/pkx/Resources/es.lproj:
+background-dark.png
+background.png
+conclusion.html
+Localizable.strings
+welcome.html
+
+/tmp/pkx/Resources/fr.lproj:
+background-dark.png
+background.png
+conclusion.html
+Localizable.strings
+welcome.html
+
+/tmp/pkx/Resources/pt.lproj:
+background-dark.png
+background.png
+conclusion.html
+Localizable.strings
+welcome.html
+<h1>Welcome to Layers Keys</h1>
+<h1>Bienvenido a Layers Keys</h1>
+<h1>Bienvenue dans Layers Keys</h1>
+<h1>Bem-vindo ao Layers Keys</h1>
+installer: Package name is Layers Keys
+installer: Installing at base path /
+installer: The install was successful.
+EXIT installer 0
+utilisateur : runner
+drwxr-xr-x  2 runner  staff  64 Dec 11 01:14 /Users/runner/Music/Layers Keys Sounds
+langue.txt : en

@@ -1,0 +1,393 @@
+=== rapport de plantage /Library/Logs/DiagnosticReports/node_2026-12-11-011036_iad20-gt1022-cfc0bb2a-cb1d-4e07-9dde-d3a2b0daaca7-9EF1F7AC9687.diag
+Date/Time:        2026-12-11 01:08:45.846 +0000
+End time:         2026-12-11 01:09:51.138 +0000
+OS Version:       macOS 15.8.2 (Build 24H232)
+Architecture:     arm64e
+Report Version:   60
+Incident Identifier: DAA432A5-8940-403F-8677-F27DF4AB42BA
+
+Data Source:      Microstackshots
+Shared Cache:     E130CBA3-99F2-36E1-98C3-DDC73414B433 slid base address 0x1805ec000, slide 0x5ec000
+
+Command:          node
+Path:             /Users/USER/*/node
+Codesigning ID:   node
+Team ID:          HX7739G8FX
+Resource Coalition: "runner-provisioner"(799)
+Architecture:     arm64
+PID:              2027
+
+Event:            disk writes
+Action taken:     none
+Writes:           2147.49 MB of file backed memory dirtied over 65 seconds (32.89 MB per second average), exceeding limit of 24.86 KB per second over 86400 seconds
+Writes limit:     2147.48 MB
+Limit duration:   86400s
+Writes caused:    2147.49 MB
+Writes duration:  65s
+Duration:         65.29s
+Duration Sampled: 4.24s (event starts 61.05s before samples)
+Steps:            25 (10.49 MB/step)
+
+Hardware model:   VirtualMac2,1
+Active cpus:      3
+Memory size:      7 GB
+HW page size:     16384
+VM page size:     16384
+Shared cache residency: 14.47% (678.36 MB / 4687.92 MB)
+
+Time Since Boot:  120s
+Time Awake Since Boot: 120s
+Time Since Wake:  n/a (machine hasn't slept)
+
+Total CPU Time:   0.292s
+Advisory levels:  Battery -> 3, User -> 2, ThermalPressure -> 0, Combined -> 2
+Free disk space:  42.32 GB/319.51 GB, low space threshold 3072 MB
+Vnodes Available: 77.48% (87830/113363)
+Models:           none
+
+Preferred User Language: en-US
+Country Code:     US
+OS Cryptex File Extents: 1
+
+Heaviest stack for the target process:
+  25  thread_start + 8 (libsystem_pthread.dylib + 7040) [0x180a5ab80]
+  25  _pthread_start + 136 (libsystem_pthread.dylib + 27592) [0x180a5fbc8]
+  25  worker + 268 (node + 17019944) [0x101d0f428]
+  19  uv__fs_work + 4556 (node + 17051376) [0x101d16ef0]
+  19  write + 8 (libsystem_kernel.dylib + 18164) [0x180a216f4]
+
+
+Powerstats for:   node [2027]
+UUID:             6CAF9C5B-1E60-382D-B33C-06521A6AEB0F
+Path:             /Users/USER/*/node
+Codesigning ID:   node
+Team ID:          HX7739G8FX
+Resource Coalition: 25 samples "runner-provisioner"(799)
+Architecture:     arm64
+Footprint:        62.30 MB -> 67.88 MB (+5712 KB) (max 83.09 MB )
+Pageins:          278 pages
+Start time:       2026-12-11 01:09:46.893 +0000
+End time:         2026-12-11 01:09:51.135 +0000
+Num samples:      25 (100%)
+Num threads:      3
+Primary state:    25 samples Non-Frontmost App, Non-Suppressed, Kernel mode, Effective Thread QoS Utility, Requested Thread QoS Default, Override Thread QoS Unspecified
+User Activity:    0 samples Idle, 25 samples Active
+Power Source:     0 samples on Battery, 25 samples on AC
+  25  thread_start + 8 (libsystem_pthread.dylib + 7040) [0x180a5ab80]
+    25  _pthread_start + 136 (libsystem_pthread.dylib + 27592) [0x180a5fbc8]
+      25  worker + 268 (node + 17019944) [0x101d0f428]
+        19  uv__fs_work + 4556 (node + 17051376) [0x101d16ef0]
+          19  write + 8 (libsystem_kernel.dylib + 18164) [0x180a216f4]
+        5   writev + 8 (libsystem_kernel.dylib + 19020) [0x180a21a4c]
+        1   write + 8 (libsystem_kernel.dylib + 18164) [0x180a216f4]
+
+  Binary Images:
+           0x100cd4000 -        0x106603fff  node (0)                                     <6CAF9C5B-1E60-382D-B33C-06521A6AEB0F>  /Users/USER/*/node
+           0x180a1d000 -        0x180a585f3  libsystem_kernel.dylib (11417.140.69.713.47) <D7A304D7-88F5-3CE0-AA04-F59A5AD8B4FC>  /usr/lib/system/libsystem_kernel.dylib
+           0x180a59000 -        0x180a65a77  libsystem_pthread.dylib (536.0.0.702.1)      <7DA8FCD5-D60E-32F7-B055-6CE3F1615B9E>  /usr/lib/system/libsystem_pthread.dylib
+=== rapport de plantage /Library/Logs/DiagnosticReports/shutdown_stall_2026-11-30-051156_Ankas-Virtual-Machine.shutdownStall
+Use spindump -i to generate textual report
+
+Spindump binary format
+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= rapport de plantage /Library/Logs/DiagnosticReports/mds_stores_2026-11-30-050920_Ankas-Virtual-Machine.diag
+Date/Time:        2026-11-30 04:58:48.902 +0000
+End time:         2026-11-30 05:09:19.426 +0000
+OS Version:       macOS 15.8.2 (Build 24H232)
+Architecture:     arm64e
+Report Version:   60
+Incident Identifier: B0933EAE-0D05-46A0-B09C-64EA83748016
+
+Data Source:      Microstackshots
+Shared Cache:     E130CBA3-99F2-36E1-98C3-DDC73414B433 slid base address 0x18fc64000, slide 0xfc64000
+
+Command:          mds_stores
+Path:             /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+Resource Coalition: "com.apple.Spotlight"(321)
+On Behalf Of:     205 samples mds [109] (203 samples originated by UNKNOWN [5236, 6545, 6557, 10049, 10051, 12024, 12105, 13098, 13099, 13105, 13120, 13122, 13164, 13277, 13278, 13279, 13312, 13317, 13338, 13376, 13414, 13420, 13440, 13441, 13458, 13464, 13485, 13491, 13495, 13496, 13497, 13511, 13516, 13531, 13552, 13564, 13602, 14617, 14646, 14674, 14696, 14796, 14971, 15112, 15127, 15145, 15191, 15195, 15313, 15527, 15579, 15649, 16025, 16039, 16046, 16158, 16254, 16262, 16313, 16332, 16395, 16463, 16478, 16514, 16528, 16531, 16583, 16658, 16685, 16691, 16719, 16733, 16764, 16802, 16832, 16840, 16912, 16914, 16965, 16996, 17063, 17108, 17183, 17212, 17226, 17246, 17266, 17310, 17324, 17355, 17414, 17439], 2 samples originated by mds [109])
+Architecture:     arm64e
+Parent:           launchd [1]
+PID:              304
+
+Event:            disk writes
+Action taken:     none
+Writes:           2147.49 MB of file backed memory dirtied over 631 seconds (3405.88 KB per second average), exceeding limit of 24.86 KB per second over 86400 seconds
+Writes limit:     2147.48 MB
+Limit duration:   86400s
+Writes caused:    2147.49 MB
+Writes duration:  631s
+Duration:         630.52s
+Duration Sampled: 626.45s (event starts 3.40s before samples, event ends 0.67s after samples)
+Steps:            5981 (10.49 MB/step)
+
+Hardware model:   VirtualMac2,1
+Active cpus:      6
+Memory size:      14 GB
+HW page size:     16384
+VM page size:     16384
+Shared cache residency: 16.46% (771.55 MB / 4687.92 MB)
+
+Time Since Boot:  9s
+Time Awake Since Boot: 9s
+Time Since Wake:  n/a (machine hasn't slept)
+
+Total CPU Time:   551.584s
+Advisory levels:  Battery -> 3, User -> 2, ThermalPressure -> 0, Combined -> 2
+Free disk space:  38.07 GB/319.51 GB, low space threshold 3072 MB
+Vnodes Available: 74.66% (170442/228289)
+Models:           none
+
+Preferred User Language: en-US
+Country Code:     US
+OS Cryptex File Extents: 1
+
+Heaviest stack for the target process:
+  205  start_wqthread + 8 (libsystem_pthread.dylib + 7028) [0x1900d2b74]
+  205  _pthread_wqthread + 232 (libsystem_pthread.dylib + 11748) [0x1900d3de4]
+  205  _dispatch_worker_thread2 + 156 (libdispatch.dylib + 83412) [0x18ff325d4]
+  191  _dispatch_root_queue_drain + 364 (libdispatch.dylib + 81456) [0x18ff31e30]
+  189  _dispatch_async_redirect_invoke + 580 (libdispatch.dylib + 23636) [0x18ff23c54]
+  126  _dispatch_continuation_pop + 208 (libdispatch.dylib + 25692) [0x18ff2445c]
+  126  _dispatch_lane_invoke + 440 (libdispatch.dylib + 44640) [0x18ff28e60]
+  126  _dispatch_lane_serial_drain + 332 (libdispatch.dylib + 41400) [0x18ff281b8]
+  126  _dispatch_lane_invoke + 440 (libdispatch.dylib + 44640) [0x18ff28e60]
+  126  _dispatch_lane_serial_drain + 740 (libdispatch.dylib + 41808) [0x18ff28350]
+  126  _dispatch_client_callout + 16 (libdispatch.dylib + 112732) [0x18ff3985c]
+  125  _dispatch_block_async_invoke2 + 148 (libdispatch.dylib + 70456) [0x18ff2f338]
+  125  work_fun + 236 (SpotlightIndex + 224840) [0x1ab9c2e48]
+  125  work_fun_inner + 908 (SpotlightIndex + 3049096) [0x1abc74688]
+  71   compaction_runLoop + 148 (SpotlightIndex + 511788) [0x1aba08f2c]
+  71   si_mergeIndex + 2528 (SpotlightIndex + 840380) [0x1aba592bc]
+  71   MergeIndexes + 680 (SpotlightIndex + 854788) [0x1aba5cb04]
+  71   OuterMerge + 2144 (SpotlightIndex + 857980) [0x1aba5d77c]
+  45   InnerMerge + 2332 (SpotlightIndex + 861536) [0x1aba5e560]
+  45   ContentIndexMergeIndexes + 316 (SpotlightIndex + 865064) [0x1aba5f328]
+  45   _ContentIndexMergeIndexes + 352 (SpotlightIndex + 3213032) [0x1abc9c6e8]
+  17   mergeIndexData + 13720 (SpotlightIndex + 879460) [0x1aba62b64]
+  17   readDataForOneDocument + 2556 (SpotlightIndex + 918632) [0x1aba6c468]
+  17   _platform_memmove + 448 (libsystem_platform.dylib + 13440) [0x190111480]
+
+
+Powerstats for:   mds_stores [304]
+UUID:             4C1995B7-7226-3F4D-86E9-0511C95B2B1C
+Path:             /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+Resource Coalition: 205 samples "com.apple.Spotlight"(321)
+On Behalf Of:     205 samples mds [109] (203 samples originated by UNKNOWN [5236, 6545, 6557, 10049, 10051, 12024, 12105, 13098, 13099, 13105, 13120, 13122, 13164, 13277, 13278, 13279, 13312, 13317, 13338, 13376, 13414, 13420, 13440, 13441, 13458, 13464, 13485, 13491, 13495, 13496, 13497, 13511, 13516, 13531, 13552, 13564, 13602, 14617, 14646, 14674, 14696, 14796, 14971, 15112, 15127, 15145, 15191, 15195, 15313, 15527, 15579, 15649, 16025, 16039, 16046, 16158, 16254, 16262, 16313, 16332, 16395, 16463, 16478, 16514, 16528, 16531, 16583, 16658, 16685, 16691, 16719, 16733, 16764, 16802, 16832, 16840, 16912, 16914, 16965, 16996, 17063, 17108, 17183, 17212, 17226, 17246, 17266, 17310, 17324, 17355, 17414, 17439], 2 samples originated by mds [109])
+Architecture:     arm64e
+Parent:           launchd [1]
+UID:              0
+Sudden Term:      Tracked
+Footprint:        49.94 MB -> 46.20 MB (-3824 KB) (max 169.92 MB )
+Pageins:          34650 pages
+Start time:       2026-11-30 05:00:24.423 +0000
+End time:         2026-11-30 05:09:18.758 +0000
+Num samples:      205 (3%)
+Num threads:      43
+Primary state:    111 samples Non-Frontmost App, Non-Suppressed, Kernel mode, Effective Thread QoS Background, Requested Thread QoS Background, Override Thread QoS Unspecified
+User Activity:    112 samples Idle, 93 samples Active
+Power Source:     0 samples on Battery, 205 samples on AC
+  205  start_wqthread + 8 (libsystem_pthread.dylib + 7028) [0x1900d2b74]
+    205  _pthread_wqthread + 232 (libsystem_pthread.dylib + 11748) [0x1900d3de4]
+      205  _dispatch_worker_thread2 + 156 (libdispatch.dylib + 83412) [0x18ff325d4]
+        191  _dispatch_root_queue_drain + 364 (libdispatch.dylib + 81456) [0x18ff31e30]
+          189  _dispatch_async_redirect_invoke + 580 (libdispatch.dylib + 23636) [0x18ff23c54]
+            126  _dispatch_continuation_pop + 208 (libdispatch.dylib + 25692) [0x18ff2445c]
+              126  _dispatch_lane_invoke + 440 (libdispatch.dylib + 44640) [0x18ff28e60]
+                126  _dispatch_lane_serial_drain + 332 (libdispatch.dylib + 41400) [0x18ff281b8]
+                  126  _dispatch_lane_invoke + 440 (libdispatch.dylib + 44640) [0x18ff28e60]
+                    126  _dispatch_lane_serial_drain + 740 (libdispatch.dylib + 41808) [0x18ff28350]
+                      126  _dispatch_client_callout + 16 (libdispatch.dylib + 112732) [0x18ff3985c]
+                        125  _dispatch_block_async_invoke2 + 148 (libdispatch.dylib + 70456) [0x18ff2f338]
+                          125  work_fun + 236 (SpotlightIndex + 224840) [0x1ab9c2e48]
+                            125  work_fun_inner + 908 (SpotlightIndex + 3049096) [0x1abc74688]
+                              71   compaction_runLoop + 148 (SpotlightIndex + 511788) [0x1aba08f2c]
+                                71   si_mergeIndex + 2528 (SpotlightIndex + 840380) [0x1aba592bc]
+                                  71   MergeIndexes + 680 (SpotlightIndex + 854788) [0x1aba5cb04]
+                                    71   OuterMerge + 2144 (SpotlightIndex + 857980) [0x1aba5d77c]
+                                      45   InnerMerge + 2332 (SpotlightIndex + 861536) [0x1aba5e560]
+                                        45   ContentIndexMergeIndexes + 316 (SpotlightIndex + 865064) [0x1aba5f328]
+                                          45   _ContentIndexMergeIndexes + 352 (SpotlightIndex + 3213032) [0x1abc9c6e8]
+                                            17   mergeIndexData + 13720 (SpotlightIndex + 879460) [0x1aba62b64]
+                                              17   readDataForOneDocument + 2556 (SpotlightIndex + 918632) [0x1aba6c468]
+                                                17   _platform_memmove + 448 (libsystem_platform.dylib + 13440) [0x190111480]
+                                                  17   <on behalf of mds [109] (originated by UNKNOWN [6545]), Effective Thread QoS Maintenance, Requested Thread QoS Maintenance>
+                                            12   mergeIndexData + 3592 (SpotlightIndex + 869332) [0x1aba603d4]
+                                              12   iterateTermsForIndexes + 1968 (SpotlightIndex + 893484) [0x1aba6622c]
+                                                12   __mergeIndexData_block_invoke + 128 (SpotlightIndex + 3705520) [0x1abd14ab0]
+                                                  12   pwrite + 8 (libsystem_kernel.dylib + 17136) [0x1900992f0]
+                                                    12   <on behalf of mds [109] (originated by UNKNOWN [6545]), Effective Thread QoS Maintenance, Requested Thread QoS Maintenance>
+                                            7    mergeIndexData + 19432 (SpotlightIndex + 885172) [0x1aba641b4]
+                                              7    iterateTermsForIndexes + 1968 (SpotlightIndex + 893484) [0x1aba6622c]
+                                                7    __mergeIndexData_block_invoke.34 + 1828 (SpotlightIndex + 3710048) [0x1abd15c60]
+                                                  5    bt_mergeCallback + 216 (SpotlightIndex + 741792) [0x1aba411a0]
+                                                    5    bt_mergeEntry + 72 (SpotlightIndex + 742052) [0x1aba412a4]
+                                                      3    mergeEntryFat + 400 (SpotlightIndex + 742912) [0x1aba41600]
+                                                        2    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                          2    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                            2    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                              1    _mergeEntryNoFollows + 1124 (SpotlightIndex + 935812) [0x1aba70784]
+                                                                1    <on behalf of mds [109] (originated by UNKNOWN [6545]), Effective Thread QoS Maintenance, Requested Thread QoS Maintenance>
+                                                              1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                  1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                    1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                      1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                        1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                          1    mergeEntry + 756 (SpotlightIndex + 932796) [0x1aba6fbbc]
+                                                                            1    mergeEntry + 540 (SpotlightIndex + 932580) [0x1aba6fae4]
+                                                                              1    mergeEntry + 484 (SpotlightIndex + 932524) [0x1aba6faac]
+                                                                                1    burst2 + 172 (SpotlightIndex + 924440) [0x1aba6db18]
+                    
