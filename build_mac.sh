@@ -5,8 +5,12 @@ set -e
 cd "$(dirname "$0")"
 OUT=dist/mac
 rm -rf "$OUT" && mkdir -p "$OUT/arm" "$OUT/app/Layers Keys.app/Contents/MacOS" "$OUT/app/Layers Keys.app/Contents/Resources"
+# même protection que l'Audio Unit de Benson : le moteur Go n'interrompt jamais le fil audio du Mac (asyncpreemptoff=1)
+APPGODEBUG="$(GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go list -f '{{.DefaultGODEBUG}}' .)"
+APPGODEBUG="${APPGODEBUG:+$APPGODEBUG,}asyncpreemptoff=1"
+echo "réglages Go de l'application : $APPGODEBUG"
 for a in arm64 amd64; do
-  CGO_ENABLED=0 GOOS=darwin GOARCH=$a go build -trimpath -ldflags "-s -w" -o "$OUT/arm/LayersKeys_$a" .
+  CGO_ENABLED=0 GOOS=darwin GOARCH=$a go build -trimpath -ldflags "-s -w -X=runtime.godebugDefault=$APPGODEBUG" -o "$OUT/arm/LayersKeys_$a" .
 done
 APP="$OUT/app/Layers Keys.app/Contents"
 go run tools/lipo/main.go "$APP/MacOS/LayersKeys" "$OUT/arm/LayersKeys_arm64" "$OUT/arm/LayersKeys_amd64"

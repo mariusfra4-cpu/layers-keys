@@ -146,8 +146,13 @@ func main() {
 		a.ui.Save()
 		macRelaunch()
 	}
-	macStall = func() { // le Mac ne réclame pas de son : on passe aux gros tampons (100 ms) et on relance une fois
-		a.ui.cfg.Audio.Buffer = 6144
+	macStall = func() { // le Mac ne réclame pas assez de son : tampon plus grand (2048 ≈ 43 ms, puis 6144 ≈ 130 ms) et relance
+		if a.ui.cfg.Audio.Buffer < 2048 {
+			a.ui.cfg.Audio.Buffer = 2048
+		} else {
+			a.ui.cfg.Audio.Buffer = 6144
+		}
+		lklog("son : le Mac ne suit pas, tampon porté à %d images", a.ui.cfg.Audio.Buffer)
 		a.ui.Save()
 		macRelaunch()
 	}

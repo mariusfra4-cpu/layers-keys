@@ -90,11 +90,12 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 	}
 	frames := cfg.Buffer
 	if frames == 0 {
-		// automatique : 512 images (≈ 10 ms), rapide pour jouer. Les tampons très courts (128) sont muets sur certains
-		// Mac : le gardien (macWatchdog) le détecte en 3 secondes et repasse alors tout seul à 6144 images (≈ 130 ms).
+		// automatique : 512 images (≈ 10 ms), rapide pour jouer. Si le Mac ne suit pas, le gardien (macWatchdog)
+		// le voit en 3 secondes et passe tout seul à 2048 images (≈ 43 ms), puis à 6144 (≈ 130 ms).
 		frames = 512
 	}
-	frames = clamp(frames, 256, 8192)
+	// en dessous de 512 images, le Mac ne réclame que la moitié du son (journal d'un M4 Max avec carte USB) : 512 minimum
+	frames = clamp(frames, 512, 8192)
 	note := ""
 	// carte son : celle choisie dans le menu, sinon celle des Réglages Système.
 	// Elle doit être connue AVANT la création de la sortie : le Mac refuse de la changer une fois le son démarré.
@@ -115,7 +116,13 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 	if devErr != nil {
 		lklog("carte son : changement impossible en cours de route (%v)", devErr)
 		if macCtx != nil && uid != macCtxUID {
-			note += " · pour changer de carte son : ferme et rouvre le logiciel"
+			// le Mac refuse de changer de carte une fois le son démarré : le logiciel se relance tout seul sur la nouvelle carte
+			if macAudioRestart != nil {
+				note += " · nouvelle carte son : le logiciel redémarre…"
+				go func() { time.Sleep(400 * time.Millisecond); macAudioRestart() }()
+			} else {
+				note += " · pour changer de carte son : ferme et rouvre le logiciel"
+			}
 		}
 	} else {
 		lklog("carte son : %q (uid %s)", cfg.Device, uid)
@@ -178,7 +185,8 @@ func macWatchdog(e *Engine, rate int) {
 	time.Sleep(3 * time.Second)
 	p1, _ := e.DiagRead()
 	lklog("contrôle audio à 3 s : %d images demandées par le Mac (attendu environ %d)", p1-p0, rate*3)
-	if float64(p1-p0) >= 0.3*float64(rate)*3 {
+	// moins de 75 % : le Mac saute une partie du son (craquements, son ralenti ou muet) → tampon plus grand
+	if float64(p1-p0) >= 0.75*float64(rate)*3 {
 		return
 	}
 	macWatchdogOnce.Do(func() {
