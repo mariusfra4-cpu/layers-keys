@@ -74,7 +74,10 @@ func caString(obj, selector, scope uint32) string {
 	return string(buf[:n])
 }
 
-type macDev struct{ name, uid string }
+type macDev struct {
+	name, uid string
+	id        uint32
+}
 
 // toutes les cartes son qui ont une sortie
 func macOutputDevices() []macDev {
@@ -101,7 +104,7 @@ func macOutputDevices() []macDev {
 		if name == "" || uid == "" {
 			continue
 		}
-		out = append(out, macDev{name, uid})
+		out = append(out, macDev{name, uid, id})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].name < out[j].name })
 	return out

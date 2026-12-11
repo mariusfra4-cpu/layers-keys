@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -109,6 +110,25 @@ func openAudio(e *Engine, cfg AudioCfg) (audioBackend, string, error) {
 	if uid == "" {
 		uid = macDefaultUID()
 	}
+	// 1) sortie AUHAL (comme les logiciels de musique) ; 2) sinon, l'ancienne file audio (oto) en secours
+	if macCtx == nil && !halDisabled() {
+		label := "sortie du Mac"
+		if cfg.Device != "" {
+			label = cfg.Device
+		}
+		hf := cfg.Buffer
+		if hf == 0 {
+			hf = 256
+		}
+		hf = clamp(hf, 64, 4096)
+		h, err := openHAL(e, uid, label, hf)
+		if err == nil {
+			lklog("carte son : %q (uid %s) par AUHAL", cfg.Device, uid)
+			go halWatch(h)
+			return h, h.info, nil
+		}
+		lklog("AUHAL impossible (%v) : ancienne sortie audio utilisée", err)
+	}
 	var devErr error
 	if macCtx == nil || uid != macCtxUID { // sinon : déjà la bonne carte, rien à changer
 		devErr = oto.SetOutputDeviceUID(uid)
@@ -194,6 +214,42 @@ func macWatchdog(e *Engine, rate int) {
 			macStall()
 		}
 	})
+}
+
+// halDisabled : la sortie AUHAL a déjà échoué sur ce Mac (fichier témoin) → on reste sur l'ancienne sortie
+func halMarker() string {
+	d, err := os.UserConfigDir()
+	if err != nil || d == "" {
+		d = os.TempDir()
+	}
+	return filepath.Join(d, "LayersKeys", "auhal-off")
+}
+
+func halDisabled() bool {
+	_, err := os.Stat(halMarker())
+	return err == nil
+}
+
+// Après 3 secondes, la carte doit avoir réclamé environ 3 s de son. Sinon AUHAL ne marche pas sur ce Mac :
+// on le note et on relance sur l'ancienne sortie.
+func halWatch(h *halOut) {
+	p0, _ := h.e.DiagRead()
+	u0 := h.under.Load()
+	time.Sleep(3 * time.Second)
+	if halCur.Load() != h {
+		return // sortie déjà remplacée
+	}
+	p1, _ := h.e.DiagRead()
+	lklog("contrôle audio AUHAL à 3 s : %d images calculées (attendu environ %d), %d manquantes", p1-p0, h.rate*3, h.under.Load()-u0)
+	if float64(p1-p0) >= 0.5*float64(h.rate)*3 {
+		return
+	}
+	lklog("AUHAL : la carte ne réclame pas le son, retour à l'ancienne sortie")
+	_ = os.MkdirAll(filepath.Dir(halMarker()), 0o755)
+	_ = os.WriteFile(halMarker(), []byte("AUHAL muet sur ce Mac\n"), 0o644)
+	if macAudioRestart != nil {
+		macAudioRestart()
+	}
 }
 
 // relance l'application (utilisé après avoir enregistré un réglage de tampon plus sûr)
