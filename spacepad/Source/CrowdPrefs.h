@@ -30,6 +30,7 @@ public:
 
 private:
     mutable juce::CriticalSection lock;
+    juce::CriticalSection ioLock;    // enregistrement / relecture du fichier, jamais en même temps
     std::set<juce::String> favs;
     std::map<juce::String, juce::int64> played;
     std::map<juce::String, Fx> fxs;

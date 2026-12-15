@@ -28,6 +28,8 @@ void CrowdPrefs::load()
 
 bool CrowdPrefs::saveIfDirty()
 {
+    // un seul enregistrement à la fois, et jamais de relecture pendant l'écriture (sinon l'ancien fichier effacerait le changement)
+    const juce::ScopedLock io (ioLock);
     juce::var root;
     {
         const juce::ScopedLock sl (lock);
@@ -64,6 +66,8 @@ bool CrowdPrefs::saveIfDirty()
 
 bool CrowdPrefs::reloadIfChanged()
 {
+    const juce::ScopedTryLock io (ioLock);
+    if (! io.isLocked()) return false;      // enregistrement en cours : on relira la prochaine fois
     auto f = file();
     {
         const juce::ScopedLock sl (lock);
