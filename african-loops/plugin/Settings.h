@@ -90,7 +90,7 @@ private:
     int gen = 0, working = 0;          // demande en cours (la plus récente gagne) ; tâches en cours
     juce::File pending;                // loop en cours d'ouverture
     juce::File followed;               // dernière loop jouée vue par l'éditeur
-    juce::File selfPlayed;             // loop que l'éditeur a lui-même mise en lecture
+    juce::Array<juce::File> selfPlayed;  // loops que l'éditeur a lui-même mises en lecture (pas encore vues)
     void followPlaying(bool force);    // ouvre la loop qui joue (et la montre dans la liste)
     void showRow(const juce::File& f);
     const void* shownLib = nullptr;    // bibliothèque affichée dans la liste (elle change après une analyse)

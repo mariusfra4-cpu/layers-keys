@@ -169,7 +169,10 @@ void LoopEditorPage::followPlaying(bool force) {
     if (!force && c->file == followed) return;
     followed = c->file;
     // loop mise en lecture par l'éditeur lui-même (enregistrement, écoute) : rien à suivre
-    if (!force && c->file == selfPlayed) return;
+    if (selfPlayed.contains(c->file)) {
+        selfPlayed.removeFirstMatchingValue(c->file);
+        if (!force) return;
+    }
     if (c->file != file && c->file != pending) open(c->file);
     showRow(c->file);
 }
@@ -662,7 +665,7 @@ Audio LoopEditorPage::selection() const {
 void LoopEditorPage::preview(bool after) {
     if (raw.frames() == 0) return;
     if (!after) {
-        selfPlayed = file;
+        selfPlayed.addIfNotAlreadyThere(file);
         proc.loadLoopAsync(file);
         if (!proc.isPlaying()) proc.setPlaying(true);
         return;
@@ -738,7 +741,7 @@ bool LoopEditorPage::save(bool asCopy, juce::File* written) {
         refreshPeaks();
         changed();
     }
-    selfPlayed = dest;  // c'est l'éditeur qui la fait jouer : il ne doit pas « suivre » ce changement
+    selfPlayed.addIfNotAlreadyThere(dest);  // c'est l'éditeur qui la fait jouer : il ne doit pas « suivre » ce changement
     proc.chooseLoop(dest);
     return true;
 }
