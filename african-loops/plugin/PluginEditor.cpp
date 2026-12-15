@@ -1307,7 +1307,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     }
     {
         const juce::String name = "AFRICAN LOOPS";
-        auto f = ui::font(27.7f, true).withExtraKerningFactor(0.09f);  // logo : même taille qu'avant l'agrandissement des textes
+        auto f = ui::fixedFont(27.7f, true).withExtraKerningFactor(0.09f);  // logo : même taille qu'avant l'agrandissement des textes
         juce::GlyphArrangement ga;
         ga.addLineOfText(f, name, 0, 0);
         juce::Path path;
@@ -1327,12 +1327,12 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
         auto pro = juce::Rectangle<float>(pb.getRight() + 14, pb.getCentreY() - 11, proW, 22);
         g.setColour(col::amber);
         g.drawRoundedRectangle(pro, 3, 1.5f);
-        g.setFont(ui::font(13.6f, true).withExtraKerningFactor(0.12f));
+        g.setFont(ui::fixedFont(13.6f, true).withExtraKerningFactor(0.12f));
         ui::fitText(g, "PRO", pro, juce::Justification::centred);
         // signature
         {
-            auto fBy = ui::font(9.6f).italicised().withExtraKerningFactor(0.18f);
-            auto fName = ui::font(9.6f, true).withExtraKerningFactor(0.22f);
+            auto fBy = ui::fixedFont(9.6f).italicised().withExtraKerningFactor(0.18f);
+            auto fName = ui::fixedFont(9.6f, true).withExtraKerningFactor(0.22f);
             const float wBy = juce::GlyphArrangement::getStringWidth(fBy, "by "), wName = juce::GlyphArrangement::getStringWidth(fName, "JB PRAISE");
             const float bx = (W - wBy - wName) / 2, by0 = 41;
             g.setColour(juce::Colours::black.withAlpha(0.8f));

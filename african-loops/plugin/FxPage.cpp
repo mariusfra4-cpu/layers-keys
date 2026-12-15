@@ -511,5 +511,5 @@ void FxPage::drawFade(juce::Graphics& g, juce::Rectangle<float> r) {
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
     ui::fitText(g, TR("ENTRÉE"), juce::Rectangle<float>(x0, yBot - 2, 80, 12), juce::Justification::left);
-    ui::fitText(g, "SORTIE", juce::Rectangle<float>(xc - 80, yBot - 2, 80, 12), juce::Justification::right);
+    ui::fitText(g, TR("SORTIE"), juce::Rectangle<float>(xc - 80, yBot - 2, 80, 12), juce::Justification::right);
 }

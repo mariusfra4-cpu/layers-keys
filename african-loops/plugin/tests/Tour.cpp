@@ -5,6 +5,9 @@
 #include "../SetLive.h"
 #include "../Lang.h"
 #include "../FxPage.h"
+#include "../LicencePanel.h"
+#include "../Licence.h"
+#include "../SetLive.h"
 #include "../Settings.h"
 
 #include <atomic>
@@ -472,6 +475,114 @@ int lecture(const juce::File& outDir, const juce::File& file) {
 }
 
 // --video : film d'une minute de tous les écrans (en anglais), images + son réel + légendes
+// --ecrans : chaque écran, en français et en anglais, dans les trois tailles d'écriture (recherche des textes qui se chevauchent)
+int ecrans(const juce::File& outDir) {
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops Ecrans");
+    dir.deleteRecursively();
+    struct L { const char* path; double bpm; int bars; };
+    const L loops[] = {
+        {"Highlife/Ghana Highlife Classic 118bpm.wav", 118, 4}, {"I Love/I Love Ghana Praise 120bpm.wav", 120, 4},
+        {"Afrobeat/Afrobeat Lagos 104bpm.wav", 104, 4},         {"Worship/Worship Praise Night 72bpm.wav", 72, 4},
+        {"Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav", 100, 4},
+        {"Zben/Zben Kinshasa 140bpm.wav", 140, 4},              {"Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav", 128, 4},
+    };
+    unsigned seed = 7;
+    for (auto& l : loops) writeLoop(dir.getChildFile(juce::String::fromUTF8(l.path)), l.bpm, l.bars, seed++);
+    auto f = [&](const char* p) { return dir.getChildFile(juce::String::fromUTF8(p)); };
+    outDir.createDirectory();
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    std::atomic<bool> run{true};
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        while (run) {
+            proc.processBlock(buf, midi);
+            std::this_thread::sleep_for(std::chrono::microseconds(10667));
+        }
+    });
+    std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+    ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+    proc.scanFolderAsync(dir);
+    waitFor([&] { return !proc.isScanning(); }, 60000);
+    if (auto* styles = findChild<juce::ListBox>(*ed, "styles")) styles->selectRow(1);
+    proc.loadLoopAsync(f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav"));
+    waitFor([&] { return !proc.isLoading(); }, 20000);
+    proc.setPlaying(true);
+    pause(800);
+    auto* sp = findChild<SettingsPage>(*ed);
+    auto* fx = findChild<FxPage>(*ed);
+    auto* le = findChild<LoopEditorPage>(*ed);
+    auto* live = findChild<SetLivePage>(*ed);
+    auto* lic = findChild<LicencePanel>(*ed);
+    auto shot = [&](const juce::String& name) {
+        pause(250);
+        snapshot(*ed, outDir.getChildFile(name + ".png"));
+    };
+    auto only = [&](juce::Component* c) {
+        for (juce::Component* x : std::initializer_list<juce::Component*>{sp, fx, le, live, lic})
+            if (x) x->setVisible(x == c);
+        if (c) c->toFront(false);
+    };
+    for (int size = 0; size < 3; ++size)
+        for (auto id : {lang::Fr, lang::En}) {
+            ui::setTextSize(size);
+            lang::set(id);
+            if (sp && sp->onLanguage) sp->onLanguage();
+            const juce::String tag = juce::String(size) + (id == lang::Fr ? "_FR_" : "_EN_");
+            only(nullptr);
+            shot(tag + "01_interface");
+            if (live) {
+                LiveSet set = LiveSet::starter("Culte du dimanche");
+                set.rows[0].pads = {f("Highlife/Ghana Highlife Classic 118bpm.wav").getFullPathName(),
+                                    f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav").getFullPathName(),
+                                    f("Zben/Zben Kinshasa 140bpm.wav").getFullPathName()};
+                live->set() = set;
+                only(live);
+                shot(tag + "02_set_live");
+            }
+            if (fx) {
+                only(fx);
+                for (auto t : {FxPage::Master, FxPage::Send, FxPage::Mod, FxPage::TrackEq, FxPage::Fade}) {
+                    fx->show(t);
+                    shot(tag + "03_fx_" + juce::String((int)t));
+                }
+            }
+            if (sp) {
+                only(sp);
+                for (int sct : {0, 7, 1, 2, 3, 4, 6}) {
+                    sp->showSection(sct);
+                    shot(tag + "04_parametres_" + juce::String(sct));
+                }
+            }
+            if (le) {
+                only(le);
+                if (le->current() == juce::File()) {
+                    le->open(f("Afrobeat/Afrobeat Lagos 104bpm.wav"));
+                    waitFor([&] { return !le->busy(); }, 15000);
+                }
+                le->resized();
+                shot(tag + "05_modifier_loop");
+            }
+            if (lic) {
+                only(lic);
+                lic->refresh(Licence::get().status());
+                lic->resized();
+                shot(tag + "06_licence");
+            }
+            only(nullptr);
+        }
+    ui::setTextSize(0);
+    lang::set(lang::Fr);
+    run = false;
+    audio.join();
+    ed.reset();
+    dir.deleteRecursively();
+    return 0;
+}
+
 int video(const juce::File& outDir) {
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops JB Praise");
     dir.deleteRecursively();
@@ -660,6 +771,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
     if (argc > 2 && juce::String(argv[2]) == "--video") return video(shots);
+    if (argc > 2 && juce::String(argv[2]) == "--ecrans") return ecrans(shots);
     if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
 
     // un dossier de loops comme celui d'un musicien

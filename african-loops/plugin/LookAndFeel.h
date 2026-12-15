@@ -17,8 +17,10 @@ juce::Typeface::Ptr jost(bool bold);  // police de l'interface (Jost, comme Laye
 int textSize();
 void setTextSize(int level);
 float textScale();
+// police qui ne suit pas la taille des écritures (logo, marque)
+juce::Font fixedFont(float size, bool bold = false);
 // Écrit un texte sans jamais déborder de sa case : s'il manque de place, l'écriture rapetisse
-// (jusqu'aux deux tiers), puis se termine par « … ». Les textes ne se chevauchent jamais.
+// (un peu), puis se termine par « … ». Les textes ne se chevauchent jamais.
 void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<float> r, juce::Justification j, bool ellipsis = true);
 inline void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, juce::Justification j, bool ellipsis = true) {
     fitText(g, t, r.toFloat(), j, ellipsis);

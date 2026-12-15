@@ -42,9 +42,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Construction
+      - name: SDK ASIO (cartes son pro, latence basse)
+        shell: pwsh
         run: |
-          cmake -S african-loops -B build -A x64 -DAFRICANLOOPS_PLUGIN_TESTS=ON
+          try {
+            Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip" -OutFile asio.zip
+            Expand-Archive asio.zip -DestinationPath asio
+            $d = (Get-ChildItem asio -Directory | Select-Object -First 1).FullName
+            if (Test-Path "$d/common/iasiodrv.h") { "ASIO_SDK_DIR=$($d -replace '\\','/')" | Out-File -Append $env:GITHUB_ENV; "ASIO : OK $d" }
+          } catch { "ASIO SDK indisponible : construction sans ASIO" }
+      - name: Construction
+        shell: bash
+        run: |
+          EXTRA=""
+          if [ -n "$ASIO_SDK_DIR" ]; then EXTRA="-DASIO_SDK_DIR=$ASIO_SDK_DIR"; fi
+          cmake -S african-loops -B build -A x64 -DAFRICANLOOPS_PLUGIN_TESTS=ON $EXTRA
           cmake --build build --config Release --parallel 4 --target AfricanLoopsTests AfricanLoopsLicenceTests AfricanLoopsPluginTests AfricanLoopsHostTest AfricanLoopsPro_VST3 AfricanLoopsPro_Standalone JBKeygen
       - name: Tests du moteur
         run: build/Release/AfricanLoopsTests.exe

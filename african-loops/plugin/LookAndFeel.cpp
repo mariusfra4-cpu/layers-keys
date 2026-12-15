@@ -45,13 +45,15 @@ void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<float> r,
     // en hauteur : la taille agrandie ne dépasse pas la case (la taille normale reste comme dessinée)
     const float hMax = std::max(f.getHeight() / textScale(), r.getHeight() + 1.f);
     if (f.getHeight() > hMax) f = f.withHeight(hMax);
-    // en largeur : rapetisse jusqu'aux deux tiers
+    // en largeur : rapetisse un peu
     const float w = juce::GlyphArrangement::getStringWidth(f, t);
-    if (w > r.getWidth() && w > 0) f = f.withHeight(f.getHeight() * std::max(0.66f, r.getWidth() / w));
+    if (w > r.getWidth() && w > 0) f = f.withHeight(f.getHeight() * std::max(0.85f, r.getWidth() / w));
     g.setFont(f);
     g.drawText(t, r, j, ellipsis);
     g.setFont(orig);
 }
+
+juce::Font fixedFont(float size, bool bold) { return font(size / textScale(), bold); }
 
 juce::Font font(float size, bool bold) {
     size *= textScale();
