@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -487,7 +488,145 @@ func (u *UI) drawChordBox(c *Canvas, r rect) {
 	case n > 14:
 		f = fontXl
 	}
-	c.Text(r.x+8, r.y, r.w-16, r.h, txt, f, col, 1)
+	ext := u.chordLive && r.w >= 380 // ligne du dessous : degrés de l'accord ou nom de l'intervalle
+	var pills []degPill
+	if ext {
+		pills = u.chordPills()
+	}
+	if len(pills) == 0 {
+		c.Text(r.x+8, r.y, r.w-16, r.h, txt, f, col, 1)
+		return
+	}
+	if f == fontHg {
+		f = fontXl
+	}
+	c.Text(r.x+8, r.y+1, r.w-16, 28, txt, f, col, 1)
+	gap, tot := 4, -4
+	for i := range pills {
+		pills[i].w = textWidth(pills[i].s, fontXs) + 12
+		tot += pills[i].w + gap
+	}
+	px := r.x + (r.w-tot)/2
+	for _, p := range pills {
+		c.RRect(float64(px), float64(r.y+30), float64(p.w), 13, 6.5, p.col, 0.2)
+		c.RRectStroke(float64(px), float64(r.y+30), float64(p.w), 13, 6.5, 1, p.col, 0.7)
+		c.Text(px, r.y+30, p.w, 13, p.s, fontXs, p.col|rawCol, 1)
+		px += p.w + gap
+	}
+}
+
+type degPill struct {
+	s   string
+	col uint32
+	w   int
+}
+
+var intervalNames = [12]string{"OCTAVE", "SECONDE MINEURE", "SECONDE MAJEURE", "TIERCE MINEURE", "TIERCE MAJEURE", "QUARTE JUSTE",
+	"TRITON", "QUINTE JUSTE", "SIXTE MINEURE", "SIXTE MAJEURE", "SEPTIÈME MINEURE", "SEPTIÈME MAJEURE"}
+
+// chordPills : deux notes = le nom de l'intervalle ; un accord = ses degrés (1 3 5 b7 #9 …) dans l'ordre de l'empilement
+func (u *UI) chordPills() []degPill {
+	var notes []int
+	var mask uint16
+	for n := 0; n < 128; n++ {
+		if u.counts[n] > 0 {
+			notes = append(notes, n)
+		}
+	}
+	if len(notes) < 2 {
+		return nil
+	}
+	pcs := map[int]bool{}
+	for _, n := range notes {
+		pcs[n%12] = true
+	}
+	if len(pcs) == 2 || len(notes) == 2 {
+		d := notes[len(notes)-1] - notes[0]
+		name := intervalNames[d%12]
+		if d == 0 {
+			name = "UNISSON"
+		}
+		return []degPill{{s: T(name), col: colGoldHi}}
+	}
+	root := u.chord.Root
+	if root < 0 {
+		return nil
+	}
+	for p := range pcs {
+		mask |= 1 << uint((p-root+12)%12)
+	}
+	var out []degPill
+	for _, i := range []int{0, 3, 4, 6, 7, 8, 9, 10, 11, 1, 2, 5} {
+		if mask&(1<<uint(i)) == 0 {
+			continue
+		}
+		s, col := degreeOf(i, mask)
+		out = append(out, degPill{s: s, col: col})
+	}
+	// ordre musical : 1 3 5 7 puis les tensions 9 11 13
+	rank := map[string]int{"1": 0, "b3": 1, "3": 1, "4": 1, "2": 1, "b5": 2, "5": 2, "#5": 2, "6": 3, "bb7": 3, "b7": 3, "7": 3,
+		"b9": 4, "9": 5, "#9": 6, "11": 7, "#11": 8, "b13": 9, "13": 10}
+	sort.SliceStable(out, func(a, b int) bool { return rank[out[a].s] < rank[out[b].s] })
+	return out
+}
+
+func degreeOf(i int, mask uint16) (string, uint32) {
+	has := func(k int) bool { return mask&(1<<uint(k)) != 0 }
+	const (
+		cRoot = colGoldHi
+		cThd  = 0x6fa2f0
+		cFif  = 0xaab4c6
+		cSev  = 0x5cc898
+		cExt  = 0xa98ef0
+		cAlt  = 0xf0806e
+	)
+	sev := has(10) || has(11)
+	switch i {
+	case 0:
+		return "1", cRoot
+	case 1:
+		return "b9", cAlt
+	case 2:
+		if !has(3) && !has(4) && !has(5) {
+			return "2", cThd
+		}
+		return "9", cExt
+	case 3:
+		if has(4) {
+			return "#9", cAlt
+		}
+		return "b3", cThd
+	case 4:
+		return "3", cThd
+	case 5:
+		if !has(3) && !has(4) {
+			return "4", cThd
+		}
+		return "11", cExt
+	case 6:
+		if has(7) {
+			return "#11", cAlt
+		}
+		return "b5", cAlt
+	case 7:
+		return "5", cFif
+	case 8:
+		if has(7) {
+			return "b13", cAlt
+		}
+		return "#5", cAlt
+	case 9:
+		if has(3) && has(6) && !sev {
+			return "bb7", cSev
+		}
+		if sev {
+			return "13", cExt
+		}
+		return "6", cSev
+	case 10:
+		return "b7", cSev
+	}
+	return "7", cSev
 }
 
 func (u *UI) drawPresets(c *Canvas) {
@@ -736,9 +875,23 @@ func (u *UI) drawRow(c *Canvas, i int) {
 
 	// octave et transposition
 	c.Text(x+300, y+3, 76, 12, "OCTAVE", fontXs, colText2, 1)
-	u.stepper(c, fmt.Sprintf("oct%d", i), x+300, y+17, 76, 24, fmt.Sprintf("%+d", ch.Oct),
-		func() { u.with(func() { ch.Oct = clamp(ch.Oct-1, -3, 3) }); u.markDirty() },
-		func() { u.with(func() { ch.Oct = clamp(ch.Oct+1, -3, 3) }); u.markDirty() })
+	// bouton rotatif à crans (−3 … +3) : on tourne l'aiguille à la souris, double-clic = 0
+	u.knob(c, fmt.Sprintf("oct%d", i), float64(x+320), float64(y+29), 10,
+		func() float64 { return float64(ch.Oct+3) / 6 },
+		func(v float64) {
+			o := clamp(int(math.Round(v*6))-3, -3, 3)
+			if o != ch.Oct {
+				u.with(func() { ch.Oct = o })
+				u.markDirty()
+			}
+		}, 0.5, true)
+	oc := uint32(0xb4bfd2)
+	if ch.Oct != 0 {
+		oc = u.acc()
+	}
+	c.RRectGrad(float64(x+336), float64(y+18), 38, 22, 6, 0x070b12, 0x0e1623, 1)
+	c.RRectStroke(float64(x+336), float64(y+18), 38, 22, 6, 1, 0x26364f, 0.8)
+	c.Value(x+336, y+18, 38, 22, fmt.Sprintf("%+d", ch.Oct), fontMdB, oc, 1)
 	c.Text(x+386, y+3, 76, 12, "TRANSPO", fontXs, colText2, 1)
 	u.stepper(c, fmt.Sprintf("tr%d", i), x+386, y+17, 76, 24, fmt.Sprintf("%+d", ch.Trans),
 		func() { u.with(func() { ch.Trans = clamp(ch.Trans-1, -12, 12) }); u.markDirty() },
@@ -885,6 +1038,11 @@ func (u *UI) drawPanel(c *Canvas) {
 }
 
 func (u *UI) drawKeyboard(c *Canvas) {
+	if u.teacher {
+		u.drawTeacher(c)
+		u.keysInput(c, -1)
+		return
+	}
 	n := len(u.whites)
 	fx, fy, fw, fh := float64(kbX-8), float64(kbY-8), float64(n*whiteW+16), float64(whiteH+14)
 	// les touches ne changent que quand une note est jouée ou lâchée : le dessin est gardé en mémoire
@@ -953,6 +1111,13 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 
 // keysInput : clic sur les touches, molettes et aide sous le clavier
 func (u *UI) keysInput(c *Canvas, n int) {
+	if n >= 0 {
+		u.keysRegion(n)
+	}
+	u.keysFooter(c)
+}
+
+func (u *UI) keysRegion(n int) {
 	u.reg(region{r: rect{kbX, kbY, n * whiteW, whiteH}, id: "keys",
 		down: func(x, y int) {
 			if k := u.keyAt(x, y); k >= 0 {
@@ -978,7 +1143,14 @@ func (u *UI) keysInput(c *Canvas, n int) {
 				u.mouseNote = -1
 			}
 		}})
+}
+
+func (u *UI) keysFooter(c *Canvas) {
 	u.drawWheels(c)
+	u.buttonC(c, "teacher", rect{956, kbY + whiteH + 4, 126, 16}, T("MODE PROFESSEUR"), u.teacher, colGold, colDark, fontXs, func() {
+		u.teacher = !u.teacher
+		u.markDirty()
+	})
 	hint := "Espace = sustain  ·  Échap = tout arrêter"
 	c.Text(kbX-8, kbY+whiteH+6, 250, 14, hint, fontXs, colText2, 0)
 	if featExtras { // lecteur audio et pads continus : retirés de cette version

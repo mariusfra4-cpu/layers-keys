@@ -191,6 +191,9 @@ type UI struct {
 	kbDown    map[uint32]int
 	scanNote  map[uint32]int
 	mouseNote int
+	teacher   bool // mode professeur : petit clavier 88 touches avec noms et degrés
+	teachOct  int  // mode professeur : décalage de la zone jouée (en octaves)
+	teachFix  bool // mode professeur : accord figé à l'écran
 	midiDown  map[int]bool
 	spaceDown bool
 	lblB      map[int]string
