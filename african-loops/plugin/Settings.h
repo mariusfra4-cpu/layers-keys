@@ -115,8 +115,15 @@ private:
     Seg sigSeg{{"4/4", "3/4", "6/8"}}, lenSeg{{"1", "2", "4", "8"}};
 };
 
+// Bouton qui affiche le choix en cours et ouvre une liste (carte son, fréquence…).
+class PickButton : public ui::HwButton {
+public:
+    PickButton() : ui::HwButton({}, ui::HwButton::Style::Plain) { onClick = [this] { if (onPick) onPick(); }; }
+    std::function<void()> onPick;
+};
+
 // La fenêtre PARAMÈTRES.
-class SettingsPage : public juce::Component {
+class SettingsPage : public juce::Component, private juce::Timer {
 public:
     explicit SettingsPage(AfricanLoopsProcessor& p);
     void paint(juce::Graphics&) override;
@@ -132,7 +139,13 @@ private:
         int section;
     };
     void add(int section, const juce::String& title, const juce::String& help, juce::Component* c);
+    void buildAudio();
+    void refreshAudio();
+    void timerCallback() override { refreshAudio(); }
     AfricanLoopsProcessor& proc;
+    PickButton *pDriver = nullptr, *pDevice = nullptr, *pOutputs = nullptr, *pRate = nullptr, *pBuffer = nullptr;
+    ui::HwButton* pPanel = nullptr;
+    juce::String audioStatus;
     int section = 1;
     juce::OwnedArray<ui::HwButton> tabs;
     juce::OwnedArray<juce::Component> owned;
@@ -140,5 +153,6 @@ private:
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> atts;
     ui::HwButton close{juce::String::fromUTF8("✕  FERMER"), ui::HwButton::Style::Plain};
     Seg* langSeg = nullptr;
+    Seg* sizeSeg = nullptr;
     ui::HwButton* countIn = nullptr;
 };

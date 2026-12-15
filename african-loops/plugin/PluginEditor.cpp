@@ -85,7 +85,7 @@ void WaveformView::paint(juce::Graphics& g) {
     if (!c || c->overview.empty()) {
         g.setColour(col::lcdDim.withAlpha(0.6f));
         g.setFont(ui::font(11.f));
-        g.drawText(TR("Choisissez une loop, ou déposez un fichier WAV / MP3 ici"), b,
+        ui::fitText(g, TR("Choisissez une loop, ou déposez un fichier WAV / MP3 ici"), b,
                    juce::Justification::centred);
         return;
     }
@@ -112,7 +112,7 @@ void WaveformView::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(hint, 2);
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText(TR("GLISSER VERS VOTRE LOGICIEL  >>"), hint, juce::Justification::centred);
+    ui::fitText(g, TR("GLISSER VERS VOTRE LOGICIEL  >>"), hint, juce::Justification::centred);
 }
 
 void WaveformView::mouseDown(const juce::MouseEvent&) { dragStarted = false; }
@@ -326,14 +326,14 @@ void BrowserPanel::CategoryModel::paintListBoxItem(int row, juce::Graphics& g, i
     g.setColour(selected ? juce::Colours::white : col::lcdText);
     if (row == 0) {
         g.setColour(col::amber);
-        g.drawText(juce::String::fromUTF8("★"), 10, 0, 14, h, juce::Justification::centredLeft);
+        ui::fitText(g, juce::String::fromUTF8("★"), 10, 0, 14, h, juce::Justification::centredLeft);
         g.setColour(selected ? juce::Colours::white : col::lcdText);
-        g.drawText(TR("Favoris"), 26, 0, w - 60, h, juce::Justification::centredLeft, true);
+        ui::fitText(g, TR("Favoris"), 26, 0, w - 60, h, juce::Justification::centredLeft, true);
     } else {
-        g.drawText(row == 1 || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], 10, 0, w - 44, h, juce::Justification::centredLeft, true);
+        ui::fitText(g, row == 1 || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], 10, 0, w - 44, h, juce::Justification::centredLeft, true);
     }
     g.setColour(col::lcdDim);
-    g.drawText(juce::String(owner.categoryCounts[(size_t)row]), w - 40, 0, 32, h, juce::Justification::centredRight);
+    ui::fitText(g, juce::String(owner.categoryCounts[(size_t)row]), w - 40, 0, 32, h, juce::Justification::centredRight);
 }
 
 void BrowserPanel::CategoryModel::listBoxItemClicked(int row, const juce::MouseEvent& e) {
@@ -391,13 +391,13 @@ void BrowserPanel::paintListBoxItem(int row, juce::Graphics& g, int w, int h, bo
     // étoile : un clic dessus = favori
     g.setFont(ui::font(14.f));
     g.setColour(e.favorite ? col::amber : juce::Colour(0xff4a3c2c));
-    g.drawText(juce::String::fromUTF8(e.favorite ? "★" : "☆"), 4, 0, 18, h, juce::Justification::centred);
+    ui::fitText(g, juce::String::fromUTF8(e.favorite ? "★" : "☆"), 4, 0, 18, h, juce::Justification::centred);
     g.setFont(ui::font(12.f));
     g.setColour(bad ? col::red.withAlpha(0.8f) : selected ? juce::Colours::white : col::lcdText);
-    g.drawText(name, 24, 0, w - chipsW - bpmW - 30, h, juce::Justification::centredLeft, true);
+    ui::fitText(g, name, 24, 0, w - chipsW - bpmW - 30, h, juce::Justification::centredLeft, true);
     if (bad) {
         g.setFont(ui::font(10.f));
-        g.drawText(TR("illisible (survoler)"), w - chipsW - 4, 0, chipsW, h, juce::Justification::centredRight);
+        ui::fitText(g, TR("illisible (survoler)"), w - chipsW - 4, 0, chipsW, h, juce::Justification::centredRight);
         return;
     }
     ui::drawGlowText(g, bpmText(e.info.tempo.bpm), juce::Rectangle<float>((float)(w - chipsW - bpmW - 6), 0, (float)bpmW, (float)h),
@@ -413,7 +413,7 @@ void BrowserPanel::paintListBoxItem(int row, juce::Graphics& g, int w, int h, bo
         g.setColour(kindColour(k));
         g.drawRoundedRectangle(r, 3, 1);
         g.setFont(ui::font(8.5f, true));
-        g.drawText(shortName, r, juce::Justification::centred);
+        ui::fitText(g, shortName, r, juce::Justification::centred);
         x += cw + 3;
     }
 }
@@ -541,7 +541,7 @@ void BrowserPanel::paint(juce::Graphics& g) {
         if (n > 0) {
             g.setColour(col::amber);
             g.setFont(ui::font(9.5f, true));
-            g.drawText(TR("Nouvelles loops : ") + juce::String(d) + " / " + juce::String(n),
+            ui::fitText(g, TR("Nouvelles loops : ") + juce::String(d) + " / " + juce::String(n),
                        wave.getBounds().translated(0, -14).withHeight(12).reduced(8, 0), juce::Justification::left);
         }
     } else if (proc.isScanning()) {
@@ -559,7 +559,7 @@ void BrowserPanel::paint(juce::Graphics& g) {
         g.fillRoundedRectangle(bar.withWidth(bar.getWidth() * (n > 0 ? (float)d / n : 0.f)), 4);
         g.setColour(col::lcdDim);
         g.setFont(ui::font(10.f));
-        g.drawText(TR("Fait une seule fois : ensuite chaque loop se charge aussitôt"),
+        ui::fitText(g, TR("Fait une seule fois : ensuite chaque loop se charge aussitôt"),
                    bar.translated(0, 18).withHeight(16).expanded(60, 0), juce::Justification::centred);
     } else if (!lib) {
         auto r = loopList.getBounds().toFloat().reduced(10);
@@ -571,7 +571,7 @@ void BrowserPanel::paint(juce::Graphics& g) {
     } else if (rows.empty()) {
         g.setColour(col::lcdDim);
         g.setFont(ui::font(12.f));
-        g.drawText(TR("Aucune loop"), loopList.getBounds(), juce::Justification::centred);
+        ui::fitText(g, TR("Aucune loop"), loopList.getBounds(), juce::Justification::centred);
     }
 }
 
@@ -677,14 +677,14 @@ void ChannelStrip::paint(juce::Graphics& g) {
                                {"-24", 0.063}, {"-48", 0.004}}) {
         double prop = fader.valueToProportionOfLength(gain);
         float y = (float)fader.getY() + 15 + (float)(1 - prop) * (fader.getHeight() - 30);
-        g.drawText(label, 0, (int)y - 5, 14, 10, juce::Justification::centredLeft);
+        ui::fitText(g, label, 0, (int)y - 5, 14, 10, juce::Justification::centredLeft);
     }
     // vumètre
     ui::drawLedBar(g, {52, 126, 14, 160}, level, 30);
     // poignée de glisser-déposer + numéro
     g.setColour(dragStarted ? col::amber : col::engrave);
     g.setFont(ui::font(12.f, true));
-    g.drawText(TR("☰ ") + juce::String(idx + 1), handle, juce::Justification::centred);
+    ui::fitText(g, TR("☰ ") + juce::String(idx + 1), handle, juce::Justification::centred);
     if (empty) {
         g.setColour(juce::Colour(0xff171615).withAlpha(0.45f));
         g.fillRoundedRectangle(b, 5);
@@ -1253,7 +1253,7 @@ void AfricanLoopsEditor::Face::paint(juce::Graphics& g) {
         status << (ed.proc.linkPeers() > 0 ? TR("  -  Ableton prend le tempo des loops")
                                            : TR("  -  activez LINK dans Ableton pour qu'il prenne le tempo des loops"));
     if (ed.proc.isTempoPushActive() && ed.proc.linkPeers() == 0) g.setColour(col::amber);  // à faire dans Ableton : bien visible
-    g.drawText(status, X0 + 300, kH - 20, kW - 2 * X0 - 326, 14, juce::Justification::centredRight);
+    ui::fitText(g, status, X0 + 300, kH - 20, kW - 2 * X0 - 326, 14, juce::Justification::centredRight);
 }
 
 void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
@@ -1328,7 +1328,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
         g.setColour(col::amber);
         g.drawRoundedRectangle(pro, 3, 1.5f);
         g.setFont(ui::font(13.6f, true).withExtraKerningFactor(0.12f));
-        g.drawText("PRO", pro, juce::Justification::centred);
+        ui::fitText(g, "PRO", pro, juce::Justification::centred);
         // signature
         {
             auto fBy = ui::font(9.6f).italicised().withExtraKerningFactor(0.18f);
@@ -1337,15 +1337,15 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
             const float bx = (W - wBy - wName) / 2, by0 = 41;
             g.setColour(juce::Colours::black.withAlpha(0.8f));
             g.setFont(fBy);
-            g.drawText("by ", juce::Rectangle<float>(bx, by0 + 1, wBy, 13), juce::Justification::left);
+            ui::fitText(g, "by ", juce::Rectangle<float>(bx, by0 + 1, wBy, 13), juce::Justification::left);
             g.setFont(fName);
-            g.drawText("JB PRAISE", juce::Rectangle<float>(bx + wBy, by0 + 1, wName + 4, 13), juce::Justification::left);
+            ui::fitText(g, "JB PRAISE", juce::Rectangle<float>(bx + wBy, by0 + 1, wName + 4, 13), juce::Justification::left);
             g.setColour(juce::Colour(0xffe8c690));
             g.setFont(fBy);
-            g.drawText("by ", juce::Rectangle<float>(bx, by0, wBy, 13), juce::Justification::left);
+            ui::fitText(g, "by ", juce::Rectangle<float>(bx, by0, wBy, 13), juce::Justification::left);
             g.setColour(juce::Colour(0xfff1c27a));
             g.setFont(fName);
-            g.drawText("JB PRAISE", juce::Rectangle<float>(bx + wBy, by0, wName + 4, 13), juce::Justification::left);
+            ui::fitText(g, "JB PRAISE", juce::Rectangle<float>(bx + wBy, by0, wName + 4, 13), juce::Justification::left);
         }
     }
     // étiquettes gravées
@@ -1384,8 +1384,8 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     const float dbs[] = {6, 0, -6, -12, -18, -24, -36, -48, -60};
     for (int i = 0; i < 9; ++i) {
         float y = juce::jmap(dbs[i], 6.f, -60.f, mr.getY() + 18, mr.getBottom() - 26);
-        g.drawText(marks[i], (int)mr.getX() + 70, (int)y - 5, 24, 10, juce::Justification::centredRight);
-        g.drawText(marks[i], (int)mr.getX() + 172, (int)y - 5, 24, 10, juce::Justification::centredLeft);
+        ui::fitText(g, marks[i], (int)mr.getX() + 70, (int)y - 5, 24, 10, juce::Justification::centredRight);
+        ui::fitText(g, marks[i], (int)mr.getX() + 172, (int)y - 5, 24, 10, juce::Justification::centredLeft);
     }
 }
 
@@ -1401,21 +1401,21 @@ void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
     ui::drawLedBar(g, barL.translated(40, 0), r, 40, true, ed.peakHoldR);
     g.setColour(col::engrave);
     g.setFont(ui::font(9.f, true));
-    g.drawText("L", barL.withY(mr.getBottom() - 22).withHeight(14), juce::Justification::centred);
-    g.drawText("R", barL.translated(40, 0).withY(mr.getBottom() - 22).withHeight(14), juce::Justification::centred);
+    ui::fitText(g, "L", barL.withY(mr.getBottom() - 22).withHeight(14), juce::Justification::centred);
+    ui::fitText(g, "R", barL.translated(40, 0).withY(mr.getBottom() - 22).withHeight(14), juce::Justification::centred);
     auto peak = juce::Rectangle<float>(mr.getRight() - 90, mr.getY() + 14, 76, 82);
     ui::drawLcd(g, peak);
     const float pk = std::max(ed.peakHoldL, ed.peakHoldR);
     auto in = peak.reduced(7, 5);
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText("PEAK dB", in.withHeight(11), juce::Justification::left);
+    ui::fitText(g, "PEAK dB", in.withHeight(11), juce::Justification::left);
     ui::drawGlowText(g, pk > 0.00001f ? juce::String(juce::Decibels::gainToDecibels(pk), 1) : juce::String("-inf"),
                      in.withTrimmedTop(12).withHeight(20), ui::font(15.f, true), pk > 0.99f ? col::red : col::amber,
                      juce::Justification::left);
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText("BPM", in.withTrimmedTop(38).withHeight(11), juce::Justification::left);
+    ui::fitText(g, "BPM", in.withTrimmedTop(38).withHeight(11), juce::Justification::left);
     ui::drawGlowText(g, bpmText(ed.proc.displayedBPM()), in.withTrimmedTop(50).withHeight(20), ui::font(15.f, true),
                      col::amber, juce::Justification::left);
     if (ed.setLive.isVisible()) return;  // SET LIVE en mode REMPLIR : il couvre le bouton Master
@@ -1432,6 +1432,6 @@ void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
                      ui::font(18.f, true), col::amber);
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.f, true));
-    g.drawText(mv > 0.0001f ? juce::String(juce::Decibels::gainToDecibels(mv), 1) + " dB" : juce::String("-inf dB"),
+    ui::fitText(g, mv > 0.0001f ? juce::String(juce::Decibels::gainToDecibels(mv), 1) + " dB" : juce::String("-inf dB"),
                lcd.withTrimmedTop(lcd.getHeight() * 0.58f), juce::Justification::centredTop);
 }

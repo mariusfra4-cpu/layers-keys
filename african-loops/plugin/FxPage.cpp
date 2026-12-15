@@ -44,7 +44,7 @@ void LabeledKnob::paint(juce::Graphics& g) {
     auto r = getLocalBounds().withTrimmedTop(slider.getBottom() + 1);
     g.setFont(ui::font(8.f, true).withExtraKerningFactor(0.1f));
     g.setColour(labelColour);
-    g.drawText(upper(lang::tr(label)), r.removeFromTop(12), juce::Justification::centred, true);
+    ui::fitText(g, upper(lang::tr(label)), r.removeFromTop(12), juce::Justification::centred, true);
     if (param) ui::drawGlowText(g, param->getCurrentValueAsText(), r.removeFromTop(13).toFloat(), ui::font(9.5f, true), col::amber);
 }
 
@@ -72,7 +72,7 @@ void ChoiceRow::paint(juce::Graphics& g) {
         g.fillRoundedRectangle(r, 4);
         g.setColour(on ? juce::Colour(0xff2a1600) : juce::Colour(0xff9b958b));
         g.setFont(ui::font(9.5f, true).withExtraKerningFactor(0.08f));
-        g.drawText(lang::tr(labels[i]), r, juce::Justification::centred, true);
+        ui::fitText(g, lang::tr(labels[i]), r, juce::Justification::centred, true);
     }
 }
 
@@ -327,7 +327,7 @@ void FxPage::paint(juce::Graphics& g) {
             {
                 g.setColour(col::engraveDark);
                 g.setFont(ui::font(8.f, true));
-                g.drawText(TR("RÉDUCTION"), reductionBar.translated(0, -13).withHeight(12), juce::Justification::left);
+                ui::fitText(g, TR("RÉDUCTION"), reductionBar.translated(0, -13).withHeight(12), juce::Justification::left);
                 g.setColour(juce::Colour(0xff050505));
                 g.fillRoundedRectangle(reductionBar, 4);
                 const float red = juce::jlimit(0.f, 20.f, proc.gainReduction()) / 20.f;
@@ -337,7 +337,7 @@ void FxPage::paint(juce::Graphics& g) {
                     g.fillRoundedRectangle(reductionBar.withTrimmedLeft(reductionBar.getWidth() * (1 - red)), 4);
                 }
                 g.setColour(col::amber);
-                g.drawText(juce::String(proc.gainReduction(), 1) + " dB", reductionBar.translated(0, -13).withHeight(12),
+                ui::fitText(g, juce::String(proc.gainReduction(), 1) + " dB", reductionBar.translated(0, -13).withHeight(12),
                            juce::Justification::right);
             }
             break;
@@ -410,7 +410,7 @@ void FxPage::drawEqCurve(juce::Graphics& g, juce::Rectangle<float> r) {
         g.setColour(col::line);
         g.drawVerticalLine((int)xOf(f), r.getY(), r.getBottom());
         g.setColour(col::engraveDark);
-        g.drawText(f >= 1000 ? juce::String(f / 1000, 0) + "k" : juce::String((int)f), (int)xOf(f) + 2, (int)r.getBottom() - 11, 30, 10,
+        ui::fitText(g, f >= 1000 ? juce::String(f / 1000, 0) + "k" : juce::String((int)f), (int)xOf(f) + 2, (int)r.getBottom() - 11, 30, 10,
                    juce::Justification::left);
     }
     juce::Path p, fill;
@@ -453,8 +453,8 @@ void FxPage::drawReverb(juce::Graphics& g, juce::Rectangle<float> r) {
     g.fillRect(r.getX() + 6, r.getY() + 14, 2.f, r.getHeight() - 20);  // le son direct
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText(TR("PRÉ-DÉLAI ") + juce::String(juce::roundToInt(pre)) + " ms", r.reduced(8, 3), juce::Justification::topLeft);
-    g.drawText(TR("DURÉE ≈ ") + juce::String(decaySec, 1) + " s", r.reduced(8, 3), juce::Justification::topRight);
+    ui::fitText(g, TR("PRÉ-DÉLAI ") + juce::String(juce::roundToInt(pre)) + " ms", r.reduced(8, 3), juce::Justification::topLeft);
+    ui::fitText(g, TR("DURÉE ≈ ") + juce::String(decaySec, 1) + " s", r.reduced(8, 3), juce::Justification::topRight);
 }
 
 void FxPage::drawMod(juce::Graphics& g, juce::Rectangle<float> r) {
@@ -480,7 +480,7 @@ void FxPage::drawEcho(juce::Graphics& g, juce::Rectangle<float> r) {
     const float ms = beats * 60000.f / bpm;
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText(juce::String(juce::roundToInt(ms)) + " ms  @  " + juce::String(bpm, 0) + " BPM", r.reduced(8, 3), juce::Justification::topRight);
+    ui::fitText(g, juce::String(juce::roundToInt(ms)) + " ms  @  " + juce::String(bpm, 0) + " BPM", r.reduced(8, 3), juce::Justification::topRight);
     for (int k = 0; k < 7; ++k) {
         const float x = r.getX() + 10 + k * beats * 40;
         if (x > r.getRight() - 8) break;
@@ -510,6 +510,6 @@ void FxPage::drawFade(juce::Graphics& g, juce::Rectangle<float> r) {
     g.strokePath(p, juce::PathStrokeType(2.5f));
     g.setColour(col::lcdDim);
     g.setFont(ui::font(8.5f, true));
-    g.drawText(TR("ENTRÉE"), juce::Rectangle<float>(x0, yBot - 2, 80, 12), juce::Justification::left);
-    g.drawText("SORTIE", juce::Rectangle<float>(xc - 80, yBot - 2, 80, 12), juce::Justification::right);
+    ui::fitText(g, TR("ENTRÉE"), juce::Rectangle<float>(x0, yBot - 2, 80, 12), juce::Justification::left);
+    ui::fitText(g, "SORTIE", juce::Rectangle<float>(xc - 80, yBot - 2, 80, 12), juce::Justification::right);
 }

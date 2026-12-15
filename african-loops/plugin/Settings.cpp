@@ -1,5 +1,6 @@
 #include "Settings.h"
 
+#include "AudioOut.h"
 #include "Lang.h"
 #include "Licence.h"
 
@@ -20,10 +21,10 @@ void pageTitle(juce::Graphics& g, const juce::String& tag, const juce::String& s
     g.fillRoundedRectangle(14, 14, w, 26, 5);
     g.setColour(juce::Colour(0xff2a1600));
     g.setFont(ui::font(12.f, true).withExtraKerningFactor(0.14f));
-    g.drawText(tag, juce::Rectangle<float>(14, 14, w, 26), juce::Justification::centred);
+    ui::fitText(g, tag, juce::Rectangle<float>(14, 14, w, 26), juce::Justification::centred);
     g.setColour(col::lcdDim);
     g.setFont(ui::font(12.5f));
-    g.drawText(sub, juce::Rectangle<float>(w + 26, 14, 500, 26), juce::Justification::centredLeft);
+    ui::fitText(g, sub, juce::Rectangle<float>(w + 26, 14, 500, 26), juce::Justification::centredLeft);
 }
 }  // namespace
 
@@ -46,7 +47,7 @@ void Seg::paint(juce::Graphics& g) {
         }
         g.setColour(i == sel ? juce::Colour(0xff2a1600) : juce::Colour(0xffaaa294));
         g.setFont(ui::font(11.5f, true).withExtraKerningFactor(0.06f));
-        g.drawText(lang::tr(labels[i]), r, juce::Justification::centred, true);
+        ui::fitText(g, lang::tr(labels[i]), r, juce::Justification::centred, true);
     }
 }
 
@@ -216,16 +217,16 @@ void LoopEditorPage::paintListBoxItem(int row, juce::Graphics& g, int w, int h, 
     g.fillRect(0, h - 1, w, 1);
     g.setFont(ui::font(12.f));
     g.setColour(cur ? juce::Colours::white : col::lcdText);
-    g.drawText(r.name, 10, 0, w - 70, h, juce::Justification::centredLeft, true);
+    ui::fitText(g, r.name, 10, 0, w - 70, h, juce::Justification::centredLeft, true);
     if (r.check) {
         g.setColour(col::red.withAlpha(0.9f));
         g.fillEllipse((float)w - 62, h / 2.f - 3, 6, 6);
         g.setFont(ui::font(9.5f));
-        g.drawText(TR("à caler"), w - 54, 0, 50, h, juce::Justification::centredLeft);
+        ui::fitText(g, TR("à caler"), w - 54, 0, 50, h, juce::Justification::centredLeft);
     } else {
         g.setColour(col::amber);
         g.setFont(ui::font(11.f, true));
-        g.drawText(r.bpm > 0 ? juce::String((int)std::lround(r.bpm)) : juce::String("--"), w - 46, 0, 38, h, juce::Justification::centredRight);
+        ui::fitText(g, r.bpm > 0 ? juce::String((int)std::lround(r.bpm)) : juce::String("--"), w - 46, 0, 38, h, juce::Justification::centredRight);
     }
 }
 
@@ -293,6 +294,17 @@ void LoopEditorPage::applyFit(const africanloops::GridFit& g, bool remember) {
     startSec = g.start;
     bars = std::max(1, g.bars);
     sig = 0;
+    // mesure reconnue à l'analyse (3/4, 6/8) : l'éditeur compte en noires, 3 par mesure
+    if (auto lib = proc.library())
+        if (const auto* e = lib->find(file.getFullPathName().toStdString()); e && e->info.meter != 0 && e->info.tempo.bpm > 0) {
+            const int nb = std::max(1, e->info.beatsPerBar);
+            const double toQuarter = nb == 2 ? 1.5 : nb == 6 ? 0.5 : 1.0;  // pulsation pointée / croche → noire
+            const double q = e->info.tempo.bpm * toQuarter;
+            if (g.bpm <= 0 || std::abs(g.bpm - q) / q > 0.02) bpm = q;
+            sig = e->info.meter;
+            const double n = e->info.tempo.beats > 0 ? (double)e->info.tempo.beats / nb : bars;
+            bars = n < 1.5 ? 1 : n < 3 ? 2 : n < 6 ? 4 : 8;
+        }
     onGrid = g.onGrid;
     countInSec = g.countIn;
     hits = g.hits;
@@ -444,7 +456,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
         g.setFont(ui::font(11.5f, true));
         const float rw = g.getCurrentFont().getStringWidthFloat(right) + 8;
         g.setColour(onGrid >= 0.7 || busy() ? col::amber : col::red.brighter(0.3f));
-        g.drawText(right, in.removeFromRight(rw), juce::Justification::centredRight);
+        ui::fitText(g, right, in.removeFromRight(rw), juce::Justification::centredRight);
         const auto shown = pending != juce::File() ? pending : file;
         g.setColour(juce::Colours::white);
         g.setFont(ui::font(14.f, true));
@@ -471,7 +483,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
             if (bar && i >= 0) {
                 g.setColour(col::lcdDim);
                 g.setFont(ui::font(10.f, true));
-                g.drawText(juce::String(i / (int)beatsPerBar() + 1), juce::Rectangle<float>(x + 4, wa.getY() + 2, 30, 12), juce::Justification::left);
+                ui::fitText(g, juce::String(i / (int)beatsPerBar() + 1), juce::Rectangle<float>(x + 4, wa.getY() + 2, 30, 12), juce::Justification::left);
             }
         }
         // son
@@ -507,7 +519,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
             auto r = juce::Rectangle<float>(left ? x : x - tw, wa.getY(), tw, 17);
             g.fillRoundedRectangle(r, 3);
             g.setColour(juce::Colours::black);
-            g.drawText(t, r, juce::Justification::centred);
+            ui::fitText(g, t, r, juce::Justification::centred);
         };
         marker(s0, col::green, TR("DÉBUT"), true);
         marker(s1, col::red, TR("FIN") + " " + juce::String(bars + 1) + ".1", false);
@@ -701,8 +713,8 @@ SettingsPage::SettingsPage(AfricanLoopsProcessor& p) : proc(p) {
     close.onClick = [this] {
         if (onClose) onClose();
     };
-    const char* names[] = {"GÉNÉRAL", "LECTURE & TEMPO", "BIBLIOTHÈQUE", "ABLETON / DAW", "ENREGISTREMENT", "MODIFIER UNE LOOP", "LICENCE"};
-    for (int i = 0; i < 7; ++i) {
+    const char* names[] = {"GÉNÉRAL", "LECTURE & TEMPO", "BIBLIOTHÈQUE", "ABLETON / DAW", "ENREGISTREMENT", "MODIFIER UNE LOOP", "LICENCE", "SORTIE AUDIO"};
+    for (int i = 0; i < 8; ++i) {
         auto* b = tabs.add(new ui::HwButton(juce::String::fromUTF8(names[i]), ui::HwButton::Style::Amber));
         b->onClick = [this, i] {
             if (i == 5 && onEditLoops) {
@@ -735,6 +747,14 @@ SettingsPage::SettingsPage(AfricanLoopsProcessor& p) : proc(p) {
         repaint();
     };
     add(0, TR("Langue"), TR("Langue de tout le logiciel (aussi dans le plugin)."), langSeg);
+    sizeSeg = new Seg({"Normale", "Grande", juce::String::fromUTF8("Très grande")});
+    owned.add(sizeSeg);
+    sizeSeg->onChange = [this](int i) {
+        ui::setTextSize(i);
+        if (onLanguage) onLanguage();  // tout est redessiné, comme pour la langue
+        repaint();
+    };
+    add(0, TR("Taille des écritures"), TR("Agrandit les écritures de tout le logiciel. S'il manque de place, le texte rapetisse un peu."), sizeSeg);
     // 1. lecture & tempo
     add(1, TR("Tempo de chaque loop (PRESET)"),
         TR("Chaque loop joue à son propre BPM, aussi à l'enregistrement et à l'export. Éteint : le tempo du projet."), toggle(ids::presetBpm));
@@ -750,6 +770,8 @@ SettingsPage::SettingsPage(AfricanLoopsProcessor& p) : proc(p) {
     };
     add(1, TR("Couper le décompte aux baguettes"),
         TR("« Tac, tac, tac, tac » au début des beats : la loop commence sur le vrai premier temps."), countIn);
+    add(1, TR("Signature automatique"),
+        TR("Le logiciel reconnaît la mesure de chaque loop (4/4, 3/4, 6/8) et règle la signature tout seul."), toggle(ids::autoMeter));
     add(1, TR("Métronome"), TR("Clic sur les temps, accent sur le premier."), toggle(ids::metronome));
     // 2. bibliothèque
     add(2, TR("Dossier des loops"), TR("Toutes les loops du dossier sont analysées et rangées par style."), button(TR("CHANGER"), [this] {
@@ -782,17 +804,176 @@ SettingsPage::SettingsPage(AfricanLoopsProcessor& p) : proc(p) {
     add(6, TR("Licence"), TR("Code de cet ordinateur et activation."), button(TR("VOIR"), [this] {
             if (onLicence) onLicence();
         }));
+    buildAudio();
     for (auto& l : lines)
         if (l.control) addChildComponent(l.control);
     refresh();
     showSection(1);
 }
 
+// ---------------------------------------------------------------- sortie audio (logiciel autonome)
+
+namespace {
+juce::String bufferText(int n, double sr) { return juce::String(n) + "  (" + juce::String(sr > 0 ? n * 1000.0 / sr : 0, 1) + " ms)"; }
+
+template <typename F>
+void showMenu(juce::Component* target, const juce::StringArray& items, const juce::String& current, F choose) {
+    juce::PopupMenu m;
+    for (int i = 0; i < items.size(); ++i) m.addItem(i + 1, items[i], true, items[i] == current);
+    juce::Component::SafePointer<juce::Component> safe(target);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target), [safe, items, choose](int r) {
+        if (safe != nullptr && r > 0) choose(r - 1, items[r - 1]);
+    });
+}
+}  // namespace
+
+void SettingsPage::buildAudio() {
+    if (audioout::devices() == nullptr) {  // dans Ableton, Logic… : c'est le logiciel hôte qui gère la carte son
+        add(7, TR("Carte son"), TR("Dans un logiciel de musique, la carte son se règle dans ce logiciel (Préférences › Audio)."), nullptr);
+        return;
+    }
+    audioout::startWatchdog();
+    auto pick = [&] {
+        auto* b = new PickButton();
+        owned.add(b);
+        return b;
+    };
+    pDriver = pick();
+    pDevice = pick();
+    pOutputs = pick();
+    pRate = pick();
+    pBuffer = pick();
+    pDriver->onPick = [this] {
+        auto* dm = audioout::devices();
+        if (!dm) return;
+        juce::StringArray names;
+        for (auto* t : dm->getAvailableDeviceTypes()) names.add(t->getTypeName());
+        showMenu(pDriver, names, dm->getCurrentAudioDeviceType(), [this](int, const juce::String& n) {
+            if (auto* d = audioout::devices()) d->setCurrentAudioDeviceType(n, true);
+            refreshAudio();
+        });
+    };
+    pDevice->onPick = [this] {
+        auto* dm = audioout::devices();
+        if (!dm || !dm->getCurrentDeviceTypeObject()) return;
+        auto* type = dm->getCurrentDeviceTypeObject();
+        type->scanForDevices();
+        showMenu(pDevice, type->getDeviceNames(false), dm->getAudioDeviceSetup().outputDeviceName, [this](int, const juce::String& n) {
+            if (auto* d = audioout::devices()) {
+                auto st = d->getAudioDeviceSetup();
+                st.outputDeviceName = n;
+                st.useDefaultOutputChannels = true;
+                d->setAudioDeviceSetup(st, true);
+            }
+            refreshAudio();
+        });
+    };
+    pOutputs->onPick = [this] {
+        auto* dm = audioout::devices();
+        auto* dev = dm ? dm->getCurrentAudioDevice() : nullptr;
+        if (!dev) return;
+        const auto ch = dev->getOutputChannelNames();
+        juce::StringArray pairs;
+        for (int i = 0; i + 1 < ch.size(); i += 2) pairs.add(juce::String(i + 1) + "-" + juce::String(i + 2) + "   (" + ch[i] + " / " + ch[i + 1] + ")");
+        if (pairs.isEmpty()) pairs.add("1");
+        showMenu(pOutputs, pairs, pOutputs->getButtonText(), [this](int i, const juce::String&) {
+            if (auto* d = audioout::devices()) {
+                auto st = d->getAudioDeviceSetup();
+                st.useDefaultOutputChannels = false;
+                st.outputChannels.clear();
+                st.outputChannels.setRange(i * 2, 2, true);
+                d->setAudioDeviceSetup(st, true);
+            }
+            refreshAudio();
+        });
+    };
+    pRate->onPick = [this] {
+        auto* dm = audioout::devices();
+        auto* dev = dm ? dm->getCurrentAudioDevice() : nullptr;
+        if (!dev) return;
+        juce::StringArray items;
+        for (auto r : dev->getAvailableSampleRates()) items.add(juce::String((int)r) + " Hz");
+        showMenu(pRate, items, pRate->getButtonText(), [this](int, const juce::String& t) {
+            if (auto* d = audioout::devices()) {
+                auto st = d->getAudioDeviceSetup();
+                st.sampleRate = t.getIntValue();
+                d->setAudioDeviceSetup(st, true);
+            }
+            refreshAudio();
+        });
+    };
+    pBuffer->onPick = [this] {
+        auto* dm = audioout::devices();
+        auto* dev = dm ? dm->getCurrentAudioDevice() : nullptr;
+        if (!dev) return;
+        juce::StringArray items;
+        for (auto n : dev->getAvailableBufferSizes()) items.add(bufferText(n, dev->getCurrentSampleRate()));
+        showMenu(pBuffer, items, pBuffer->getButtonText(), [this](int, const juce::String& t) {
+            if (auto* d = audioout::devices()) {
+                auto st = d->getAudioDeviceSetup();
+                st.bufferSize = t.getIntValue();
+                d->setAudioDeviceSetup(st, true);
+            }
+            refreshAudio();
+        });
+    };
+    add(7, TR("Pilote"), TR("Windows : WASAPI (Windows Audio), DirectSound ou ASIO (le plus rapide). Mac : CoreAudio."), pDriver);
+    add(7, TR("Carte son"), TR("La sortie qui joue les loops (carte son, casque, table de mixage USB)."), pDevice);
+    add(7, TR("Sorties"), TR("Paire de sorties de la carte son (1-2, 3-4…), par exemple vers la console de l'église."), pOutputs);
+    add(7, TR("Fréquence"), TR("44100 ou 48000 Hz conviennent. Même valeur que la console si possible."), pRate);
+    add(7, TR("Tampon"), TR("Plus petit : réaction plus rapide. Plus grand : plus sûr si le son craque. 256 est un bon choix."), pBuffer);
+    pPanel = new ui::HwButton(TR("OUVRIR"), ui::HwButton::Style::Plain);
+    owned.add(pPanel);
+    pPanel->onClick = [this] {
+        auto* dm = audioout::devices();
+        auto* dev = dm ? dm->getCurrentAudioDevice() : nullptr;
+        if (dev && dev->hasControlPanel() && dev->showControlPanel()) {
+            dm->closeAudioDevice();  // le pilote a changé ses réglages : on rouvre
+            dm->restartLastAudioDevice();
+        }
+        refreshAudio();
+    };
+    add(7, TR("Réglages du pilote"), TR("Fenêtre du pilote ASIO de la carte son (tampon, sorties)."), pPanel);
+    auto* test = new ui::HwButton(TR("ÉCOUTER"), ui::HwButton::Style::Plain);
+    owned.add(test);
+    test->onClick = [] {
+        if (auto* dm = audioout::devices()) dm->playTestSound();
+    };
+    add(7, TR("Son de test"), TR("Un bip court sur la sortie choisie, pour vérifier le branchement."), test);
+}
+
+void SettingsPage::refreshAudio() {
+    auto* dm = audioout::devices();
+    if (!dm || !pDriver) return;
+    auto* dev = dm->getCurrentAudioDevice();
+    const auto st = dm->getAudioDeviceSetup();
+    pDriver->setButtonText(dm->getCurrentAudioDeviceType());
+    pDevice->setButtonText(dev ? dev->getName() : juce::String("-"));
+    juce::String outs = "-";
+    if (dev) {
+        const auto active = dev->getActiveOutputChannels();
+        const int first = active.findNextSetBit(0);
+        if (first >= 0) outs = juce::String(first + 1) + "-" + juce::String(first + 2);
+    }
+    pOutputs->setButtonText(outs);
+    pRate->setButtonText(dev ? juce::String((int)dev->getCurrentSampleRate()) + " Hz" : juce::String("-"));
+    pBuffer->setButtonText(dev ? bufferText(dev->getCurrentBufferSizeSamples(), dev->getCurrentSampleRate()) : juce::String("-"));
+    pPanel->setEnabled(dev && dev->hasControlPanel());
+    juce::ignoreUnused(st);
+    const auto s = audioout::status();
+    if (s != audioStatus) {
+        audioStatus = s;
+        repaint();
+    }
+}
+
 void SettingsPage::add(int s, const juce::String& title, const juce::String& help, juce::Component* c) { lines.push_back({title, help, c, s}); }
 
 void SettingsPage::refresh() {
     if (langSeg) langSeg->setSelected((int)lang::current());
+    if (sizeSeg) sizeSeg->setSelected(ui::textSize());
     if (countIn) countIn->setToggleState(africanloops::trimCountIn(), juce::dontSendNotification);
+    refreshAudio();
     repaint();
 }
 
@@ -801,18 +982,25 @@ void SettingsPage::showSection(int s) {
     for (int i = 0; i < tabs.size(); ++i) tabs[i]->setToggleState(i == s, juce::dontSendNotification);
     for (auto& l : lines)
         if (l.control) l.control->setVisible(l.section == s);
+    if (s == 7 && pDriver) startTimer(1000);
+    else stopTimer();
     refresh();
     resized();
 }
 
 void SettingsPage::resized() {
     close.setBounds(getWidth() - 14 - 110, 12, 110, 30);
-    for (int i = 0; i < tabs.size(); ++i) tabs[i]->setBounds(14, 60 + i * 42, 220, 34);
+    // SORTIE AUDIO juste sous GÉNÉRAL
+    for (int i = 0; i < tabs.size(); ++i) {
+        const int pos = i == 7 ? 1 : i >= 1 ? i + 1 : i;
+        tabs[i]->setBounds(14, 60 + pos * 42, 220, 34);
+    }
     int y = 104;
     for (auto& l : lines) {
         if (l.section != section) continue;
         if (l.control) {
-            const int w = dynamic_cast<Seg*>(l.control) ? 400 : dynamic_cast<ChoiceRow*>(l.control) ? 300 : 120;
+            const int w = dynamic_cast<Seg*>(l.control) ? 400 : dynamic_cast<PickButton*>(l.control) ? 340
+                          : dynamic_cast<ChoiceRow*>(l.control) ? 300 : 120;
             l.control->setBounds(getWidth() - 34 - w, y + 16, w, 30);
         }
         y += 72;
@@ -825,7 +1013,7 @@ void SettingsPage::paint(juce::Graphics& g) {
     pageTitle(g, TR("PARAMÈTRES"), "African Loops Pro 1.0  -  by JB Praise");
     g.setColour(col::line);
     g.drawLine(248, 50, 248, b.getHeight() - 10);
-    const char* heads[] = {"GÉNÉRAL", "LECTURE & TEMPO", "BIBLIOTHÈQUE", "ABLETON / DAW", "ENREGISTREMENT", "MODIFIER UNE LOOP", "LICENCE"};
+    const char* heads[] = {"GÉNÉRAL", "LECTURE & TEMPO", "BIBLIOTHÈQUE", "ABLETON / DAW", "ENREGISTREMENT", "MODIFIER UNE LOOP", "LICENCE", "SORTIE AUDIO"};
     ui::drawEngraved(g, TR(heads[section]), {264, 64, 500, 24}, 13.f, juce::Justification::centredLeft, col::amber);
     int y = 104;
     for (const auto& l : lines) {
@@ -834,13 +1022,16 @@ void SettingsPage::paint(juce::Graphics& g) {
         ui::drawLcd(g, r, 6);
         g.setColour(juce::Colours::white);
         g.setFont(ui::font(13.5f, true));
-        g.drawText(l.title, r.reduced(16, 0).withHeight(30).translated(0, 6), juce::Justification::centredLeft, true);
+        ui::fitText(g, l.title, r.reduced(16, 0).withHeight(30).translated(0, 6), juce::Justification::centredLeft, true);
         g.setColour(col::lcdDim);
         g.setFont(ui::font(11.5f));
-        g.drawFittedText(l.help, r.reduced(16, 0).withTrimmedTop(30).withTrimmedRight(l.control ? 430.f : 0.f).toNearestInt(),
+        g.drawFittedText(l.help, r.reduced(16, 0).withTrimmedTop(30).withTrimmedRight(l.control ? (float)l.control->getWidth() + 30.f : 0.f).toNearestInt(),
                          juce::Justification::topLeft, 2);
         y += 72;
     }
+    if (section == 7 && audioStatus.isNotEmpty())
+        ui::drawGlowText(g, audioStatus, juce::Rectangle<float>(264, (float)y + 4, b.getWidth() - 284, 24), ui::font(12.5f, true), col::amber,
+                         juce::Justification::centredLeft);
     if (section == 6) {
         const auto st = Licence::get().status();
         juce::String t = st.state == Licence::State::Licensed ? TR("Activée sur cet ordinateur.")

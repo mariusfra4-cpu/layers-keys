@@ -14,7 +14,47 @@ juce::Typeface::Ptr jost(bool bold) {
     return bold ? heavy : medium;
 }
 
+namespace {
+juce::File textSizeFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("taille-ecritures.txt");
+}
+std::atomic<int>& sizeState() {
+    static std::atomic<int> s{juce::jlimit(0, 2, textSizeFile().loadFileAsString().trim().getIntValue())};
+    return s;
+}
+}  // namespace
+
+int textSize() { return sizeState().load(); }
+float textScale() {
+    const int l = textSize();
+    return l == 2 ? 1.3f : l == 1 ? 1.15f : 1.f;
+}
+void setTextSize(int level) {
+    level = juce::jlimit(0, 2, level);
+    if (level == textSize()) return;
+    sizeState() = level;
+    auto f = textSizeFile();
+    f.getParentDirectory().createDirectory();
+    f.replaceWithText(juce::String(level));
+}
+
+void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<float> r, juce::Justification j, bool ellipsis) {
+    if (t.isEmpty() || r.isEmpty()) return;
+    const auto orig = g.getCurrentFont();
+    auto f = orig;
+    // en hauteur : la taille agrandie ne dépasse pas la case (la taille normale reste comme dessinée)
+    const float hMax = std::max(f.getHeight() / textScale(), r.getHeight() + 1.f);
+    if (f.getHeight() > hMax) f = f.withHeight(hMax);
+    // en largeur : rapetisse jusqu'aux deux tiers
+    const float w = juce::GlyphArrangement::getStringWidth(f, t);
+    if (w > r.getWidth() && w > 0) f = f.withHeight(f.getHeight() * std::max(0.66f, r.getWidth() / w));
+    g.setFont(f);
+    g.drawText(t, r, j, ellipsis);
+    g.setFont(orig);
+}
+
 juce::Font font(float size, bool bold) {
+    size *= textScale();
     // Jost dessine plus petit que la police du système à taille égale : agrandie pour rester bien lisible
     // (les petites étiquettes un peu plus que les grands textes)
     if (auto t = jost(bold)) return juce::Font(juce::FontOptions(t).withHeight(size * (size < 11.f ? 1.24f : size < 14.f ? 1.18f : 1.12f)));
@@ -53,9 +93,9 @@ void drawEngraved(juce::Graphics& g, const juce::String& french, juce::Rectangle
     auto f = font(size, true).withExtraKerningFactor(0.16f);
     g.setFont(f);
     g.setColour(juce::Colours::black.withAlpha(0.8f));
-    g.drawText(text, r.translated(0, -1), j, false);
+    fitText(g, text, r.translated(0, -1), j, false);
     g.setColour(c);
-    g.drawText(text, r, j, false);
+    fitText(g, text, r, j, false);
 }
 
 void drawGlowText(juce::Graphics& g, const juce::String& french, juce::Rectangle<float> r, juce::Font f,
@@ -63,9 +103,9 @@ void drawGlowText(juce::Graphics& g, const juce::String& french, juce::Rectangle
     const auto text = lang::tr(french);
     g.setFont(f);
     g.setColour(c.withAlpha(0.18f));
-    for (auto d : {juce::Point<float>(-1, 0), {1, 0}, {0, -1}, {0, 1}}) g.drawText(text, r.translated(d.x, d.y), j, true);
+    for (auto d : {juce::Point<float>(-1, 0), {1, 0}, {0, -1}, {0, 1}}) fitText(g, text, r.translated(d.x, d.y), j, true);
     g.setColour(c);
-    g.drawText(text, r, j, true);
+    fitText(g, text, r, j, true);
 }
 
 void drawLedBar(juce::Graphics& g, juce::Rectangle<float> r, float level, int segments, bool peakHold, float peak) {
@@ -261,7 +301,7 @@ void HwButton::paintButton(juce::Graphics& g, bool over, bool down) {
     g.setColour(ink);
     g.setFont(font(style == Style::Small || style == Style::Mute || style == Style::Solo ? 10.5f : 9.5f, true)
                   .withExtraKerningFactor(0.1f));
-    g.drawText(t, face.toNearestInt(), juce::Justification::centred, false);
+    fitText(g, t, face.reduced(3, 0), juce::Justification::centred, false);
 }
 
 }  // namespace ui

@@ -146,6 +146,9 @@ struct LoopInfo {
     std::vector<Hit> hits;
     std::vector<double> slices;  // débuts des coups (s) : servent au changement de tempo
     int alignShift = 0, alignLen = 0;  // calage sur le premier temps trouvé à l'analyse (voir Audio)
+    // Mesure d'origine reconnue : 0 = 4/4, 1 = 3/4, 2 = 6/8 (12/8 aussi) ; temps par mesure au tempo trouvé
+    // (6/8 : 2 pulsations pointées, 3 noires ou 6 croches selon la façon dont la loop est comptée).
+    int meter = 0, beatsPerBar = 4;
 };
 
 // Analyse complète (tempo + percussions).
@@ -310,7 +313,8 @@ public:
     double playingBPM() const;
     double loopLength() const;  // en échantillons de sortie
     void setSwitchQuantize(int q) { switchQuant = q < 0 ? 0 : q > 2 ? 2 : q; }  // 0 mesure, 1 temps, 2 direct
-    double beatsPerBar() const;  // 4 en 4/4, 3 en 3/4 et 6/8 (en noires)
+    double beatsPerBar() const;  // 4 en 4/4, 3 en 3/4 et 6/8 (en noires) ; loop en 3/4 ou 6/8 d'origine : ses mesures
+    double barBeats() const { return barShown.load(std::memory_order_relaxed); }  // le même, sans verrou (fil audio, interface)
 
     void play();
     void stop();
@@ -352,6 +356,8 @@ private:
         std::array<Track, kNumTracks> tracks{};
         int srcRate = 44100, srcFrames = 0;
         double origBPM = 0;
+        int nativeMeter = 0;     // mesure d'origine (0 = 4/4, 1 = 3/4, 2 = 6/8)
+        double nativeBar = 4;    // temps par mesure d'origine
         std::vector<double> slices{0.0};
     };
     static Loop prepare(const LoopInfo& info, const std::vector<Stem>& stems, int rate);
@@ -397,6 +403,7 @@ private:
     float peakL = 0, peakR = 0;
     // copies lisibles par l'interface sans bloquer le son
     std::atomic<float> posShown{0}, peakShownL{0}, peakShownR{0};
+    std::atomic<double> barShown{4};
     std::array<std::atomic<float>, kNumTracks> trackPeakShown{};
 };
 

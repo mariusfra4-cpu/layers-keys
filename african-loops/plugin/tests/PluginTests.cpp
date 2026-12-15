@@ -152,6 +152,24 @@ int main(int argc, char** argv) {
         auto cur = proc->current();
         CHECK(cur && cur->stems.size() >= 3, "%d pistes", cur ? (int)cur->stems.size() : -1);
         CHECK(proc->params.getRawParameterValue(ids::presetBpm)->load() > 0.5f, "PRESET doit être allumé par défaut");
+
+        // 2 bis. signature automatique : une loop en 6/8 met la signature en 6/8, une loop en 4/4 la remet en 4/4
+        {
+            const auto f68 = dir.getParentDirectory().getChildFile("mesures").getChildFile("Gospel Shout.wav");
+            f68.getParentDirectory().createDirectory();
+            auto b = encodeWAV(drums68(64, 4), 0, 0);
+            f68.replaceWithData(b.data(), b.size());
+            auto sig = [&] { return (int)proc->params.getRawParameterValue(ids::signature)->load(); };
+            CHECK(sig() == 0, "signature de départ : %d", sig());
+            proc->loadLoopAsync(f68);
+            CHECK(waitFor([&] { return !proc->isLoading() && proc->current() && proc->current()->file == f68 && sig() == 2; }, 20000),
+                  "loop en 6/8 : la signature reste sur %d (mesure reconnue : %d)", sig(), proc->current() ? proc->current()->info.meter : -1);
+            proc->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
+            CHECK(waitFor([&] { return !proc->isLoading() && proc->current() && proc->current()->file != f68 && sig() == 0; }, 20000),
+                  "retour à une loop en 4/4 : la signature reste sur %d", sig());
+            waitFor([&] { return proc->current() && proc->current()->stems.size() >= 3; }, 10000);
+            std::printf("signature automatique : 6/8 puis 4/4, OK\n");
+        }
         setParam(*proc, ids::syncHost, 0);
         waitFor([] { return false; }, 100);
         CHECK(std::abs(proc->displayedBPM() - 72) < 0.01, "la loop ne joue pas à son tempo : %.2f", proc->displayedBPM());

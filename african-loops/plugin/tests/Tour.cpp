@@ -396,6 +396,11 @@ int lecture(const juce::File& outDir, const juce::File& file) {
         waitFor([&] { return !proc.isLoading() && proc.current() != nullptr; }, 20000);
         pause(300);
         const double own = proc.current()->info.tempo.bpm;
+        if (target == 0) {
+            const char* m[] = {"4/4", "3/4", "6/8"};
+            line(fmt("mesure reconnue : %s (%d temps par mesure), signature : %s", m[juce::jlimit(0, 2, proc.current()->info.meter)],
+                     proc.current()->info.beatsPerBar, m[(int)proc.params.getRawParameterValue(ids::signature)->load()]));
+        }
         if (target > 0) {
             setParam(proc, ids::presetBpm, 0);
             setParam(proc, ids::bpm, (float)target);

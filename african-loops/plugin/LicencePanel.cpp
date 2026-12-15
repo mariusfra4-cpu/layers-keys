@@ -79,10 +79,10 @@ void LicencePanel::paint(juce::Graphics& g) {
     // titre
     g.setGradientFill(juce::ColourGradient(juce::Colour(0xffffe0a0), 0, b.getY() + 30, juce::Colour(0xffd18a2c), 0, b.getY() + 62, false));
     g.setFont(ui::font(26.f, true).withExtraKerningFactor(0.14f));
-    g.drawText(TR("AUTORISER LE LOGICIEL"), b.withTrimmedTop(28).withHeight(34), juce::Justification::centred);
+    ui::fitText(g, TR("AUTORISER LE LOGICIEL"), b.withTrimmedTop(28).withHeight(34), juce::Justification::centred);
     g.setColour(col::engraveDark.brighter(0.4f));
     g.setFont(ui::font(11.f, true).withExtraKerningFactor(0.2f));
-    g.drawText("AFRICAN LOOPS PRO  -  BY JB PRAISE", b.withTrimmedTop(66).withHeight(16), juce::Justification::centred);
+    ui::fitText(g, "AFRICAN LOOPS PRO  -  BY JB PRAISE", b.withTrimmedTop(66).withHeight(16), juce::Justification::centred);
 
     const float x = b.getX() + 46, tx = b.getX() + 92;
     auto step = [&](int n, float y, const juce::String& text) {
@@ -90,15 +90,15 @@ void LicencePanel::paint(juce::Graphics& g) {
         g.fillEllipse(x, y, 26, 26);
         g.setColour(juce::Colour(0xff2a1600));
         g.setFont(ui::font(14.f, true));
-        g.drawText(juce::String(n), juce::Rectangle<float>(x, y, 26, 26), juce::Justification::centred);
+        ui::fitText(g, juce::String(n), juce::Rectangle<float>(x, y, 26, 26), juce::Justification::centred);
         g.setColour(juce::Colour(0xfff3e7d3));
         g.setFont(ui::font(14.f));
-        g.drawText(text, juce::Rectangle<float>(tx, y, b.getRight() - tx - 40, 26), juce::Justification::centredLeft, true);
+        ui::fitText(g, text, juce::Rectangle<float>(tx, y, b.getRight() - tx - 40, 26), juce::Justification::centredLeft, true);
     };
     if (demoEnded) {
         g.setColour(col::red.withAlpha(0.9f));
         g.setFont(ui::font(12.5f, true));
-        g.drawText(TR("La démo de 3 jours est terminée. Activez le logiciel pour continuer."), b.withTrimmedTop(92).withHeight(18),
+        ui::fitText(g, TR("La démo de 3 jours est terminée. Activez le logiciel pour continuer."), b.withTrimmedTop(92).withHeight(18),
                    juce::Justification::centred);
     }
     step(1, b.getY() + 120, TR("Envoyez ce code à JB Praise (WhatsApp, e-mail...) :"));
@@ -107,9 +107,9 @@ void LicencePanel::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0x55ffb23e));
     g.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 23.f, juce::Font::bold)));
     const auto c = Licence::get().code();
-    g.drawText(c, codeBox.translated(1, 1).reduced(16, 0), juce::Justification::centredLeft);
+    ui::fitText(g, c, codeBox.translated(1, 1).reduced(16, 0), juce::Justification::centredLeft);
     g.setColour(col::lcdText);
-    g.drawText(c, codeBox.reduced(16, 0), juce::Justification::centredLeft);
+    ui::fitText(g, c, codeBox.reduced(16, 0), juce::Justification::centredLeft);
     step(2, b.getY() + 212, TR("Collez ici la clé de licence reçue :"));
 
     if (message.isNotEmpty()) {

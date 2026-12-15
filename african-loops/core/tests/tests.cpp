@@ -85,6 +85,101 @@ static Audio synthLoop(double bpm, int bars, double tail) {
     return a;
 }
 
+// Loop fabriquée à partir d'une liste de coups : (position en temps, instrument) répétés à chaque mesure.
+static Audio synthPattern(double bpm, int bars, double barBeats, const std::vector<std::pair<double, std::string>>& hits) {
+    std::mt19937 rng(2);
+    std::uniform_real_distribution<double> noise(-1, 1);
+    const double beat = 60 / bpm;
+    const int total = (int)std::lround(bars * barBeats * beat * kRate);
+    Audio a;
+    a.rate = kRate;
+    a.L.assign(total, 0.f);
+    a.R.assign(total, 0.f);
+    auto add = [&](int start, double dur, auto f) {
+        for (int i = 0; i < (int)(dur * kRate); ++i) {
+            const int j = (start + i) % total;  // ce qui dépasse revient au début (vraie boucle)
+            float v = (float)f((double)i / kRate);
+            a.L[j] += v;
+            a.R[j] += v;
+        }
+    };
+    for (int bar = 0; bar < bars; ++bar)
+        for (const auto& [pos, name] : hits) {
+            const int start = (int)std::lround((bar * barBeats + pos) * beat * kRate);
+            if (name == "kick")
+                add(start, 0.4, [](double t) {
+                    return 0.8 * std::sin(2 * kPi * (50 * t + 70 * 0.03 * (1 - std::exp(-t / 0.03)))) * std::exp(-t / 0.12);
+                });
+            else if (name == "snare")
+                add(start, 0.25, [&](double t) {
+                    return 0.45 * noise(rng) * std::exp(-t / 0.06) + 0.35 * std::sin(2 * kPi * 190 * t) * std::exp(-t / 0.05);
+                });
+            else {
+                double p1 = 0, p2 = 0;
+                add(start, 0.1, [&](double t) {
+                    double x = noise(rng), h = x - 2 * p1 + p2;
+                    p2 = p1; p1 = x;
+                    return 0.14 * h * std::exp(-t / 0.025);
+                });
+            }
+        }
+    return a;
+}
+
+static void testMeterDetection() {
+    struct Case { const char* name; Audio a; std::string file; int meter; };
+    std::vector<std::pair<double, std::string>> p44 = {{0, "kick"}, {2, "kick"}, {2.5, "kick"}, {1, "snare"}, {3, "snare"}};
+    for (int i = 0; i < 8; ++i) p44.push_back({i * 0.5, "hat"});
+    // 6/8 compté au temps pointé : 2 pulsations par mesure, chacune en 3 croches
+    std::vector<std::pair<double, std::string>> p68p = {{0, "kick"}, {1, "snare"}};
+    for (int i = 0; i < 6; ++i) p68p.push_back({i / 3.0, "hat"});
+    p68p.push_back({4.0 / 3, "kick"});
+    // 6/8 compté à la noire (Ableton) : 3 noires par mesure, croches, accents sur 1 et 2½
+    std::vector<std::pair<double, std::string>> p68q = {{0, "kick"}, {1.5, "kick"}, {1.5, "snare"}};
+    for (int i = 0; i < 6; ++i) p68q.push_back({i * 0.5, "hat"});
+    // 3/4 (valse) : boum-tchak-tchak
+    std::vector<std::pair<double, std::string>> p34 = {{0, "kick"}, {1, "snare"}, {2, "snare"}};
+    for (int i = 0; i < 6; ++i) p34.push_back({i * 0.5, "hat"});
+    // 4/4 shuffle : croches swinguées (2/3), pas du 6/8
+    std::vector<std::pair<double, std::string>> pSw = {{0, "kick"}, {2, "kick"}, {1, "snare"}, {3, "snare"}};
+    for (int i = 0; i < 4; ++i) { pSw.push_back({(double)i, "hat"}); pSw.push_back({i + 2.0 / 3, "hat"}); }
+    // 12/8 (gospel lent, cloche ghanéenne) : 4 pulsations par mesure, cloche 1 . 3 . 5 6 . 8 . 10 . 12
+    std::vector<std::pair<double, std::string>> p128 = {{0, "kick"}, {2, "kick"}, {1, "snare"}, {3, "snare"}};
+    for (int e : {0, 2, 4, 5, 7, 9, 11}) p128.push_back({e / 3.0, "hat"});
+    // Afrobeats 4/4 avec grosse caisse 3+3+2 (doubles-croches) : reste en 4/4
+    std::vector<std::pair<double, std::string>> pTre = {{0, "kick"}, {0.75, "kick"}, {1.5, "kick"}, {2, "kick"}, {2.75, "kick"}, {3.5, "kick"}, {1, "snare"}, {3, "snare"}};
+    for (int i = 0; i < 16; ++i) pTre.push_back({i * 0.25, "hat"});
+    std::vector<Case> cases;
+    cases.push_back({"12/8 (70)", synthPattern(70, 2, 4, p128), "slow.wav", 2});
+    cases.push_back({"Afrobeats 3+3+2", synthPattern(104, 4, 4, pTre), "afro.wav", 0});
+    cases.push_back({"4/4 sur 6 mesures", synthPattern(100, 6, 4, p44), "six.wav", 0});
+    cases.push_back({"4/4", synthPattern(100, 4, 4, p44), "groove.wav", 0});
+    cases.push_back({"6/8 au temps pointé (60)", synthPattern(60, 4, 2, p68p), "worship.wav", 2});
+    cases.push_back({"6/8 au temps pointé (80)", synthPattern(80, 4, 2, p68p), "ghana.wav", 2});
+    cases.push_back({"6/8 à la noire (90)", synthPattern(90, 4, 3, p68q), "gospel.wav", 2});
+    cases.push_back({"3/4 valse (110)", synthPattern(110, 4, 3, p34), "valse.wav", 1});
+    cases.push_back({"4/4 shuffle", synthPattern(96, 4, 4, pSw), "shuffle.wav", 0});
+    cases.push_back({"nom « 6-8 »", synthPattern(100, 4, 4, p44), "Worship 6-8/loop 70.wav", 2});
+    for (auto& c : cases) {
+        current = c.name;
+        auto info = analyse(c.a, c.file);
+        const char* names[] = {"4/4", "3/4", "6/8"};
+        std::printf("  mesure « %s » : %s (%d temps par mesure, %.1f BPM, %d temps)\n", c.name, names[info.meter], info.beatsPerBar,
+                    info.tempo.bpm, info.tempo.beats);
+        CHECK(info.meter == c.meter, "mesure reconnue %s au lieu de %s", names[info.meter], names[c.meter]);
+    }
+    current = "loop en 6/8 d'origine : jouée telle quelle, mesures de la loop";
+    auto a = synthPattern(60, 4, 2, p68p);
+    std::vector<Stem> st;
+    auto info = separate(a, "w.wav", st);
+    Looper l(kRate);
+    l.load(info, st);
+    l.setMeter(Meter::M68);  // la signature affiche 6/8 : pas de transformation
+    l.setPresetBPM(true);
+    CHECK(std::abs(l.loopLength() - a.frames()) < 3, "6/8 d'origine transformée : %.0f / %d", l.loopLength(), a.frames());
+    CHECK(info.meter != 2 || l.beatsPerBar() == info.beatsPerBar, "mesure du métronome : %.1f", l.beatsPerBar());
+}
+
 static double energy(const std::vector<float>& x, int from, int to) {
     double s = 0;
     for (int i = std::max(0, from); i < to && i < (int)x.size(); ++i) s += (double)x[i] * x[i];
@@ -1009,6 +1104,7 @@ static void testFitGrid() {
 }
 
 int main() {
+    testMeterDetection();
     testTempoFromLength();
     testTempoVarious();
     testTempoAnalysisOnly();

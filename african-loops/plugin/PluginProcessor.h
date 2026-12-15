@@ -26,6 +26,8 @@ inline const juce::String loopChoice{"loopChoice"};
 // passage d'une loop à l'autre en lecture : 0 à la mesure, 1 au temps, 2 direct
 inline const juce::String switchQ{"switchQ"};
 inline const juce::String metronome{"metronome"}, signature{"signature"}, feel{"feel"}, mono{"mono"};
+// signature réglée toute seule sur la mesure de chaque loop (4/4, 3/4, 6/8)
+inline const juce::String autoMeter{"autoMeter"};
 // égaliseur, dynamique, réverbération, modulation, écho, fondus
 inline const juce::String eqLow{"eqLow"}, eqLowFreq{"eqLowFreq"}, eqLowMid{"eqLowMid"}, eqHighMid{"eqHighMid"}, eqHigh{"eqHigh"};
 inline const juce::String compThr{"compThr"}, compRatio{"compRatio"}, compAtk{"compAtk"}, compRel{"compRel"}, makeup{"makeup"},
@@ -88,6 +90,7 @@ public:
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { return looper ? looper->position() : 0; }
+    double barBeats() const { return looper ? looper->barBeats() : 4; }  // temps par mesure de ce qu'on entend
     // Loop choisie par le musicien (bibliothèque, flèches, fichier, SET LIVE) : jouée ET notée dans
     // l'automation « Loop » pour qu'Ableton / Logic enregistrent le changement (fil de l'interface).
     void chooseLoop(const juce::File& f);
@@ -240,6 +243,8 @@ private:
     int licenceTicks = 0;
     LinkSync link;
     std::atomic<bool> linkOn{false}, linkPush{false};
+    std::atomic<int> autoMeterValue{-1};   // mesure de la loop chargée, posée sur la signature (signature automatique)
+    std::atomic<bool> meterStale{false};   // signature pas encore mise à jour (fil de l'interface)
     double pushedBpm = 0;  // minuterie : dernier tempo de loop envoyé à Ableton
     int pushedPeers = 0;
     std::atomic<int> peerCount{0};

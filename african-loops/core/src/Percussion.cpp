@@ -364,6 +364,7 @@ LoopInfo analyseLoop(const Audio& a, const std::string& filename, detail::Analys
     info.seconds = a.seconds();
     info.rate = a.rate;
     info.percussions = detail::summarize(info.hits);
+    detail::detectMeter(info.hits, info.tempo, filename, info.meter, info.beatsPerBar);
     for (int s : an.starts) info.slices.push_back((double)s / a.rate);
     return info;
 }

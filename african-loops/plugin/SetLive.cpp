@@ -258,15 +258,15 @@ void SetLivePage::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(14, 14, 92, 26, 5);
     g.setColour(juce::Colour(0xff2a1600));
     g.setFont(ui::font(12.f, true).withExtraKerningFactor(0.14f));
-    g.drawText("SET LIVE", 14, 14, 92, 26, juce::Justification::centred);
+    ui::fitText(g, "SET LIVE", 14, 14, 92, 26, juce::Justification::centred);
     g.setColour(juce::Colour(0xfff3e7d3));
     g.setFont(ui::font(17.f, true));
-    g.drawText(current.name, 118, 12, 380, 30, juce::Justification::centredLeft, true);
+    ui::fitText(g, current.name, 118, 12, 380, 30, juce::Justification::centredLeft, true);
 
     if (fillMode) {
         g.setColour(col::lcdDim);
         g.setFont(ui::font(10.5f));
-        g.drawText(TR("Glissez les loops de la bibliothèque (au-dessus) dans les cases."), getLocalBounds().withTop(getHeight() - 22).reduced(14, 0),
+        ui::fitText(g, TR("Glissez les loops de la bibliothèque (au-dessus) dans les cases."), getLocalBounds().withTop(getHeight() - 22).reduced(14, 0),
                    juce::Justification::centredLeft, true);
         paintGrid(g);
         return;
@@ -276,8 +276,7 @@ void SetLivePage::paint(juce::Graphics& g) {
     ui::drawLcd(g, info, 6);
     auto c = proc.current();
     const double bpm = proc.displayedBPM();
-    const int sig = (int)proc.params.getRawParameterValue(ids::signature)->load();
-    const int bpb = sig == 0 ? 4 : 3;
+    const int bpb = juce::jlimit(1, 8, (int)std::lround(proc.barBeats()));  // 4/4, 3/4, 6/8 : la mesure de la loop
     const double beats = c && c->info.tempo.beats > 0 ? c->info.tempo.beats : 4;
     const int beat = (int)std::floor(std::fmod(proc.playheadPosition() * beats, (double)bpb));
     juce::String now = c ? c->file.getFileNameWithoutExtension() : TR("Cliquez sur une case pour lancer une loop");
@@ -285,7 +284,8 @@ void SetLivePage::paint(juce::Graphics& g) {
                      juce::Justification::centredLeft);
     ui::drawGlowText(g, bpmShort(bpm) + " BPM", info.withTrimmedLeft(info.getWidth() - 250).withWidth(100), ui::font(18.f, true), col::amber);
     for (int i = 0; i < bpb; ++i) {
-        auto r = juce::Rectangle<float>(info.getRight() - 142 + i * 34, info.getY() + 11, 28, 22);
+        const float step = std::min(34.f, 136.f / bpb);
+        auto r = juce::Rectangle<float>(info.getRight() - 142 + i * step, info.getY() + 11, step - 6, 22);
         const bool on = proc.isPlaying() && i == beat;
         g.setColour(on ? (i == 0 ? col::amber : col::green) : juce::Colour(0xff2a2118));
         g.fillRoundedRectangle(r, 4);
@@ -293,14 +293,14 @@ void SetLivePage::paint(juce::Graphics& g) {
     if (proc.isLinkActive() || proc.isTempoPushActive() || proc.isHostSynced()) {
         g.setColour(col::green);
         g.setFont(ui::font(9.f, true));
-        g.drawText(proc.isHostSynced() ? TR("CALÉ SUR L'HÔTE") : "LINK", info.withTrimmedLeft(info.getWidth() - 150).withHeight(12).translated(0, -12),
+        ui::fitText(g, proc.isHostSynced() ? TR("CALÉ SUR L'HÔTE") : "LINK", info.withTrimmedLeft(info.getWidth() - 150).withHeight(12).translated(0, -12),
                    juce::Justification::centredLeft);
     }
 
     paintGrid(g);
     g.setColour(juce::Colour(0xff8a8073));
     g.setFont(ui::font(10.5f));
-    g.drawText(TR("Clic : la loop part au moment choisi (PASSAGE : mesure, temps ou direct), calée sur le tempo. Clic droit : options."),
+    ui::fitText(g, TR("Clic : la loop part au moment choisi (PASSAGE : mesure, temps ou direct), calée sur le tempo. Clic droit : options."),
                getLocalBounds().withTop(getHeight() - 22).reduced(14, 0), juce::Justification::centredLeft, true);
 }
 
@@ -369,12 +369,12 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
             juce::String foot = bpmShort(padBpm(path));
             if (waiting) foot = TR("À LA MESURE…");
             else if (!f.existsAsFile()) foot = TR("FICHIER ABSENT");
-            g.drawText(foot, pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
+            ui::fitText(g, foot, pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
                        juce::Justification::bottomLeft);
             if (!waiting && f.existsAsFile()) {
                 g.setColour(dark ? juce::Colour(0xff0b1a0d).withAlpha(0.7f) : col::lcdDim);
                 g.setFont(ui::font(9.f));
-                g.drawText(padStyle(path), pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
+                ui::fitText(g, padStyle(path), pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
                            juce::Justification::bottomRight, true);
             }
         }
@@ -383,7 +383,7 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
     if (current.rows.size() > 0 && (int)current.rows.size() - scroll > gridArea().getHeight() / rowHeight()) {
         g.setColour(col::lcdDim);
         g.setFont(ui::font(10.f));
-        g.drawText(TR("Molette : autres rangées"), gridArea().withY(gridArea().getBottom()).withHeight(18), juce::Justification::centredRight);
+        ui::fitText(g, TR("Molette : autres rangées"), gridArea().withY(gridArea().getBottom()).withHeight(18), juce::Justification::centredRight);
     }
 }
 

@@ -49,6 +49,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APC>(PID{ids::switchQ, 1}, "Passage", juce::StringArray{"Mesure", "Temps", "Direct"}, 1));
     p.push_back(std::make_unique<APB>(PID{ids::metronome, 1}, "Metronome", false));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
+    p.push_back(std::make_unique<APB>(PID{ids::autoMeter, 1}, "Auto Signature", true));
     p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"STANDARD", "DOUBLE", "HALF"}, 0));
     p.push_back(std::make_unique<APB>(PID{ids::mono, 1}, "Mono", false));
     auto dbs = [](float v, int) { return (v > 0 ? "+" : "") + juce::String(v, 1) + " dB"; };
@@ -172,6 +173,14 @@ void AfricanLoopsProcessor::timerCallback() {
         licenceTicks = 0;
         Licence::get().status();
     }
+    // signature automatique : posée sur la mesure de la loop qu'on vient de charger
+    if (meterStale.load()) {
+        if (auto* prm = params.getParameter(ids::signature)) {
+            const int m = autoMeterValue.load();
+            if (m >= 0 && (int)raw.signature->load() != m) prm->setValueNotifyingHost(prm->convertTo0to1((float)m));
+        }
+        meterStale.store(false);
+    }
     const bool full = raw.link->load() > 0.5f;
     // dans Ableton (ou un autre logiciel hôte) avec PRESET : Link sert seulement à donner le tempo
     // de la loop à Ableton ; la lecture, elle, suit le Play et les mesures d'Ableton
@@ -291,8 +300,12 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const int feelIdx = (int)raw.feel->load();
     s.feel = feelIdx == 1 ? 2.0 : feelIdx == 2 ? 0.5 : 1.0;
     const int sig = (int)raw.signature->load();
-    s.meter = sig == 1 ? Meter::M34 : sig == 2 ? Meter::M68 : Meter::M44;
-    const double bpb = sig == 0 ? 4.0 : 3.0;  // temps (noires) par mesure
+    // signature automatique : elle montre la mesure de la loop (jouée telle quelle) ; seul un choix fait
+    // à la main transforme une loop en 4/4 (valse 3/4, balancement 6/8)
+    const bool autoSig = params.getRawParameterValue(ids::autoMeter)->load() > 0.5f;
+    const bool fromLoop = autoSig && (meterStale.load() || sig == autoMeterValue.load());
+    s.meter = fromLoop ? Meter::M44 : sig == 1 ? Meter::M34 : sig == 2 ? Meter::M68 : Meter::M44;
+    const double bpb = looper ? looper->barBeats() : 4.0;  // temps par mesure de ce qu'on entend
     s.metronome = raw.metronome->load() > 0.5f;
     s.master = raw.master->load();
     s.masterPan = raw.masterPan->load();
@@ -712,6 +725,10 @@ void AfricanLoopsProcessor::addToCache(const std::shared_ptr<Current>& c) {
 
 void AfricanLoopsProcessor::publishLoad(std::shared_ptr<Current> c) {
     // préparation de la lecture d'abord, sans bloquer l'interface (elle lit « cur » pendant ce temps)
+    if (params.getRawParameterValue(ids::autoMeter)->load() > 0.5f) {  // la signature suit la loop
+        autoMeterValue.store(juce::jlimit(0, 2, c->info.meter));
+        meterStale.store(true);
+    }
     if (looper) looper->load(c->info, c->stems);
     {
         std::lock_guard<std::mutex> lk(stateMu);

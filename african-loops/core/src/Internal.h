@@ -44,6 +44,9 @@ std::vector<Stem> separateStems(const Audio& a, const std::vector<Percussion>& p
 Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hits,
                   const std::string& filename);
 
+// Mesure d'origine : meter 0 = 4/4, 1 = 3/4, 2 = 6/8 ; beatsPerBar = temps (au tempo trouvé) par mesure.
+void detectMeter(const std::vector<Hit>& hits, const Tempo& t, const std::string& name, int& meter, int& beatsPerBar);
+
 inline double clamp01(double x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
 // Chemin de fichier écrit en UTF-8 (accents) → chemin du système. Indispensable

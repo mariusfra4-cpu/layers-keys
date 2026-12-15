@@ -49,6 +49,8 @@ Looper::Loop Looper::prepare(const LoopInfo& info, const std::vector<Stem>& stem
     for (const auto& s : stems)
         if (s.audio) { l.srcRate = s.audio->rate; longest = std::max(longest, s.audio->frames()); }
     l.origBPM = info.tempo.bpm;
+    l.nativeMeter = info.meter;
+    l.nativeBar = info.beatsPerBar > 0 ? info.beatsPerBar : 4;
     int musical = 0;  // longueur musicale exacte : nombre entier de temps
     if (info.tempo.beats > 0 && l.origBPM > 0) musical = (int)std::lround(info.tempo.beats * 60.0 / l.origBPM * l.srcRate);
     for (size_t i = 0; i < stems.size() && i < (size_t)kNumTracks; ++i) {
@@ -145,10 +147,14 @@ double Looper::playBPM(const Loop& l) const {
 double Looper::speed(const Loop& l) const { return l.origBPM > 0 ? playBPM(l) / l.origBPM : 1.0; }
 double Looper::beatLen() const { return 60.0 / playBPM() * rate; }
 double Looper::srcBeatFrames(const Loop& l) { return l.origBPM > 0 ? 60.0 / l.origBPM * l.srcRate : 0; }
-double Looper::beatsPerBar() const { return meterMap(meter).outBar; }
+// Loop en 3/4 ou en 6/8 d'origine : ses propres mesures. Loop en 4/4 : la mesure choisie (4/4, ou valse / 6/8 fabriqués).
+double Looper::beatsPerBar() const {
+    if (cur.srcFrames > 0 && cur.nativeMeter != 0) return cur.nativeBar;
+    return meterMap(meter).outBar;
+}
 
 bool Looper::transformed(const Loop& l) const {
-    if (meter == Meter::M44 || l.origBPM <= 0) return false;
+    if (meter == Meter::M44 || l.origBPM <= 0 || l.nativeMeter != 0) return false;  // déjà en 3/4 ou 6/8 : jouée telle quelle
     const double sb = l.srcFrames / srcBeatFrames(l);
     return sb >= kSrcBar - 1e-6 && std::abs(sb / kSrcBar - std::round(sb / kSrcBar)) < 1e-3;
 }
@@ -274,6 +280,7 @@ void Looper::publish() {
     double t = L > 0 ? std::fmod(clock - anchor, L) : 0;
     if (t < 0) t += L;
     posShown.store(L > 0 && playing ? (float)(t / L) : 0.f, std::memory_order_relaxed);
+    barShown.store(beatsPerBar(), std::memory_order_relaxed);
     peakShownL.store(peakL, std::memory_order_relaxed);
     peakShownR.store(peakR, std::memory_order_relaxed);
     for (size_t i = 0; i < (size_t)kNumTracks; ++i) trackPeakShown[i].store(cur.tracks[i].peak, std::memory_order_relaxed);

@@ -364,6 +364,7 @@ bool Library::save() const {
         for (size_t k = 0; k < t.alternatives.size(); ++k) o << (k ? ", " : "") << n(t.alternatives[k]);
         o << "]}, \"seconds\": " << n(e.info.seconds) << ", \"rate\": " << e.info.rate;
         if (e.info.alignShift > 0) o << ", \"align\": [" << e.info.alignShift << ", " << e.info.alignLen << "]";
+        o << ", \"meter\": [" << e.info.meter << ", " << e.info.beatsPerBar << "]";
         o << ", \"percussions\": [";
         for (size_t k = 0; k < e.info.percussions.size(); ++k) {
             const auto& p = e.info.percussions[k];
@@ -441,6 +442,13 @@ bool Library::loadIndex(const std::string& root, Library& out) {
             for (size_t b = 0; b < percussionOrder().size(); ++b)
                 if (mask & (1 << b)) h.kinds.push_back(percussionOrder()[b]);
             if (!h.kinds.empty()) e.info.hits.push_back(std::move(h));
+        }
+        // mesure d'origine (4/4, 3/4, 6/8) : lue, ou retrouvée d'après les coups (index d'avant)
+        if (const auto& m = ji["meter"].arr(); m.size() == 2) {
+            e.info.meter = (int)m[0].num();
+            e.info.beatsPerBar = (int)m[1].num();
+        } else {
+            detail::detectMeter(e.info.hits, e.info.tempo, e.path, e.info.meter, e.info.beatsPerBar);
         }
         const int ver = (int)j["version"].num();
         // index d'une ancienne version : la loop sera analysée à nouveau (avant la 4 : tempo à recalculer)

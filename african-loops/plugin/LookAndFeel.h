@@ -13,6 +13,20 @@ const juce::Colour amber{0xffffb23e}, amberDim{0xff7a4a12}, lcd{0xff0b0906}, lcd
 juce::Font font(float size, bool bold = false);
 juce::Typeface::Ptr jost(bool bold);  // police de l'interface (Jost, comme Layers Keys)
 
+// Taille des écritures (PARAMÈTRES › GÉNÉRAL) : 0 normale, 1 grande, 2 très grande. Gardée sur l'ordinateur.
+int textSize();
+void setTextSize(int level);
+float textScale();
+// Écrit un texte sans jamais déborder de sa case : s'il manque de place, l'écriture rapetisse
+// (jusqu'aux deux tiers), puis se termine par « … ». Les textes ne se chevauchent jamais.
+void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<float> r, juce::Justification j, bool ellipsis = true);
+inline void fitText(juce::Graphics& g, const juce::String& t, juce::Rectangle<int> r, juce::Justification j, bool ellipsis = true) {
+    fitText(g, t, r.toFloat(), j, ellipsis);
+}
+inline void fitText(juce::Graphics& g, const juce::String& t, int x, int y, int w, int h, juce::Justification j, bool ellipsis = true) {
+    fitText(g, t, juce::Rectangle<float>((float)x, (float)y, (float)w, (float)h), j, ellipsis);
+}
+
 // Écran LCD ambré, encastré dans la façade.
 void drawRecess(juce::Graphics& g, juce::Rectangle<float> r, float radius = 6.f);
 void drawLcd(juce::Graphics& g, juce::Rectangle<float> r, float radius = 3.f);
