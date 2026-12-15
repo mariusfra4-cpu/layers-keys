@@ -23,9 +23,11 @@ jobs:
       - name: Construction
         run: |
           cmake -S african-loops -B build -DCMAKE_BUILD_TYPE=Release -DAFRICANLOOPS_PLUGIN_TESTS=ON
-          cmake --build build --parallel 4 --target AfricanLoopsTests AfricanLoopsPluginTests AfricanLoopsHostTest AfricanLoopsPro_VST3 AfricanLoopsPro_Standalone
+          cmake --build build --parallel 4 --target AfricanLoopsTests AfricanLoopsBenchAlign AfricanLoopsPluginTests AfricanLoopsHostTest AfricanLoopsPro_VST3 AfricanLoopsPro_Standalone
       - name: Tests du moteur
         run: build/AfricanLoopsTests
+      - name: Calage sur 120 loops variées (décompte, silence, levée, 6/8…)
+        run: build/AfricanLoopsBenchAlign 120 7
       - name: Tests du plugin (son + interface)
         run: |
           mkdir -p captures

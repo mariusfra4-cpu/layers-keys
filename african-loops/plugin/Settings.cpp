@@ -154,16 +154,51 @@ LoopEditorPage::~LoopEditorPage() {
 void LoopEditorPage::visibilityChanged() {
     if (isVisible()) {
         rebuildList();
-        if (file == juce::File() && pending == juce::File())
-            if (auto c = proc.current(); c && c->file.existsAsFile() && !c->file.getFileName().startsWith("apercu"))
-                open(c->file);  // la loop en cours, tout de suite
+        followPlaying(true);  // la loop qui joue, tout de suite
         startTimerHz(20);
     } else {
         stopTimer();
     }
 }
 
+// La loop qui joue est ouverte dans l'éditeur et montrée dans la liste (à l'ouverture de la page, et quand on en
+// change pendant que la page est ouverte). Une loop choisie à la main dans la liste reste tant que la lecture ne change pas.
+void LoopEditorPage::followPlaying(bool force) {
+    auto c = proc.current();
+    if (!c || !c->file.existsAsFile() || c->file.getFileName().startsWith("apercu")) return;
+    if (!force && c->file == followed) return;
+    followed = c->file;
+    // loop mise en lecture par l'éditeur lui-même (enregistrement, écoute) : rien à suivre
+    if (!force && c->file == selfPlayed) return;
+    if (c->file != file && c->file != pending) open(c->file);
+    showRow(c->file);
+}
+
+void LoopEditorPage::showRow(const juce::File& f) {
+    for (int i = 0; i < rows.size(); ++i)
+        if (rows.getReference(i).file == f) {
+            list.selectRow(i, true, true);
+            list.scrollToEnsureRowIsOnscreen(i);
+            list.repaint();
+            return;
+        }
+    // cachée par la recherche : on la vide pour que la loop soit visible
+    if (search.getText().isNotEmpty()) {
+        search.clear();
+        rebuildList();
+        for (int i = 0; i < rows.size(); ++i)
+            if (rows.getReference(i).file == f) {
+                list.selectRow(i, true, true);
+                list.scrollToEnsureRowIsOnscreen(i);
+                break;
+            }
+        list.repaint();
+    }
+}
+
 void LoopEditorPage::timerCallback() {
+    // la loop qui joue a changé : l'éditeur la suit
+    followPlaying(false);
     // la bibliothèque a été relue (après un enregistrement) : la liste suit, sans perdre sa place
     if (auto lib = proc.library(); lib.get() != shownLib) rebuildList();
     repaint(waveArea());
@@ -293,9 +328,10 @@ void LoopEditorPage::applyFit(const africanloops::GridFit& g, bool remember) {
     if (g.bpm > 0) bpm = g.bpm;
     startSec = g.start;
     bars = std::max(1, g.bars);
-    sig = 0;
-    // mesure reconnue à l'analyse (3/4, 6/8) : l'éditeur compte en noires, 3 par mesure
-    if (auto lib = proc.library())
+    // mesure reconnue au calage (3/4, 6/8) : tempo et mesures sont déjà comptés en noires, 3 par mesure
+    sig = g.meter;
+    // sinon, celle de la bibliothèque (analyse de la loop entière)
+    if (auto lib = g.meter == 0 ? proc.library() : nullptr)
         if (const auto* e = lib->find(file.getFullPathName().toStdString()); e && e->info.meter != 0 && e->info.tempo.bpm > 0) {
             const int nb = std::max(1, e->info.beatsPerBar);
             const double toQuarter = nb == 2 ? 1.5 : nb == 6 ? 0.5 : 1.0;  // pulsation pointée / croche → noire
@@ -626,6 +662,7 @@ Audio LoopEditorPage::selection() const {
 void LoopEditorPage::preview(bool after) {
     if (raw.frames() == 0) return;
     if (!after) {
+        selfPlayed = file;
         proc.loadLoopAsync(file);
         if (!proc.isPlaying()) proc.setPlaying(true);
         return;
@@ -701,6 +738,7 @@ bool LoopEditorPage::save(bool asCopy, juce::File* written) {
         refreshPeaks();
         changed();
     }
+    selfPlayed = dest;  // c'est l'éditeur qui la fait jouer : il ne doit pas « suivre » ce changement
     proc.chooseLoop(dest);
     return true;
 }

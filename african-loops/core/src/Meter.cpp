@@ -102,16 +102,16 @@ void detectMeter(const std::vector<Hit>& all, const Tempo& t, const std::string&
 
     // regroupement des temps forts (grosse caisse ; sinon tous les coups) : par 3 ou par 4
     auto groupScore = [&](int g, bool lowOnly) {
-        if (B <= 0 || B % g != 0) return 0.0;
+        // (sans tenir compte du nombre de temps du fichier : une queue de réverbération le fausse souvent)
         double first = 0, all = 0;
         for (size_t k = 0; k < u.size(); ++k) {
             if (lowOnly && !isLow(hits[k])) continue;
             const double x = u[k] - phase;
             const double r = std::round(x);
             if (std::abs(x - r) > 0.08) continue;
-            const long long beat = ((long long)r % B + B) % B;
+            const long long beat = ((long long)r % g + g) % g;
             all += w[k];
-            if (beat % g == 0) first += w[k];
+            if (beat == 0) first += w[k];
         }
         return all > 0 ? first / all * g : 0.0;  // 1 = pas d'accent ; g = tous les coups forts sur le 1
     };
@@ -125,7 +125,7 @@ void detectMeter(const std::vector<Hit>& all, const Tempo& t, const std::string&
         beatsPerBar = (B > 0 && B % 2 != 0 && B % 3 == 0) ? 3 : 2;  // 2 pulsations par mesure
         return;
     }
-    const bool byThree = B > 0 && B % 3 == 0 && ((g3 > 1.25 * g4 && g3 > 1.4) || (named != 0 && g3 >= g4 * 0.9) || (B % 4 != 0 && B % 2 != 0));
+    const bool byThree = B > 0 && B % 3 == 0 && ((g3 > 1.25 * g4 && g3 > 1.4) || (named != 0 && g3 >= g4 * 0.9) || (B % 4 != 0 && B % 2 != 0 && g3 >= 0.95 * g4 && g3 > 1.1));
     if (byThree) {
         // 3 noires par mesure : 3/4 (accents 1-2-3) ou 6/8 compté à la noire (accents 1 et 2½)
         double atHalf = 0, atBeats = 0;

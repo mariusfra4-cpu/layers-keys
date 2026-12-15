@@ -132,6 +132,30 @@ static bool silentAfter(const Audio& a, long long from) {
     return rmsEnd < 0.1 * rmsAll;
 }
 
+// Part des coups qui tombent sur une grille de doubles croches à ce tempo (le meilleur calage possible).
+static double hitsFit(const std::vector<Hit>& hits, double bpm) {
+    if (hits.size() < 4 || bpm <= 0) return 0;
+    const double d = 15.0 / bpm;
+    double best = 0;
+    for (int p = 0; p < 48; ++p) {
+        const double ph = hits.front().time + (p - 24) * d / 48;
+        double sum = 0;
+        for (const auto& h : hits) {
+            const double x = (h.time - ph) / d, r = (x - std::round(x)) * d;
+            sum += std::exp(-0.5 * (r / 0.008) * (r / 0.008));
+        }
+        best = std::max(best, sum / hits.size());
+    }
+    return best;
+}
+
+// Tempo « rond » le plus proche : entier, ou entier en noires quand la pulsation est une noire pointée (6/8 réglé
+// à 127 dans le logiciel de l'auteur → pulsation 84,667, pas 85).
+static double studioTempo(double bpm) {
+    const double r1 = std::round(bpm), r2 = std::round(bpm * 1.5) / 1.5;
+    return std::abs(r2 - bpm) < std::abs(r1 - bpm) - 1e-9 && std::abs(r2 - bpm) < 0.04 ? r2 : r1;
+}
+
 Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hits, const std::string& filename) {
     const double dur = a.seconds();
     auto finish = [&](Tempo t) {
@@ -166,7 +190,9 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
             const double exact = 60.0 * t.beats / dur;
             const double gap = dur - musical;
             const bool silence = gap > 0 && silentAfter(a, (long long)std::llround(musical * a.rate));
-            if (std::abs(gap) * a.rate > 2 && !silence && std::abs(exact - t.bpm) / t.bpm < 0.015)
+            // (un tempo écrit dans le nom : on ne le bouge que si les coups tombent mieux sur l'autre)
+            const bool ok = t.source != tempo_source::Name || hitsFit(hits, exact) >= hitsFit(hits, t.bpm) - 0.01;
+            if (std::abs(gap) * a.rate > 2 && !silence && ok && std::abs(exact - t.bpm) / t.bpm < 0.015)
                 t.bpm = std::round(exact * 1000) / 1000;
         }
         if (t.beats > 0 && t.beats % 4 == 0) t.bars = t.beats / 4;
@@ -227,7 +253,7 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
         if (candBPM > 0 && (bestS <= 0 || candS >= 0.7 * bestS)) {
             // presque toutes les loops sont faites à un tempo entier : quelques
             // millisecondes en trop dans le fichier ne doivent pas donner 87,82 au lieu de 88
-            double bpm = candBPM, r = std::round(bpm);
+            double bpm = candBPM, r = studioTempo(bpm);
             bpm = std::abs(bpm - r) / bpm < 0.006 ? r : std::round(bpm * 100) / 100;
             double c = 0.6 + 0.4 * conf;
             if (bestS > 0 && std::abs(candBPM - best) / best < 0.02) c = std::max(c, 0.9);  // d'accord
@@ -236,7 +262,7 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
     }
     if (bestS <= 0) return Tempo{};
     // 5. coups seuls (loop mal coupée)
-    double bpm = std::round(best * 10) / 10, r = std::round(bpm);
+    double bpm = std::round(best * 10) / 10, r = studioTempo(best);
     if (std::abs(bpm - r) <= std::max(0.3, 0.006 * bpm)) bpm = r;
     return finish(make(bpm, 0, tempo_source::Analysis, conf * 0.8));
 }

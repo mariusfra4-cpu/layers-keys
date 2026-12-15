@@ -158,7 +158,9 @@ LoopInfo analyse(const Audio& a, const std::string& filename);
 struct GridFit {
     double start = 0;      // secondes : le premier temps
     double bpm = 0;
-    int bars = 0;          // mesures de 4 temps (1, 2, 4, 8, 16)
+    int bars = 0;          // mesures (1, 2, 4, 8, 16)
+    int meter = 0;         // mesure reconnue : 0 = 4/4, 1 = 3/4, 2 = 6/8 (bpm toujours en noires)
+    int barQuarters = 4;   // noires par mesure (4, ou 3 en 3/4 et 6/8)
     double countIn = 0;    // décompte aux baguettes trouvé (secondes, 0 = aucun)
     double onGrid = 0;     // part des coups qui tombent sur la grille (0..1)
     double confidence = 0;

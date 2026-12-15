@@ -16,7 +16,8 @@ add_library(AfricanLoopsCore STATIC
   core/src/Library.cpp
   core/src/Looper.cpp
   core/src/Align.cpp
-  core/src/Meter.cpp)
+  core/src/Meter.cpp
+  core/src/CountIn.cpp)
 target_include_directories(AfricanLoopsCore PUBLIC core/include)
 set_target_properties(AfricanLoopsCore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 find_package(Threads REQUIRED)
@@ -35,6 +36,12 @@ if(MSVC)
 endif()
 enable_testing()
 add_test(NAME moteur COMMAND AfricanLoopsTests)
+add_executable(AfricanLoopsBenchAlign core/tests/bench_align.cpp)
+target_link_libraries(AfricanLoopsBenchAlign PRIVATE AfricanLoopsCore)
+if(MSVC)
+  target_compile_options(AfricanLoopsBenchAlign PRIVATE /utf-8)
+endif()
+add_test(NAME calage COMMAND AfricanLoopsBenchAlign 120 7)
 
 # licences : signature Ed25519 (Monocypher), codes et clés ; partagé avec « JB Générateur de clés »
 set(AL_MAC_LIBS "")

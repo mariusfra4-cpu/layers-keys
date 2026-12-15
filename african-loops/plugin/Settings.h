@@ -43,6 +43,7 @@ public:
     bool save(bool asCopy, juce::File* written = nullptr);
     bool busy() const { return working > 0; }
     juce::File current() const { return file; }
+    juce::String statusText() const { return status; }
     double startSeconds() const { return startSec; }
     double tempo() const { return bpm; }
     int lengthBars() const { return bars; }
@@ -88,6 +89,10 @@ private:
     double bpm = 120, startSec = 0, viewFrom = 0, viewTo = 1, origBpm = 120, origStart = 0, onGrid = 0, countInSec = 0;
     int gen = 0, working = 0;          // demande en cours (la plus récente gagne) ; tâches en cours
     juce::File pending;                // loop en cours d'ouverture
+    juce::File followed;               // dernière loop jouée vue par l'éditeur
+    juce::File selfPlayed;             // loop que l'éditeur a lui-même mise en lecture
+    void followPlaying(bool force);    // ouvre la loop qui joue (et la montre dans la liste)
+    void showRow(const juce::File& f);
     const void* shownLib = nullptr;    // bibliothèque affichée dans la liste (elle change après une analyse)
     juce::ThreadPool pool{1};
     int bars = 4, sig = 0, origBars = 4;

@@ -109,7 +109,14 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
         on.push_back(o);
         g.hits.push_back(o.t);
     }
-    double bpm0 = info.tempo.bpm;
+    // mesure reconnue : 4/4, 3/4 ou 6/8. Tout est compté en noires (3 par mesure en 3/4 et en 6/8).
+    const bool odd = info.meter != 0;
+    const int QB = odd ? 3 : 4;
+    const double toQ = !odd ? 1.0 : info.beatsPerBar == 2 ? 1.5 : info.beatsPerBar == 6 ? 0.5 : 1.0;
+    const double pulseQ = info.meter == 2 ? 1.5 : 1.0;  // temps de la grosse caisse, en noires (6/8 : noire pointée)
+    g.meter = info.meter;
+    g.barQuarters = QB;
+    double bpm0 = info.tempo.bpm * toQ;
     const bool sure = info.tempo.source == tempo_source::File || info.tempo.source == tempo_source::Name;
     if (on.empty()) {
         g.start = off;
@@ -117,10 +124,30 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
         g.bars = 1;
         return g;
     }
-    // 3. débuts possibles : le début du son, et les coups francs des premières secondes (grosse caisse d'abord)
+    // enveloppe (10 ms) : pour reconnaître une queue de réverbération après les N mesures
+    const int ehop = std::max(1, a.rate / 100);
+    std::vector<float> envl((size_t)(a.frames() / ehop + 1), 0.f);
+    for (int i = 0; i < a.frames(); ++i) {
+        auto& e = envl[(size_t)(i / ehop)];
+        e = std::max(e, 0.5f * std::abs(a.L[(size_t)i] + a.R[(size_t)i]));
+    }
+    float envPeak = 0;
+    for (float v : envl) envPeak = std::max(envPeak, v);
+    // ce qui suit la fin (secondes) n'est qu'une queue : plus faible, et qui s'éteint
+    auto tailLike = [&](double from) {
+        const size_t f0 = (size_t)std::max(3.0, (from + 0.03) * 100), f1 = envl.size();
+        for (size_t f = f0; f < f1; ++f) {
+            const float before = std::min({envl[f - 1], envl[f - 2], envl[f - 3]});
+            if (envl[f] > 0.15f * envPeak && envl[f] > 1.8f * before) return false;  // un nouveau coup
+        }
+        return true;
+    };
+    // 3. débuts possibles : le début du son, et les coups francs juste après (au plus un temps plus loin :
+    //    une levée ne dure pas plus longtemps)
+    const double q0 = bpm0 > 0 ? 60.0 / bpm0 : 0.6;
+    const double window = std::min(std::max(0.3, (dur - off) * 0.4), pulseQ * q0 + 0.06);
     std::vector<double> starts{off};
     {
-        const double window = std::min(2.5, std::max(0.3, (dur - off) * 0.4));
         std::vector<Onset> early;
         for (const auto& o : on)
             if (o.t >= off - 0.005 && o.t <= off + window) early.push_back(o);
@@ -129,14 +156,17 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
         });
         for (size_t i = 0; i < early.size() && i < 8; ++i) starts.push_back(early[i].t);
         for (const auto& o : on)  // le premier coup franc
-            if (o.t >= off - 0.005 && o.w > 0.25) { starts.push_back(o.t); break; }
+            if (o.t >= off - 0.005 && o.w > 0.25) {
+                if (o.t <= off + window) starts.push_back(o.t);
+                break;
+            }
     }
     // 4. tempos possibles : celui de l'analyse, et ceux que donne la longueur (proches de celui-là)
     auto tempos = [&](double s) {
         std::vector<double> t;
         if (bpm0 > 0) t.push_back(bpm0);
         for (int bars : {1, 2, 4, 8, 16, 32}) {
-            const double b = bars * 4 * 60.0 / (dur - s);
+            const double b = bars * QB * 60.0 / (dur - s);
             if (b < 50 || b > 220) continue;
             if (bpm0 <= 0 || (!sure && std::abs(b / bpm0 - 1) < 0.06)) t.push_back(b);
         }
@@ -152,10 +182,20 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
         for (double b0 : tempos(s0)) {
             double s = s0, d = 60.0 / b0 / 4;  // doubles croches
             const double len = std::min(dur - s0, 8 * 16 * d);
-            if (!sure) refine(on, s, d, len);
-            const double bpm = 60.0 / (d * 4), beat = 4 * d, bar = 4 * beat;
+            if (!sure) {
+                refine(on, s, d, len);
+                // swing / ternaire : la grille en triolets s'ajuste mieux (sinon le tempo glisse)
+                const double d3 = 4 * d / 3;
+                if (onGrid(on, s, d3, len, false) > onGrid(on, s, d, len, false) + 0.05) {
+                    double s3 = s0, t3 = 4 * (60.0 / b0 / 4) / 3;
+                    refine(on, s3, t3, len);
+                    s = s3;
+                    d = t3 * 3 / 4;
+                }
+            }
+            const double bpm = 60.0 / (d * 4), quarter = 4 * d, beat = pulseQ * quarter, bar = QB * quarter;
             // coups sur la grille (droite ou ternaire : le meilleur des deux)
-            const double grid = std::max(onGrid(on, s, d, len, false), onGrid(on, s, beat / 3, len, false));
+            const double grid = std::max(onGrid(on, s, d, len, false), onGrid(on, s, quarter / 3, len, false));
             // grosse caisse sur les temps, et sur le premier temps des mesures
             const double kickBeat = onGrid(on, s, beat, len, true, 0.018);
             const double kickBar = onGrid(on, s, bar, len, true, 0.02);
@@ -163,15 +203,18 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
             double startHit = 0;
             for (const auto& o : on)
                 if (std::abs(o.t - s) < 0.02) startHit = std::max(startHit, o.w * (o.kick ? 1.0 : 0.6));
-            // une loop bien coupée finit pile sur une mesure
+            // une loop bien coupée finit pile sur une mesure (ou ne dépasse que de sa réverbération)
             const double nb = (dur - s) / bar;
             double lenFit = 0;
-            for (int n : {1, 2, 4, 8, 16, 32})
-                if (std::abs(nb - n) < 0.02 * n + 0.01) lenFit = 1;
+            for (int n : {1, 2, 4, 8, 16, 32}) {
+                lenFit = std::max(lenFit, gauss((dur - s) - n * bar, 0.02));  // pile N mesures (à 20 ms près)
+                if (lenFit < 0.7 && nb > n && nb - n < 0.75 && tailLike(s + n * bar)) lenFit = 0.7;
+            }
             // accord avec le tempo trouvé par l'analyse (et préférence pour les tempos entiers)
             const double agree = bpm0 > 0 ? gauss(bpm / bpm0 - 1, 0.01) : 0.5;
-            const double score = grid + 0.35 * kickBeat + (maxKick > 0 ? 0.2 * kickBar : 0) + 0.3 * startHit + 0.15 * lenFit +
-                                 0.15 * agree - 0.4 * std::max(0.0, s - off - 0.05) / std::max(0.2, bar);
+            const double shift = std::max(0.0, s - off - 0.02) / std::max(0.2, quarter);
+            const double score = grid + 0.35 * kickBeat + (maxKick > 0 ? 0.2 * kickBar : 0) + 0.3 * startHit + 0.3 * lenFit +
+                                 0.15 * agree - 0.5 * shift;
             if (score > best) {
                 best = score;
                 g.start = s;
@@ -181,6 +224,29 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
         }
     }
     g.start = attack(a, std::max(0.0, g.start));
+    // fichier coupé pile sur N mesures à partir du premier temps : c'est la longueur qui donne le tempo exact
+    // (seulement si le son va jusqu'au bout : pas de silence ni de queue qui s'éteint à la fin)
+    bool fullEnd = false;
+    {
+        double all = 0, end = 0;
+        const int nEnd = std::min(a.frames(), a.rate * 3 / 100);
+        for (int i = 0; i < a.frames(); ++i) {
+            const double v = 0.5 * (a.L[(size_t)i] + a.R[(size_t)i]);
+            all += v * v;
+            if (i >= a.frames() - nEnd) end += v * v;
+        }
+        fullEnd = nEnd > 0 && std::sqrt(end / nEnd) > 0.15 * std::sqrt(all / a.frames());
+    }
+    if (!sure && fullEnd)
+        for (int n : {1, 2, 4, 8, 16, 32}) {
+            const double b = n * QB * 60.0 / (dur - g.start);
+            if (std::abs(b / g.bpm - 1) < 0.004) {
+                // seulement si les coups tombent au moins aussi bien sur cette grille-là, jusqu'au bout
+                const double span = dur - g.start;
+                if (onGrid(on, g.start, 15.0 / b, span, false) >= onGrid(on, g.start, 15.0 / g.bpm, span, false) - 0.005) g.bpm = b;
+                break;
+            }
+        }
     // tempos de studio : nombres entiers, sinon demis (si la grille n'en souffre pas)
     bool rounded = false;
     {
@@ -197,7 +263,7 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
     }
     if (!rounded) g.bpm = std::round(g.bpm * 100) / 100;
     // 6. longueur : le plus grand nombre de mesures (1, 2, 4, 8, 16) qui tient dans le son
-    const double bar = 4 * 60.0 / g.bpm, avail = dur - g.start;
+    const double bar = QB * 60.0 / g.bpm, avail = dur - g.start;
     g.bars = 1;
     for (int n : {16, 8, 4, 2, 1})
         if (n * bar <= avail + std::max(0.03, 0.02 * bar)) {
@@ -214,7 +280,7 @@ thread_local int tHintShift = 0, tHintLen = 0;
 
 bool rotate(Audio& a, int s, int len, bool wrap = true) {
     const int n = a.frames();
-    if (s <= 0 || len <= s || s + len > n + 1 || len < a.rate / 4) return false;
+    if (s < 0 || s + len > n + a.rate / 40 || len < a.rate / 4) return false;  // (quelques ms de moins : la fin du fichier)
     len = std::min(len, n - s);
     Audio out = a;
     out.L.assign(a.L.begin() + s, a.L.begin() + s + len);
@@ -263,19 +329,43 @@ bool alignToDownbeat(Audio& a) {
         g = fitGrid(a, "", false);
     }
     if (g.bpm <= 0 || g.bars <= 0 || g.onGrid < (longTrack ? 0.5 : 0.6)) return false;
-    const double bar = 4 * 60.0 / g.bpm;
-    if (g.start < 0.008 || g.start > (longTrack ? 1.0 : 0.5) * bar) return false;
+    const double bar = g.barQuarters * 60.0 / g.bpm;
+    if (g.start > (longTrack ? 1.0 : 0.5) * bar) return false;
     const double rest = a.seconds() - g.start;
     if (longTrack) {
+        if (g.start < 0.008) return false;
         // on garde un nombre entier de mesures : le retour au début tombe aussi sur le temps
         const double want = std::floor(rest / bar + 0.02) * bar;
         if (want < 8 * bar) return false;
         // (la suite du morceau n'est pas une queue de réverb : rien n'est replié)
         return rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate), false);
     }
-    // loop : le reste doit faire pile N mesures, sinon le silence fait partie du rythme (un soupir voulu)
-    const double want = g.bars * bar;
-    if (std::abs(rest - want) > std::max(0.012, 0.01 * bar)) return false;
+    // loop : N mesures pile à partir du premier temps. Ce qui dépasse doit n'être qu'une queue de réverbération
+    // (plus faible, qui s'éteint) : elle est repliée sur le début. Sinon le silence fait partie du rythme.
+    const double want = g.bars * bar, extra = rest - want;
+    const double tol = std::max(0.012, 0.01 * bar);
+    if (extra < -tol) return false;
+    // quelques ms de trop sans décalage : repliées seulement si le tempo trouvé est un tempo de studio (entier ou
+    // demi) — alors la longueur exacte est sûre ; sinon c'est la longueur du fichier qui fait foi
+    const bool studio = std::abs(g.bpm * 2 - std::round(g.bpm * 2)) < 1e-6;
+    if (extra <= tol) return (g.start >= 0.008 || (studio && extra > 0.004)) && rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate));
+    if (extra > std::max(0.95 * bar, 1.6)) return false;
+    // une queue : aucun nouveau coup après les N mesures (le son ne fait que s'éteindre)
+    const int hop = std::max(1, a.rate / 100);
+    std::vector<float> env((size_t)(n / hop + 1), 0.f);
+    float peak = 0;
+    for (int i = 0; i < n; ++i) {
+        const float v = 0.5f * std::abs(a.L[(size_t)i] + a.R[(size_t)i]);
+        env[(size_t)(i / hop)] = std::max(env[(size_t)(i / hop)], v);
+        peak = std::max(peak, v);
+    }
+    const size_t from = (size_t)std::lround((g.start + want) * 100) + 3;
+    for (size_t f = from; f < env.size(); ++f) {
+        const float before = std::min({env[f - 1], env[f - 2], env[f - 3]});
+        if (env[f] > 0.15f * peak && env[f] > 1.8f * before) {  // un vrai coup : pas une simple queue
+            return false;
+        }
+    }
     return rotate(a, (int)std::lround(g.start * a.rate), (int)std::lround(want * a.rate));
 }
 

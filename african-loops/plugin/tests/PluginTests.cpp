@@ -440,6 +440,19 @@ int main(int argc, char** argv) {
                 waitFor([] { return false; }, 150);
                 snapshot(*ed, shots.getChildFile("18_parametres.png"));
                 sp->setVisible(false);
+                // la loop qui joue est ouverte d'office dans MODIFIER UNE LOOP, et l'éditeur la suit quand elle change
+                {
+                    const auto a1 = dir.getChildFile("Worship/Praise Drums.wav"), a2 = dir.getChildFile("Afrobeats/Lagos Street.wav");
+                    proc->loadLoopAsync(a1);
+                    waitFor([&] { auto c = proc->current(); return c && c->file == a1; }, 10000);
+                    le->setVisible(true);
+                    le->toFront(false);
+                    CHECK(waitFor([&] { return !le->busy() && le->current() == a1; }, 15000), "éditeur : la loop qui joue n'est pas ouverte");
+                    proc->loadLoopAsync(a2);
+                    CHECK(waitFor([&] { return !le->busy() && le->current() == a2; }, 15000), "éditeur : il ne suit pas la loop qui joue");
+                    snapshot(*ed, shots.getChildFile("19_modifier_loop_qui_joue.png"));
+                    le->setVisible(false);
+                }
                 // une loop avec un décompte aux baguettes (4 coups), puis le beat à 96 BPM
                 Audio g;
                 std::string err;
@@ -487,14 +500,15 @@ int main(int argc, char** argv) {
                 f.copyFileTo(f2);
                 CHECK(le->open(f2) && waitFor([&] { return !le->busy(); }, 15000), "éditeur : deuxième loop");
                 juce::File saved;
-                CHECK(le->save(false, &saved) && saved == f2, "éditeur : enregistrement dans la loop");
+                CHECK(le->save(false, &saved) && saved == f2, "éditeur : enregistrement dans la loop (%s, éditeur : %s, occupé %d)", le->statusText().toRawUTF8(), le->current().getFileName().toRawUTF8(), (int)le->busy());
                 CHECK(le->startSeconds() == 0 && std::abs(le->tempo() - 72) < 0.01, "éditeur : après enregistrement, début %.3f", le->startSeconds());
                 Audio cut;
                 CHECK(loadWAV(f2.getFullPathName().toStdString(), cut, err) && std::abs(cut.seconds() - 16 * beat) < 0.01 && cut.metaBPM == 72,
                       "loop enregistrée : %.3f s, %.2f BPM", cut.seconds(), cut.metaBPM);
                 const auto other = dir.getChildFile("Afrobeats/Lagos Street.wav");
                 CHECK(le->open(other) && waitFor([&] { return !le->busy(); }, 15000) && le->current() == other,
-                      "éditeur : impossible de modifier une autre loop après un enregistrement");
+                      "éditeur : impossible de modifier une autre loop après un enregistrement (éditeur : %s, joue : %s)",
+                      le->current().getFileName().toRawUTF8(), proc->current() ? proc->current()->file.getFileName().toRawUTF8() : "-");
                 CHECK(std::abs(le->tempo() - 104) < 0.01 && le->startSeconds() < 0.002 && le->lengthBars() == 4,
                       "éditeur : Lagos Street calée à %.2f BPM, début %.3f, %d mesures", le->tempo(), le->startSeconds(), le->lengthBars());
                 waitFor([&] { return !proc->isScanning(); }, 20000);
