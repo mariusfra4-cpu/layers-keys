@@ -1,0 +1,24 @@
+SPACEPAD by JB Praise - version 1.0.0
+=====================================
+
+Lecteur de pads et de crowds pour les musiciens en direct et la louange.
+Application, plugin VST3 (Windows et Mac) et Audio Unit (Mac).
+
+INSTALLER
+- Windows : double-cliquez sur Spacepad-Setup-1.0.0.exe.
+  Si Windows dit « Windows a protégé votre ordinateur » :
+  « Informations complémentaires » puis « Exécuter quand même ».
+- Mac : double-cliquez sur Spacepad-1.0.0.pkg (Apple Silicon et Intel).
+  Si le Mac refuse : clic droit (ou Ctrl + clic) sur le fichier, puis « Ouvrir ».
+
+ACTIVER
+1. Ouvrez Spacepad : l'écran « Autoriser Spacepad sur cet ordinateur » s'affiche.
+2. Appuyez sur « Copier » et envoyez le code (JBS-...) à JB Praise.
+3. Collez la clé reçue et appuyez sur ACTIVER.
+   Ou « Essayer 3 jours » pour l'essai gratuit.
+
+VOS PADS
+Ajoutez le dossier de la librairie de pads JB Praise (lien donné avec votre
+achat) : onglet PADS > « Dossier... », ou glissez le dossier sur la fenêtre.
+
+Toutes les explications, avec les images : Guide-Spacepad.pdf

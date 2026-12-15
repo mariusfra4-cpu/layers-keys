@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Spacepad — Guide d'utilisation</title>
+<style>
+@font-face { font-family: "Jost"; font-weight: 500; src: url("../../resources/fonts/Jost-Medium.ttf"); }
+@font-face { font-family: "Jost"; font-weight: 700; src: url("../../resources/fonts/Jost-Bold.ttf"); }
+@font-face { font-family: "Michroma"; src: url("../../resources/fonts/Michroma-Regular.ttf"); }
+@page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+:root { --ink: #16203a; --muted: #5b6780; --accent: #1e8fc4; --amber: #c98a1d; --line: #dde3ee; --soft: #f3f6fb; }
+* { box-sizing: border-box; }
+body { font-family: "Jost", sans-serif; font-weight: 500; color: var(--ink); font-size: 11pt; line-height: 1.42; margin: 0; }
+h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+h2 { font-size: 18pt; margin: 0 0 8pt; padding-top: 4pt; border-bottom: 2px solid var(--accent); padding-bottom: 4pt; page-break-after: avoid; }
+h3 { font-size: 13pt; margin: 14pt 0 4pt; color: var(--accent); page-break-after: avoid; }
+p { margin: 0 0 7pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+li { margin-bottom: 3pt; }
+b { font-weight: 700; }
+.section { page-break-before: always; }
+figure { margin: 8pt 0 10pt; page-break-inside: avoid; }
+figure img { max-width: 100%; max-height: 92mm; border-radius: 8px; border: 1px solid var(--line); display: block; margin: 0 auto; }
+figcaption { font-size: 9.5pt; color: var(--muted); margin-top: 3pt; }
+.tip { background: var(--soft); border-left: 4px solid var(--accent); padding: 7pt 10pt; border-radius: 4px; margin: 8pt 0; page-break-inside: avoid; }
+.warn { background: #fff6e6; border-left: 4px solid var(--amber); padding: 7pt 10pt; border-radius: 4px; margin: 8pt 0; page-break-inside: avoid; }
+.key { display: inline-block; border: 1px solid #b9c4d8; border-bottom-width: 2px; border-radius: 4px; padding: 0 5pt; font-size: 10pt; background: #fff; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 10.5pt; page-break-inside: avoid; }
+td, th { border: 1px solid var(--line); padding: 3pt 6pt; vertical-align: top; text-align: left; }
+th { background: var(--soft); font-weight: 700; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+         background: radial-gradient(ellipse at 50% 40%, #2b3a6b 0%, #0b1020 70%); color: #eef2fa; border-radius: 10px; }
+.cover .logo { font-family: "Michroma"; font-size: 40pt; letter-spacing: 12pt; margin-right: -12pt; }
+.cover .by { font-weight: 700; letter-spacing: 6pt; font-size: 11pt; color: #9fb0d0; margin-top: 6pt; }
+.cover .t { font-size: 20pt; font-weight: 700; margin-top: 34pt; }
+.cover .s { font-size: 12pt; color: #b9c6e2; margin-top: 8pt; max-width: 120mm; }
+.cover img { width: 150mm; border-radius: 8px; margin-top: 26pt; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.toc li { margin-bottom: 2pt; }
+.link { background: #eaf6ee; border-left: 4px solid #2ea35b; padding: 8pt 10pt; border-radius: 4px; margin: 8pt 0; }
+.small { font-size: 9.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="logo">SPACEPAD</div>
+  <div class="by">BY JB PRAISE</div>
+  <div class="t">Guide d'utilisation</div>
+  <div class="s">Le lecteur de pads et de crowds pour les musiciens en direct et la louange. Application, VST3 et Audio Unit, Windows et Mac.</div>
+  <img src="img/ecran.jpg" alt="">
+</div>
+
+<div class="section">
+<h2>Sommaire</h2>
+<ol class="toc">
+  <li>Installer Spacepad</li>
+  <li>Activer la licence (ou essayer 3 jours)</li>
+  <li>Ajouter vos pads et vos crowds</li>
+  <li>L'écran principal</li>
+  <li>Les effets</li>
+  <li>Les crowds</li>
+  <li>La setlist et le mode scène</li>
+  <li>Clavier MIDI et pédales</li>
+  <li>Spacepad dans Ableton, Logic Pro et les autres logiciels</li>
+  <li>Paramètres</li>
+  <li>Questions fréquentes</li>
+</ol>
+
+<h3>Ce qu'il y a dans le paquet</h3>
+<ul>
+  <li><b>Windows</b> : <b>Spacepad-Setup-1.0.0.exe</b> (application + plugin VST3) et ce guide.</li>
+  <li><b>Mac</b> : <b>Spacepad-1.0.0.pkg</b> (application + VST3 + Audio Unit, Apple Silicon et Intel) et ce guide.</li>
+</ul>
+<div class="link"><b>Librairie de pads JB Praise</b> : le lien de téléchargement vous est donné avec votre achat. Décompressez-la dans un dossier, puis ajoutez ce dossier dans Spacepad (chapitre 3).</div>
+
+<h2 style="margin-top:18pt">1. Installer Spacepad</h2>
+<h3>Windows</h3>
+<ol>
+  <li>Double-cliquez sur <b>Spacepad-Setup-1.0.0.exe</b>.</li>
+  <li>Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>.</li>
+  <li>Suivez l'assistant. Spacepad s'installe dans <i>Program Files</i>, le plugin dans <i>Common Files\VST3</i>, avec un raccourci sur le Bureau.</li>
+</ol>
+<h3>Mac</h3>
+<ol>
+  <li>Double-cliquez sur <b>Spacepad-1.0.0.pkg</b>.</li>
+  <li>Si le Mac refuse de l'ouvrir : clic droit (ou Ctrl + clic) sur le fichier, puis <b>Ouvrir</b>. Ou : Réglages Système → Confidentialité et sécurité → <b>Ouvrir quand même</b>.</li>
+  <li>L'installateur met l'application dans <i>Applications</i>, le VST3 et l'Audio Unit dans <i>/Library/Audio/Plug-Ins</i>.</li>
+</ol>
+<div class="tip">Une mise à jour s'installe par-dessus l'ancienne version : vos librairies, votre setlist et vos réglages sont gardés.</div>
+</div>
+
+<div class="section">
+<h2>2. Activer la licence</h2>
+<p>Au premier lancement, Spacepad affiche l'écran <b>Autoriser Spacepad sur cet ordinateur</b>.</p>
+<figure><img src="img/licence.jpg" alt=""><figcaption>L'écran d'activation : le code de l'ordinateur, la case pour la clé, l'essai de 3 jours.</figcaption></figure>
+<ol>
+  <li>Appuyez sur <b>Copier</b> pour copier le code de cet ordinateur (il commence par <b>JBS-</b>).</li>
+  <li>Envoyez ce code à JB Praise (WhatsApp, e-mail).</li>
+  <li>Vous recevez une clé de licence : copiez-la, collez-la dans la case et appuyez sur <b>ACTIVER</b>.</li>
+</ol>
+<p>Une clé correspond à un ordinateur. L'application et les plugins (VST3, AU) de cet ordinateur sont activés en même temps.</p>
+<div class="tip"><b>Essayer 3 jours</b> : Spacepad marche complètement pendant 3 jours. Le temps restant s'affiche en haut ; un clic dessus rouvre l'écran d'activation.</div>
+<div class="warn">« Cette clé ne correspond pas au code de cet ordinateur » : la clé a été faite pour un autre code. Renvoyez exactement le code affiché sur cet ordinateur.</div>
+</div>
+
+<div class="section">
+<h2>3. Ajouter vos pads et vos crowds</h2>
+<p>Spacepad joue vos propres fichiers audio (WAV, AIFF, MP3, FLAC, OGG…). Une <b>librairie</b> est un dossier de sons.</p>
+<ol>
+  <li>Choisissez l'onglet <b>PADS</b> (ou <b>CROWDS</b>) à gauche.</li>
+  <li>Appuyez sur <b>Dossier…</b> et choisissez le dossier, ou sur <b>Fichiers…</b> pour quelques sons. Vous pouvez aussi <b>glisser</b> des dossiers et des fichiers sur la fenêtre.</li>
+  <li>Spacepad analyse les sons et vous montre ce qu'il a trouvé, puis <b>Enregistrer</b>.</li>
+</ol>
+<figure><img src="img/analyse.jpg" alt=""><figcaption>Après l'analyse : les tonalités trouvées. En pointillés, une tonalité absente, jouée en transposant le son le plus proche.</figcaption></figure>
+<h3>Comment Spacepad trouve la tonalité de chaque pad</h3>
+<ul>
+  <li>D'abord par le <b>nom du fichier</b> : « Pad C.wav », « Pad Am.wav », « Worship F# major.wav », « Pad Do mineur.wav »…</li>
+  <li>Sinon, il <b>écoute le son</b> et reconnaît l'accord.</li>
+  <li>Les dossiers « Major » / « Minor » (ou « Majeur » / « Mineur ») rangent les pads dans PADS MAJEURS et PADS MINEURS.</li>
+</ul>
+<p>En haut de l'écran s'affiche le <b>nom du dossier</b> du pad qui joue : renommez vos dossiers comme vous voulez les voir.</p>
+<div class="tip">Les librairies sont communes à l'application et aux plugins : ajoutées une fois, elles sont partout. Pour en supprimer une : Paramètres → <b>Librairies</b> (vos fichiers restent sur l'ordinateur).</div>
+</div>
+
+<div class="section">
+<h2>4. L'écran principal</h2>
+<figure><img src="img/ecran.jpg" alt=""></figure>
+<table>
+  <tr><th style="width:32%">Élément</th><th>Rôle</th></tr>
+  <tr><td>Barre du haut</td><td>Le nom du dossier du pad et la tonalité jouée. Le voyant vert s'allume quand Spacepad sonne.</td></tr>
+  <tr><td>Master</td><td>Volume général de Spacepad (de −60 à +6 dB).</td></tr>
+  <tr><td>Les 12 tonalités (cercle)</td><td>Un clic joue la tonalité ; le pad arrive en douceur (1 seconde) puis passe d'une tonalité à l'autre en fondu. Recliquer sur la tonalité jouée l'arrête.</td></tr>
+  <tr><td>Crochet (flèches rondes)</td><td>Passe de majeur à mineur et inversement.</td></tr>
+  <tr><td>PLAY / STOP</td><td>Lance ou arrête le pad dans la tonalité choisie.</td></tr>
+  <tr><td>LOOP</td><td>Le pad tourne en boucle sans fin, sans qu'on entende la reprise.</td></tr>
+  <tr><td>FIN</td><td>Fin du chant : tout descend doucement (durée réglable dans Paramètres).</td></tr>
+  <tr><td>TOUT ARRÊTER</td><td>Arrête le pad et les crowds.</td></tr>
+  <tr><td>PAD ⟷ CROWD</td><td>Dosage entre le pad et les crowds.</td></tr>
+  <tr><td>Plein écran (4 coins)</td><td>Mode scène : grandes touches, lisibles de loin.</td></tr>
+  <tr><td>Roue dentée</td><td>Paramètres.</td></tr>
+</table>
+<h3>Rentrer les côtés</h3>
+<p>Les petites poignées avec une flèche, au bord des librairies (à gauche) et des effets (à droite), font rentrer ou sortir chaque côté. Spacepad garde votre choix.</p>
+<figure><img src="img/cotes_rentres.jpg" alt=""><figcaption>Les deux côtés rentrés : seulement les tonalités et le transport.</figcaption></figure>
+<h3>Mélanger deux pads (A et B)</h3>
+<p>Dans la liste des pads, <b>A</b> choisit le pad principal, <b>B</b> un deuxième pad mélangé au premier. Le curseur <b>Mélange de deux pads</b> dose A et B.</p>
+</div>
+
+<div class="section">
+<h2>5. Les effets</h2>
+<figure><img src="img/effets.jpg" alt=""></figure>
+<table>
+  <tr><th style="width:26%">Effet pad</th><th>Ce qu'il fait</th></tr>
+  <tr><td>Shimmer</td><td>Ajoute une octave aiguë brillante, comme une lumière au-dessus du pad.</td></tr>
+  <tr><td>Warm</td><td>Adoucit les aigus : un son plus chaud.</td></tr>
+  <tr><td>Air</td><td>Ajoute de l'air et de la brillance.</td></tr>
+  <tr><td>Reverb</td><td>Espace, comme dans une grande salle.</td></tr>
+  <tr><td>Chorus</td><td>Élargit et fait onduler le son.</td></tr>
+  <tr><td>Delay</td><td>Échos calés sur le tempo (Temps, TAP).</td></tr>
+  <tr><td>Motion</td><td>Fait bouger le son lentement.</td></tr>
+  <tr><td>Width</td><td>Largeur stéréo.</td></tr>
+  <tr><td>Sub oct.</td><td>Ajoute l'octave grave.</td></tr>
+  <tr><td>Low cut</td><td>Retire les basses (utile avec un bassiste).</td></tr>
+  <tr><td>Attack / Fondu</td><td>Temps d'arrivée du pad / temps du fondu entre deux tonalités.</td></tr>
+  <tr><td>Vol. Pad / Vol. Crowd</td><td>Volume du pad et des crowds.</td></tr>
+  <tr><td>FREEZE</td><td>Fige le son tel qu'il est (nappe tenue).</td></tr>
+  <tr><td>SWELL</td><td>Le volume respire lentement.</td></tr>
+</table>
+<p><b>EFFETS CROWD</b> donne les réglages de chaque crowd : distance, mouvement, chorus, delay, reverb, largeur, low cut. Ils sont gardés pour chaque son.</p>
+<div class="tip">Les effets sont calculés dans Spacepad : quand vous enregistrez le son dans votre logiciel de musique, ils sont enregistrés aussi.</div>
+</div>
+
+<div class="section">
+<h2>6. Les crowds</h2>
+<p>Les crowds sont des ambiances (foule, applaudissements, salle, effets de louange) qui se jouent en plus du pad.</p>
+<figure><img src="img/crowds.jpg" alt=""></figure>
+<ul>
+  <li><b>Jouer dans</b> : Crowd 1 ou Crowd 2. Deux crowds peuvent jouer en même temps.</li>
+  <li>Recherche, tri, catégories, <b>favoris</b> (étoile).</li>
+  <li><b>Lié au pad</b> : le crowd démarre et s'arrête avec le pad. <b>Suit la tonalité</b> : le crowd est transposé dans la tonalité du pad.</li>
+  <li><b>Écouter seul</b> : coupe le pad pour écouter les crowds.</li>
+</ul>
+<h3>Le mode CROWD au centre</h3>
+<p>En haut à gauche du centre, <b>PAD / CROWD</b> remplace la galaxie par une grande salle avec vos crowds en grandes cases.</p>
+<figure><img src="img/mode_crowd.jpg" alt=""></figure>
+</div>
+
+<div class="section">
+<h2>7. La setlist et le mode scène</h2>
+<p>L'onglet <b>SETLIST</b> prépare les chants du culte ou du concert : pour chaque chant, la tonalité, les pads et les crowds.</p>
+<figure><img src="img/setlist.jpg" alt=""></figure>
+<ul>
+  <li><b>+ Ajouter</b> enregistre le réglage actuel comme un chant.</li>
+  <li><b>CHANT SUIVANT</b> passe au chant suivant en fondu (aussi à la pédale).</li>
+</ul>
+<h3>Mode scène</h3>
+<p>Le bouton plein écran (4 coins) ouvre le mode scène : grandes touches, le chant en cours et le suivant, faciles à toucher sur un écran tactile.</p>
+<figure><img src="img/scene.jpg" alt=""></figure>
+</div>
+
+<div class="section">
+<h2>8. Clavier MIDI et pédales</h2>
+<figure><img src="img/param_midi.jpg" alt=""></figure>
+<ul>
+  <li><b>Zone de commande</b> : une octave de votre clavier choisit la tonalité (par défaut C2 à B2). Le reste du clavier reste libre pour jouer. <b>Définir la zone</b> : appuyez puis jouez la première note de la zone.</li>
+  <li>Chaque action (Jouer / arrêter, Chant suivant, Majeur ⇄ mineur, Freeze, Swell, Fin du chant, Tout arrêter, volumes…) se branche sur une pédale ou un bouton : <b>Assigner</b>, puis appuyez sur la pédale.</li>
+</ul>
+<div class="tip">Dans un logiciel de musique, armez la piste de Spacepad (ou mettez le moniteur sur « In ») pour qu'il reçoive le clavier et les pédales.</div>
+</div>
+
+<div class="section">
+<h2>9. Spacepad dans Ableton, Logic Pro et les autres logiciels</h2>
+<p>Insérez <b>Spacepad</b> comme instrument sur une piste MIDI (VST3 sous Windows et Mac, Audio Unit dans Logic Pro et GarageBand).</p>
+<h3>Enregistrer vos actions</h3>
+<ul>
+  <li><b>Ableton Live</b> : allumez <b>Automation Arm</b> (à côté du bouton d'enregistrement), puis enregistrez. Chaque action (tonalité, majeur/mineur, Play/Stop, chants, crowds), faite à la souris, au clavier MIDI, à la pédale ou par la setlist, devient une automation de Spacepad, rejouée même fenêtre fermée.</li>
+  <li><b>Logic Pro</b> : appuyez sur Enregistrer ; Spacepad garde vos actions (voyant ENREG.) et les rejoue à la lecture. Ou utilisez l'automation de Logic (mode Latch).</li>
+</ul>
+<h3>Enregistrer le son</h3>
+<ol>
+  <li>Créez une piste audio.</li>
+  <li>Entrée de la piste (« Audio From ») : la piste de Spacepad (Post FX ou Post Mixer).</li>
+  <li>Armez la piste audio et enregistrez. La qualité est identique au son de Spacepad, effets compris.</li>
+</ol>
+<h3>Sortie Crowds séparée</h3>
+<p>Activez la sortie « Crowds » du plugin : le pad sort sur la sortie principale et les crowds sur leur propre sortie, pour l'ingénieur du son.</p>
+<figure><img src="img/param_enregistrement.jpg" alt=""></figure>
+</div>
+
+<div class="section">
+<h2>10. Paramètres</h2>
+<figure><img src="img/param_apparence.jpg" alt=""></figure>
+<table>
+  <tr><th style="width:28%">Page</th><th>Ce qu'on y règle</th></tr>
+  <tr><td>Apparence</td><td>Couleur principale, thème (Nuit, Minuit bleu, Graphite, Clair), fond animé, luminosité et vitesse, visualiseur, noms des notes (C D E ou Do Ré Mi), <b>taille de l'interface</b>, <b>taille des écritures</b> (Normale, Grande, Très grande), animations, langue, fond du mode CROWD.</td></tr>
+  <tr><td>MIDI &amp; pédales</td><td>Zone de commande et pédales (chapitre 8).</td></tr>
+  <tr><td>Sons &amp; sorties</td><td>Durée de « Fin du chant », copie des sons dans Spacepad, exporter / importer vos librairies vers un autre ordinateur.</td></tr>
+  <tr><td>Librairies</td><td>Liste de vos librairies : afficher le dossier, supprimer.</td></tr>
+  <tr><td>Enregistrement</td><td>Enregistrement avec le logiciel de musique (automatique ou désactivé), liste des actions enregistrées.</td></tr>
+</table>
+<figure><img src="img/param_sons.jpg" alt=""></figure>
+</div>
+
+<div class="section">
+<h2>11. Questions fréquentes</h2>
+<h3>Je n'entends rien</h3>
+<ul>
+  <li>Vérifiez que Spacepad est activé (ou en essai) et que le Master n'est pas tout en bas.</li>
+  <li>Choisissez une librairie de pads (PADS MAJEURS ou PADS MINEURS) et une tonalité.</li>
+  <li>Application seule : vérifiez la carte son dans les réglages audio de l'application.</li>
+</ul>
+<h3>Mon logiciel de musique ne trouve pas Spacepad</h3>
+<ul>
+  <li>Windows : le VST3 est dans <i>C:\Program Files\Common Files\VST3</i>. Relancez la recherche des plugins.</li>
+  <li>Mac : Logic Pro → Réglages → Plug-in Manager → Réinitialiser et rescanner. Ableton : activez « Use Audio Units » / « VST3 » dans les préférences.</li>
+</ul>
+<h3>Une tonalité manque dans ma librairie</h3>
+<p>Spacepad la joue en transposant le son le plus proche (en pointillés après l'analyse). Ajoutez le fichier manquant pour un son naturel.</p>
+<h3>J'ai changé d'ordinateur</h3>
+<p>Paramètres → Sons &amp; sorties → <b>Exporter mes librairies</b> sur une clé USB, puis <b>Importer</b> sur le nouvel ordinateur. La licence : envoyez le code du nouvel ordinateur à JB Praise.</p>
+<h3>Désinstaller</h3>
+<p>Windows : Paramètres → Applications → Spacepad → Désinstaller. Mac : l'application <b>Désinstaller Spacepad</b> dans Applications. Vos librairies et votre setlist sont gardées.</p>
+<p class="small" style="margin-top:24pt">Spacepad by JB Praise · version 1.0.0</p>
+</div>
+
+</body>
+</html>

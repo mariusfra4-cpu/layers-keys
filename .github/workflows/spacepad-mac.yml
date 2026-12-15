@@ -114,6 +114,12 @@ jobs:
           mkdir -p /tmp/o
           cp -R /tmp/splogs/* /tmp/o/ 2>/dev/null || true
           cp spacepad/dist/Spacepad-*.pkg /tmp/o/ 2>/dev/null || true
+          # paquet complet (comme African Loops) : installateur + guide d'utilisation + lisez-moi
+          if ls spacepad/dist/Spacepad-*.pkg >/dev/null 2>&1; then
+            mkdir -p /tmp/paquet/Spacepad
+            cp spacepad/dist/Spacepad-*.pkg spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
+            ditto -c -k --keepParent /tmp/paquet/Spacepad /tmp/o/Spacepad-Mac.zip
+          fi
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-spacepad-mac-tmp
           git rm -rf . >/dev/null 2>&1 || true

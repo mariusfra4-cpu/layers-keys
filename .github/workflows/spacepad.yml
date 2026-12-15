@@ -133,6 +133,12 @@ jobs:
           mkdir -p /tmp/o
           cp -r /c/splogs/* /tmp/o/ 2>/dev/null || true
           cp spacepad/installer/windows/Spacepad-Setup-*.exe /tmp/o/ 2>/dev/null || true
+          # paquet complet (comme African Loops) : installateur + guide d'utilisation + lisez-moi
+          if ls spacepad/installer/windows/Spacepad-Setup-*.exe >/dev/null 2>&1; then
+            mkdir -p /tmp/paquet/Spacepad
+            cp spacepad/installer/windows/Spacepad-Setup-*.exe spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
+            (cd /tmp/paquet && 7z a -tzip /tmp/o/Spacepad-Windows.zip Spacepad > /dev/null)
+          fi
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-spacepad-win-tmp
           git rm -rf . >/dev/null 2>&1 || true
