@@ -87,7 +87,12 @@ func sgn(d int) float64 {
 	return -1
 }
 
-func (u *UI) reg(r region) { u.regions = append(u.regions, r) }
+func (u *UI) reg(r region) {
+	if r.row == 0 {
+		r.row = u.regRow
+	}
+	u.regions = append(u.regions, r)
+}
 
 func (u *UI) hover(r rect) bool { return u.ov == nil && r.has(u.mx, u.my) }
 
@@ -614,6 +619,8 @@ func dbText(v float64) string {
 
 func (u *UI) drawRow(c *Canvas, i int) {
 	ch := u.eng.ch[i]
+	u.regRow = i + 1 // tout ce qui est cliquable sur cette ligne appartient à la piste i
+	defer func() { u.regRow = 0 }()
 	u.accCol = trackCols[i] // pan, octave, transpo : à la couleur de la piste
 	defer func() { u.accCol = 0 }()
 	x, y := rowX, rowY0+i*(rowH+rowGap)

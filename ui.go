@@ -65,6 +65,7 @@ type region struct {
 	up    func(x, y int)
 	wheel func(d int)
 	dbl   func()
+	row   int // élément d'une ligne de piste : numéro de la piste + 1 (0 = aucune)
 }
 
 type blackKey struct {
@@ -177,6 +178,7 @@ type UI struct {
 
 	sel     int
 	regions []region
+	regRow  int // pendant le dessin d'une ligne de piste : numéro de la piste + 1
 	noReg   bool
 	active  *region
 	dragY   int
@@ -832,6 +834,9 @@ func (u *UI) MouseDown(x, y int) {
 			return
 		}
 		u.lastID, u.lastT = r.id, now
+		if r.row > 0 && u.ov == nil {
+			u.sel = r.row - 1 // toucher un réglage d'une piste la sélectionne : EQ, EFFETS et FILTRE suivent
+		}
 		rr := r
 		u.active = &rr
 		if r.down != nil {
