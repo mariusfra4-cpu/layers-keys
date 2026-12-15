@@ -351,17 +351,19 @@ void Header::paint (juce::Graphics& g)
     juce::String libName = lib ? (folder.isNotEmpty() ? folder : lib->name).toUpperCase()
                                : (mode == 1 ? L ("AUCUNE LIBRAIRIE DE PADS MINEURS", "NO MINOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MENORES")
                                             : L ("AUCUNE LIBRAIRIE DE PADS MAJEURS", "NO MAJOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MAYORES"));
-    juce::String sub = U ("PAD \xc2\xb7 ") + keyText (proc.currentKey()).toUpperCase() + " " + modeWord (mode).toUpperCase();
+    // en haut : seulement le nom du dossier, bien au milieu (rien à côté)
+    juce::String sub;
     if (! lib) sub = L ("Choisissez-en une dans la Pad Library", "Pick one in the Pad Library", "Elige una en la Pad Library");
     // nom et tonalité bien centrés au milieu de la barre
     auto f1 = theme::ui (17.0f, 1);
     auto fs = theme::ui (13.0f);
     const auto full = lcd.reduced (44, 0);
     const float w1 = juce::jmin (full.getWidth() * 0.55f, juce::GlyphArrangement::getStringWidth (f1, libName) + 4);
-    const float ws = juce::jmin (full.getWidth() - w1 - 16, juce::GlyphArrangement::getStringWidth (fs, sub) + 4);
-    const float x0 = juce::jmax (full.getX(), lcd.getCentreX() - (w1 + 16 + ws) / 2);
+    const float ws = sub.isEmpty() ? 0.0f : juce::jmin (full.getWidth() - w1 - 16, juce::GlyphArrangement::getStringWidth (fs, sub) + 4);
+    const float gap = sub.isEmpty() ? 0.0f : 16.0f;
+    const float x0 = juce::jmax (full.getX(), lcd.getCentreX() - (w1 + gap + ws) / 2);
     auto nameArea = juce::Rectangle<float> (x0, full.getY(), w1, full.getHeight());
-    auto tr = juce::Rectangle<float> (x0 + w1, full.getY(), 16 + ws, full.getHeight());
+    auto tr = juce::Rectangle<float> (x0 + w1, full.getY(), gap + ws, full.getHeight());
     const auto nameCol = lib ? theme::accentLight : theme::amber;
     const juce::String key = libName + juce::String ((int) nameCol.getARGB());
     if (key != nameText || ! nameImg.isValid() || std::abs (nameScale - px) > 0.01f || nameW != juce::roundToInt (nameArea.getWidth()))
@@ -376,7 +378,7 @@ void Header::paint (juce::Graphics& g)
     g.drawImage (nameImg, nameArea.expanded (10));
     g.setColour (lib ? juce::Colour (0xff7f8ca6) : theme::amber.withAlpha (0.8f));
     g.setFont (fs);
-    g.drawText (sub, tr.withTrimmedLeft (16), juce::Justification::centredLeft, true);
+    if (sub.isNotEmpty()) g.drawText (sub, tr.withTrimmedLeft (gap), juce::Justification::centredLeft, true);
     // démo en cours : temps restant (toucher ouvre l'écran d'activation)
     float pillRight = lcd.getRight() - 130;
     demoPill = {};
