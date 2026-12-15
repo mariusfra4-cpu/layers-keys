@@ -1147,10 +1147,14 @@ func (u *UI) keysRegion(n int) {
 
 func (u *UI) keysFooter(c *Canvas) {
 	u.drawWheels(c)
-	u.buttonC(c, "teacher", rect{956, kbY + whiteH + 4, 126, 16}, T("MODE PROFESSEUR"), u.teacher, colGold, colDark, fontXs, func() {
-		u.teacher = !u.teacher
-		u.markDirty()
-	})
+	tr := rect{956, kbY + whiteH + 4, 126, 16}
+	tc, tt := uint32(0x2a3039), uint32(colText2)
+	if u.teacher || u.hover(tr) {
+		tc, tt = colGold, colDark
+	}
+	c.RRect(float64(tr.x), float64(tr.y), float64(tr.w), float64(tr.h), 8, tc, 1)
+	c.Text(tr.x, tr.y, tr.w, tr.h, T("MODE PROFESSEUR"), fontXs, tt, 1)
+	u.reg(region{r: tr, id: "teacher", down: func(int, int) { u.teacher = !u.teacher; u.markDirty() }})
 	hint := "Espace = sustain  ·  Échap = tout arrêter"
 	c.Text(kbX-8, kbY+whiteH+6, 250, 14, hint, fontXs, colText2, 0)
 	if featExtras { // lecteur audio et pads continus : retirés de cette version

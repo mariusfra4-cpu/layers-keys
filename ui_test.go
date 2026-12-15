@@ -165,8 +165,13 @@ func TestUIDefaultsAndKeys(t *testing.T) {
 func TestUIChannelControls(t *testing.T) {
 	u, _, e := newTestUI(t, "")
 	ch := e.ch[0]
-	clickID(t, u, "oct0+")
-	clickID(t, u, "oct0+")
+	// bouton d'octave rotatif : on monte l'aiguille de 2 crans à la souris
+	drawUI(u)
+	kx, ky := centre(u.find("oct0").r)
+	u.MouseMove(kx, ky, false)
+	u.MouseDown(kx, ky)
+	u.MouseMove(kx, ky-47, true)
+	u.MouseUp(kx, ky-47)
 	clickID(t, u, "tr0-")
 	if ch.Oct != 2 || ch.Trans != -1 {
 		t.Fatalf("octave/transpo : %d %d", ch.Oct, ch.Trans)
