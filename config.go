@@ -37,6 +37,7 @@ type ChanCfg struct {
 	ATOff  bool            `json:"atoff,omitempty"` // aftertouch désactivé pour cette piste
 	Zone   [2]int          `json:"zone,omitempty"`  // split : plage de notes [basse, haute] ; [0, 0] = tout le clavier
 	P      [nParam]float64 `json:"p"`
+	FX     *FXCfg          `json:"fx,omitempty"` // égaliseur et effets de la piste (absent dans les anciens presets)
 }
 
 type PresetCfg struct {
@@ -138,6 +139,9 @@ func cleanName(n string, max int) string {
 
 func (c *ChanCfg) sanitize() {
 	c.Label = cleanName(c.Label, 28)
+	if c.FX != nil {
+		c.FX.sanitize()
+	}
 	c.Vol = clampf(c.Vol, -60, volMax)
 	c.Pan = clampf(c.Pan, -1, 1)
 	c.Oct = clamp(c.Oct, -3, 3)

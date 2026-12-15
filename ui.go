@@ -345,6 +345,8 @@ func (u *UI) snapshot() [nCh]ChanCfg {
 		s[i] = ChanCfg{Label: u.labels[i], Src: u.srcCfg[i], Vol: ch.Vol, Pan: ch.Pan, Oct: ch.Oct, Trans: ch.Trans,
 			Mute: ch.Mute, Solo: ch.Solo, Hold: ch.Hold, Pedal: ch.Pedal, Filter: ch.Filter, ModFX: ch.ModFX, ATOff: !ch.AT, P: ch.P,
 			Zone: rangeZone(ch.KeyLo, ch.KeyHi)}
+		fx := *u.fxAt(i) // copie : l'EQ et les effets de chaque piste sont gardés avec le preset
+		s[i].FX = &fx
 	}
 	return s
 }
@@ -364,6 +366,16 @@ func (u *UI) applySetup(s [nCh]ChanCfg) {
 		ch.KeyLo, ch.KeyHi = zoneRange(cc.Zone)
 		u.eng.SetHold(i, cc.Hold)
 		u.eng.SetPedalAware(i, cc.Pedal)
+		// l'EQ et les effets enregistrés avec cette piste. Piste vide jamais enregistrée : réglages d'origine.
+		// Ancien preset (sans EQ enregistré) avec un son : on garde ceux de la piste, comme avant.
+		if cc.FX != nil || cc.Src.Kind == "" {
+			fx := defaultFX()
+			if cc.FX != nil {
+				fx = *cc.FX
+			}
+			*u.fxAt(i) = fx
+			u.eng.SetFX(i, fx)
+		}
 		if u.srcCfg[i] != cc.Src || (cc.Src.Kind != "" && u.eng.ch[i].src == nil && !u.isLoading(i)) {
 			u.loadSource(i, cc.Src)
 		}
