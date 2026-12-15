@@ -203,6 +203,11 @@ jobs:
       - name: Publier (branche ci-african-loops-mac)
         run: |
           mkdir -p /tmp/o && cp African-Loops-Pro-1.0.0.pkg African-Loops-Pro-Mac.zip JB-Generateur-de-cles-Mac.zip /tmp/o/
+          # zip de téléchargement : installateur + guide + installation (comme Layers Keys)
+          Z="AFRICAN LOOPS PRO 1.0.0"; mkdir -p "/tmp/dl/$Z"
+          cp African-Loops-Pro-1.0.0.pkg african-loops/docs/Guide-African-Loops-Pro-1.0.0-FR-EN.pdf \
+             african-loops/docs/Installation-African-Loops-Pro-Mac-1.0.0.pdf "/tmp/dl/$Z/"
+          (cd /tmp/dl && ditto -c -k --keepParent "$Z" /tmp/o/AFRICAN_LOOPS_PRO_MAC_1.0.0.zip)
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-african-loops-mac-tmp
           git rm -rf . > /dev/null 2>&1 || true

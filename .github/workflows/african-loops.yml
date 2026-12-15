@@ -152,13 +152,18 @@ jobs:
           mkdir -p gen && cp "build/JBKeygen_artefacts/Release/JB Generateur de cles.exe" gen/
           7z a -tzip /tmp/JB-Generateur-de-cles-Windows.zip ./gen/* > /dev/null
           cp african-loops/installer/African-Loops-Pro-Setup-1.0.0.exe /tmp/
+          # zip de téléchargement : installateur + guide + installation (comme Layers Keys)
+          Z="AFRICAN LOOPS PRO 1.0.0"; mkdir -p "/tmp/dl/$Z"
+          cp african-loops/installer/African-Loops-Pro-Setup-1.0.0.exe african-loops/docs/Guide-African-Loops-Pro-1.0.0-FR-EN.pdf \
+             african-loops/docs/Installation-African-Loops-Pro-Windows-1.0.0.pdf "/tmp/dl/$Z/"
+          (cd /tmp/dl && 7z a -tzip /tmp/AFRICAN_LOOPS_PRO_WIN_1.0.0.zip "$Z" > /dev/null)
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-african-loops-tmp
           git rm -rf . > /dev/null 2>&1 || true
           git clean -fdxq
-          cp /tmp/African-Loops-Pro-Windows.zip /tmp/African-Loops-Pro-Setup-1.0.0.exe /tmp/JB-Generateur-de-cles-Windows.zip .
+          cp /tmp/African-Loops-Pro-Windows.zip /tmp/African-Loops-Pro-Setup-1.0.0.exe /tmp/JB-Generateur-de-cles-Windows.zip /tmp/AFRICAN_LOOPS_PRO_WIN_1.0.0.zip .
           echo "run $GITHUB_RUN_ID - $GITHUB_SHA" > run.txt
-          git add African-Loops-Pro-Windows.zip African-Loops-Pro-Setup-1.0.0.exe JB-Generateur-de-cles-Windows.zip run.txt
+          git add African-Loops-Pro-Windows.zip African-Loops-Pro-Setup-1.0.0.exe JB-Generateur-de-cles-Windows.zip AFRICAN_LOOPS_PRO_WIN_1.0.0.zip run.txt
           git commit -qm "African Loops Pro Windows $GITHUB_RUN_ID"
           git push -f origin HEAD:refs/heads/ci-african-loops
 

@@ -5,6 +5,7 @@
 #include "../SetLive.h"
 #include "../Lang.h"
 #include "../FxPage.h"
+#include "../AudioOut.h"
 #include "../LicencePanel.h"
 #include "../Licence.h"
 #include "../SetLive.h"
@@ -475,8 +476,47 @@ int lecture(const juce::File& outDir, const juce::File& file) {
 }
 
 // --video : film d'une minute de tous les écrans (en anglais), images + son réel + légendes
+// carte son simulée (captures du guide : la page SORTIE AUDIO telle qu'on la voit sur un PC)
+struct FakeDevice : juce::AudioIODevice {
+    FakeDevice(const juce::String& n) : juce::AudioIODevice(n, "Windows Audio") {}
+    juce::StringArray getOutputChannelNames() override { return {"Speaker 1", "Speaker 2", "Out 3", "Out 4"}; }
+    juce::StringArray getInputChannelNames() override { return {}; }
+    juce::Array<double> getAvailableSampleRates() override { return {44100.0, 48000.0}; }
+    juce::Array<int> getAvailableBufferSizes() override { return {128, 256, 512}; }
+    int getDefaultBufferSize() override { return 256; }
+    juce::String open(const juce::BigInteger&, const juce::BigInteger& out, double sr, int bs) override {
+        rate = sr > 0 ? sr : 48000; buf = bs > 0 ? bs : 256; outs = out; opened = true; return {};
+    }
+    void close() override { opened = false; }
+    bool isOpen() override { return opened; }
+    void start(juce::AudioIODeviceCallback*) override { playing = true; }
+    void stop() override { playing = false; }
+    bool isPlaying() override { return playing; }
+    juce::String getLastError() override { return {}; }
+    int getCurrentBufferSizeSamples() override { return buf; }
+    double getCurrentSampleRate() override { return rate; }
+    int getCurrentBitDepth() override { return 24; }
+    juce::BigInteger getActiveOutputChannels() const override { return outs; }
+    juce::BigInteger getActiveInputChannels() const override { return {}; }
+    int getOutputLatencyInSamples() override { return 0; }
+    int getInputLatencyInSamples() override { return 0; }
+    bool hasControlPanel() const override { return false; }
+    double rate = 48000; int buf = 256; juce::BigInteger outs; bool opened = false, playing = false;
+};
+struct FakeType : juce::AudioIODeviceType {
+    FakeType() : juce::AudioIODeviceType("Windows Audio") {}
+    void scanForDevices() override {}
+    juce::StringArray getDeviceNames(bool input) const override { return input ? juce::StringArray() : juce::StringArray{"Speakers (Realtek Audio)", "Focusrite USB"}; }
+    int getDefaultDeviceIndex(bool) const override { return 0; }
+    int getIndexOfDevice(juce::AudioIODevice* d, bool) const override { return d ? getDeviceNames(false).indexOf(d->getName()) : -1; }
+    bool hasSeparateInputsAndOutputs() const override { return true; }
+    juce::AudioIODevice* createDevice(const juce::String& out, const juce::String&) override {
+        return new FakeDevice(out.isEmpty() ? juce::String("Speakers (Realtek Audio)") : out);
+    }
+};
+
 // --ecrans : chaque écran, en français et en anglais, dans les trois tailles d'écriture (recherche des textes qui se chevauchent)
-int ecrans(const juce::File& outDir) {
+int ecrans(const juce::File& outDir, bool guide) {
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops Ecrans");
     dir.deleteRecursively();
     struct L { const char* path; double bpm; int bars; };
@@ -489,6 +529,9 @@ int ecrans(const juce::File& outDir) {
     unsigned seed = 7;
     for (auto& l : loops) writeLoop(dir.getChildFile(juce::String::fromUTF8(l.path)), l.bpm, l.bars, seed++);
     auto f = [&](const char* p) { return dir.getChildFile(juce::String::fromUTF8(p)); };
+    if (guide)  // pour le guide : des noms de loops ordinaires
+        f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav")
+            .moveFileTo(f("Gospel / Eglise/Gospel Sunday Service 100bpm.wav"));
     outDir.createDirectory();
     AfricanLoopsProcessor proc;
     proc.setPlayConfigDetails(0, 2, 48000, 512);
@@ -503,14 +546,23 @@ int ecrans(const juce::File& outDir) {
             std::this_thread::sleep_for(std::chrono::microseconds(10667));
         }
     });
+    juce::AudioDeviceManager dm;  // page SORTIE AUDIO comme dans le logiciel autonome
+    if (guide) {
+        dm.addAudioDeviceType(std::make_unique<FakeType>());
+        dm.setCurrentAudioDeviceType("Windows Audio", true);
+        dm.initialiseWithDefaultDevices(0, 2);
+        audioout::setProvider([&dm] { return &dm; });
+    }
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
     proc.scanFolderAsync(dir);
     waitFor([&] { return !proc.isScanning(); }, 60000);
     if (auto* styles = findChild<juce::ListBox>(*ed, "styles")) styles->selectRow(1);
-    proc.loadLoopAsync(f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav"));
+    proc.loadLoopAsync(guide ? f("Highlife/Ghana Highlife Classic 118bpm.wav")
+                             : f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav"));
     waitFor([&] { return !proc.isLoading(); }, 20000);
     proc.setPlaying(true);
+    if (guide) setParam(proc, ids::sendFx, 1);
     pause(800);
     auto* sp = findChild<SettingsPage>(*ed);
     auto* fx = findChild<FxPage>(*ed);
@@ -519,14 +571,14 @@ int ecrans(const juce::File& outDir) {
     auto* lic = findChild<LicencePanel>(*ed);
     auto shot = [&](const juce::String& name) {
         pause(250);
-        snapshot(*ed, outDir.getChildFile(name + ".png"));
+        snapshot(*ed, outDir.getChildFile(name + ".png"), guide ? 2.0f : 1.0f);
     };
     auto only = [&](juce::Component* c) {
         for (juce::Component* x : std::initializer_list<juce::Component*>{sp, fx, le, live, lic})
             if (x) x->setVisible(x == c);
         if (c) c->toFront(false);
     };
-    for (int size = 0; size < 3; ++size)
+    for (int size = 0; size < (guide ? 1 : 3); ++size)
         for (auto id : {lang::Fr, lang::En}) {
             ui::setTextSize(size);
             lang::set(id);
@@ -539,6 +591,11 @@ int ecrans(const juce::File& outDir) {
                 set.rows[0].pads = {f("Highlife/Ghana Highlife Classic 118bpm.wav").getFullPathName(),
                                     f("Gospel / Eglise/Un nom de loop vraiment tres long pour voir si le texte deborde 100bpm.wav").getFullPathName(),
                                     f("Zben/Zben Kinshasa 140bpm.wav").getFullPathName()};
+                if (guide) {
+                    set.rows[0].pads[1] = f("I Love/I Love Ghana Praise 120bpm.wav").getFullPathName();
+                    set.rows[1].pads = {f("Worship/Worship Praise Night 72bpm.wav").getFullPathName(), f("Afrobeat/Afrobeat Lagos 104bpm.wav").getFullPathName()};
+                    set.rows[2].pads = {f("Coupe-Decale/Coupe-Decale Abidjan 128bpm.wav").getFullPathName()};
+                }
                 live->set() = set;
                 only(live);
                 shot(tag + "02_set_live");
@@ -579,6 +636,7 @@ int ecrans(const juce::File& outDir) {
     run = false;
     audio.join();
     ed.reset();
+    audioout::setProvider(nullptr);
     dir.deleteRecursively();
     return 0;
 }
@@ -771,7 +829,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
     if (argc > 2 && juce::String(argv[2]) == "--video") return video(shots);
-    if (argc > 2 && juce::String(argv[2]) == "--ecrans") return ecrans(shots);
+    if (argc > 2 && juce::String(argv[2]) == "--ecrans") return ecrans(shots, argc > 3 && juce::String(argv[3]) == "guide");
     if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
 
     // un dossier de loops comme celui d'un musicien
