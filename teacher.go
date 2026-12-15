@@ -7,21 +7,21 @@ import "fmt"
 // et affichent le nom de la note et le degré. ◀ ▶ décalent la zone jouée par le clavier MIDI.
 const (
 	tLo, tHi = 21, 108
-	tWW      = 19 // largeur d'une touche blanche
+	tWW      = 22 // largeur d'une touche blanche
 	tWH      = 92
-	tBW, tBH = 12, 56
+	tBW, tBH = 14, 58
 )
 
 func isBlackPC(pc int) bool { return pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10 }
 
 func (u *UI) drawTeacher(c *Canvas) {
-	fx, fy, fw, fh := float64(kbX-8), float64(kbY-8), 1024.0, float64(whiteH+14)
+	fx, fy, fw, fh := 12.0, float64(kbY-8), float64(WinW-24), float64(whiteH+14) // toute la largeur : les molettes sont rangées
 	c.Glow(fx, fy+2, fw, fh, 10, 10, 0x000000, 0.5)
 	c.RRectGrad(fx, fy, fw, fh, 10, colGoldHi, colGoldDim, 1)
 	c.RRectGrad(fx+1.5, fy+1.5, fw-3, fh-3, 9, 0x131a27, 0x05070b, 1)
 
 	// barre du haut
-	bx, by := kbX, kbY-2
+	bx, by := 28, kbY-2
 	c.RRect(float64(bx), float64(by), 132, 20, 10, colGold, 1)
 	c.Text(bx, by, 132, 20, T("MODE PROFESSEUR"), fontXs, colDark, 1)
 	lo := lowNote + 12*u.teachOct

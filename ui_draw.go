@@ -314,8 +314,7 @@ func (u *UI) Draw(c *Canvas) {
 		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
 	if reuse { // fond recopié : le clavier reste en direct (les notes jouées s'allument tout de suite)
-		n := len(u.whites)
-		c.glassLive(36, kbY-20, max(kbX+n*whiteW+20, WinW-8)-36, whiteH+40, func() { // le clavier, les molettes et PÉDALE
+		c.glassLive(8, kbY-20, WinW-16, whiteH+40, func() { // le clavier, les molettes et PÉDALE
 			u.drawKeyboard(c)
 			u.drawSplitMarker(c)
 			c.FlushText()
@@ -1146,7 +1145,9 @@ func (u *UI) keysRegion(n int) {
 }
 
 func (u *UI) keysFooter(c *Canvas) {
-	u.drawWheels(c)
+	if !u.teacher {
+		u.drawWheels(c)
+	}
 	tr := rect{956, kbY + whiteH + 4, 126, 16}
 	tc, tt := uint32(0x2a3039), uint32(colText2)
 	if u.teacher || u.hover(tr) {
