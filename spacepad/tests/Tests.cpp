@@ -2018,6 +2018,23 @@ static void testAbletonGestures()
     p.stopAll();
 }
 
+// En haut de l'écran : le nom du dossier du pad (pas le nom du son), sans les dossiers de rangement
+static void testFolderName()
+{
+    section ("Nom du dossier en haut de l'ecran");
+    const juce::String root = "/x/Mes Pads/Pads JB Praise";
+    CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Em.wav"), root) == "Pads JB Praise", "son dans le dossier de la librairie : nom du dossier");
+    CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Minor/Em.wav"), root) == "Pads JB Praise", "sous-dossier Minor saute");
+    CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Celeste/Majeur/C.wav"), root) == "Celeste", "sous-dossier nomme (Celeste) affiche, Majeur saute");
+    SpacepadProcessor p;
+    p.prepareToPlay (48000, 256);
+    for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
+    p.setMode (0); p.pressKey (2);
+    p.waitIdleForTests (3000);
+    CHECK (p.padFolderName() == "Warm Pad", "en jeu : nom du dossier affiche (" << p.padFolderName() << "), pas le nom du son (" << p.padSoundName() << ")");
+    p.stopAll();
+}
+
 static void testDawRecording()
 {
     section ("Enregistrement automatique avec le logiciel de musique");
@@ -2231,6 +2248,7 @@ int main (int argc, char** argv)
     testStress (root);
     testLibraryAndKeys();
     testHostValueKept();
+    testFolderName();
     testAbletonGestures();
     testDawRecording();
     testLicence (tmp);

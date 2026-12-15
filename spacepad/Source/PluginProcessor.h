@@ -119,6 +119,8 @@ public:
     bool midiActivity() { return midiSeen.exchange (false); }
     bool loopOn() const;
     juce::String padSoundName() const;
+    juce::String padFolderName() const;      // nom du dossier du pad (affiché en haut, à la place du nom du son)
+    static juce::String displayFolder (const juce::File& soundFile, const juce::String& libFolder);
 
     LibraryStore& libraries() { return store; }
     SampleLoader& loader() { return sampleLoader; }
@@ -247,7 +249,7 @@ private:
     std::atomic<float> level { 0 };
     std::atomic<bool> midiSeen { false };
     std::atomic<bool> lastLoop { true };
-    juce::String padSoundNow;
+    juce::String padSoundNow, padFolderNow;
     std::atomic<int> pendingLoads { 0 };
 
     // MIDI

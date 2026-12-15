@@ -346,16 +346,22 @@ void Header::paint (juce::Graphics& g)
 
     const int mode = proc.currentMode();
     auto lib = proc.libraries().find (proc.padLibraryId());
-    juce::String libName = lib ? lib->name.toUpperCase()
+    // en haut : le nom du dossier du pad (comme il est nommé sur l'ordinateur), pas le nom du son
+    const auto folder = proc.padFolderName();
+    juce::String libName = lib ? (folder.isNotEmpty() ? folder : lib->name).toUpperCase()
                                : (mode == 1 ? L ("AUCUNE LIBRAIRIE DE PADS MINEURS", "NO MINOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MENORES")
                                             : L ("AUCUNE LIBRAIRIE DE PADS MAJEURS", "NO MAJOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MAYORES"));
     juce::String sub = U ("PAD \xc2\xb7 ") + keyText (proc.currentKey()).toUpperCase() + " " + modeWord (mode).toUpperCase();
-    if (proc.padActive() && proc.padSoundName().isNotEmpty() && lib) sub << U (" \xc2\xb7 ") << proc.padSoundName();
     if (! lib) sub = L ("Choisissez-en une dans la Pad Library", "Pick one in the Pad Library", "Elige una en la Pad Library");
-    auto tr = lcd.reduced (44, 0).withTrimmedRight (110);
+    // nom et tonalité bien centrés au milieu de la barre
     auto f1 = theme::ui (17.0f, 1);
-    const float w1 = juce::jmin (tr.getWidth() * 0.6f, juce::GlyphArrangement::getStringWidth (f1, libName) + 4);
-    auto nameArea = tr.removeFromLeft (w1);
+    auto fs = theme::ui (13.0f);
+    const auto full = lcd.reduced (44, 0);
+    const float w1 = juce::jmin (full.getWidth() * 0.55f, juce::GlyphArrangement::getStringWidth (f1, libName) + 4);
+    const float ws = juce::jmin (full.getWidth() - w1 - 16, juce::GlyphArrangement::getStringWidth (fs, sub) + 4);
+    const float x0 = juce::jmax (full.getX(), lcd.getCentreX() - (w1 + 16 + ws) / 2);
+    auto nameArea = juce::Rectangle<float> (x0, full.getY(), w1, full.getHeight());
+    auto tr = juce::Rectangle<float> (x0 + w1, full.getY(), 16 + ws, full.getHeight());
     const auto nameCol = lib ? theme::accentLight : theme::amber;
     const juce::String key = libName + juce::String ((int) nameCol.getARGB());
     if (key != nameText || ! nameImg.isValid() || std::abs (nameScale - px) > 0.01f || nameW != juce::roundToInt (nameArea.getWidth()))
@@ -369,12 +375,8 @@ void Header::paint (juce::Graphics& g)
     g.setOpacity (1.0f);
     g.drawImage (nameImg, nameArea.expanded (10));
     g.setColour (lib ? juce::Colour (0xff7f8ca6) : theme::amber.withAlpha (0.8f));
-    g.setFont (theme::ui (13.0f));
+    g.setFont (fs);
     g.drawText (sub, tr.withTrimmedLeft (16), juce::Justification::centredLeft, true);
-    const bool loop = proc.loopOn();
-    g.setColour (loop ? juce::Colour (0xffffcf8a) : theme::muted);
-    g.setFont (theme::ui (13.0f, 1));
-    g.drawText (loop ? "LOOP ON" : "LOOP OFF", lcd.withTrimmedRight (20).removeFromRight (100), juce::Justification::centredRight);
     // démo en cours : temps restant (toucher ouvre l'écran d'activation)
     float pillRight = lcd.getRight() - 130;
     demoPill = {};

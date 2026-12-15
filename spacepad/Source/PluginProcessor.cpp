@@ -475,6 +475,30 @@ bool SpacepadProcessor::missingPadLibrary() const { return store.find (padLibrar
 juce::String SpacepadProcessor::crowdSoundName (int s) const { const juce::ScopedLock sl (stateLock); return crowdName[s & 1]; }
 juce::String SpacepadProcessor::crowdLibraryId (int s) const { const juce::ScopedLock sl (stateLock); return crowdLib[s & 1]; }
 juce::String SpacepadProcessor::padSoundName() const { const juce::ScopedLock sl (stateLock); return padSoundNow; }
+// nom de dossier à afficher : le dossier du son, en sautant les dossiers de rangement (« Major », « Mineur »…)
+juce::String SpacepadProcessor::displayFolder (const juce::File& soundFile, const juce::String& libFolder)
+{
+    static const juce::StringArray generic { "major", "majors", "majeur", "majeurs", "minor", "minors", "mineur", "mineurs", "maj", "min",
+                                             "wav", "wavs", "audio", "samples", "sons", "sounds", "keys", "tonalites", "pads" };
+    const juce::File root (libFolder);
+    auto d = soundFile.getParentDirectory();
+    while (generic.contains (d.getFileName().toLowerCase().trim()) && d != root && d.getParentDirectory() != d && d.isAChildOf (root))
+        d = d.getParentDirectory();
+    if (generic.contains (d.getFileName().toLowerCase().trim()) && root.getFileName().isNotEmpty()) return root.getFileName();
+    return d.getFileName();
+}
+
+juce::String SpacepadProcessor::padFolderName() const
+{
+    {
+        const juce::ScopedLock sl (stateLock);
+        if (padOn.load() && padFolderNow.isNotEmpty()) return padFolderNow;
+    }
+    // à l'arrêt : le dossier de la librairie choisie
+    if (auto lib = store.find (padLibraryId()))
+        return lib->folder.isNotEmpty() ? juce::File (lib->folder).getFileName() : lib->name;
+    return {};
+}
 
 void SpacepadProcessor::startPadKey (int key, int mode, bool fromSilence)
 {
@@ -495,7 +519,12 @@ void SpacepadProcessor::startPadKey (int key, int mode, bool fromSilence)
         auto slot = l.slotFor (key, mode);
         auto* s = l.sound (slot.sound);
         if (s == nullptr) { ch.stop (0.6f); return; }
-        if (isA) { const juce::ScopedLock sl (stateLock); padSoundNow = s->name; }
+        if (isA)
+        {
+            const juce::ScopedLock sl (stateLock);
+            padSoundNow = s->name;
+            padFolderNow = displayFolder (juce::File (s->path), l.folder);   // nom du dossier (affiché en haut)
+        }
         ++pendingLoads;
         sampleLoader.request (s->path, [this, gen, slot, attack, xf, loop, fromSilence, &ch] (std::shared_ptr<const SampleData> d)
         {
