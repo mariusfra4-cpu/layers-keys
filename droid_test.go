@@ -168,7 +168,7 @@ func TestDroidMainScreen(t *testing.T) {
 	droidShot(t, d, "principal")
 	l, tp, s := d.Layout()
 	// jouer sur le clavier de l'écran principal avec 2 doigts
-	kx, ky := float64(kbX+whiteW*10+whiteW/2), float64(kbY+100)
+	kx, ky := float64(kbX+whiteW*10+whiteW/2), float64(kbY+whiteH-10)
 	d.Touch(touchDown, 0, l+kx*s, tp+ky*s)
 	d.Touch(touchDown, 1, l+(kx+3*whiteW)*s, tp+ky*s)
 	d.sync()

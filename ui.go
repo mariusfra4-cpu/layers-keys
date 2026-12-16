@@ -18,14 +18,15 @@ const (
 	WinW = 1200
 	WinH = 744
 
-	kbX      = 150
-	kbY      = 568 // un espace sous le panneau de droite (volume, réverbération)
-	whiteW   = 28
-	whiteH   = 118
-	blackW   = 17
-	blackH   = 78
-	lowNote  = 36
-	highNote = 96
+	// clavier fin de 88 touches (La0 à Do8), sur presque toute la largeur ; molettes fines à gauche
+	kbX      = 88
+	kbY      = 590 // un espace libre au-dessus du clavier, sous les pistes
+	whiteW   = 21
+	whiteH   = 96
+	blackW   = 14
+	blackH   = 60
+	lowNote  = 21
+	highNote = 108
 
 	rowX, rowY0, rowW, rowH, rowGap = 16, 124, 800, 48, 4
 	panX, panY, panW, panH          = 832, 124, 352, 428

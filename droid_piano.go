@@ -18,7 +18,7 @@ type pianoState struct {
 
 func (s *pianoState) init() {
 	s.vis = 14
-	s.first = 7 // Do 3
+	s.first = float64(whiteIndex(48)) // Do 3
 }
 
 func (d *droidApp) pianoClamp() {
@@ -255,3 +255,16 @@ func (d *droidApp) pianoUp(id int, p *dPtr, x, y int) {
 	d.mainUp(id, p, x, y)
 	d.Invalidate()
 }
+
+// whiteIndex : numéro de la touche blanche d'une note dans le clavier de l'écran (de lowNote à highNote)
+func whiteIndex(note int) int {
+	i := 0
+	for n := lowNote; n < note; n++ {
+		if !isBlackPC(n % 12) {
+			i++
+		}
+	}
+	return i
+}
+
+func isBlackPC(pc int) bool { return pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10 }
