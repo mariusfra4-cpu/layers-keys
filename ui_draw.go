@@ -910,13 +910,16 @@ func (u *UI) drawKeyboard(c *Canvas) {
 		}
 	}
 	k = hmix(hmix(k, bits[0]), bits[1])
+	k = hmix(k, uint64(u.eng.octave+8))
 	c.Memo("keyboard", k, int(fx)-12, int(fy)-12, int(fw)+24, int(fh)+26, func() { u.keysPix(c, fx, fy, fw, fh) })
 	wc := curWhite()
 	for _, w := range u.whites {
-		if w%12 == 0 {
+		if w%12 == 0 && !u.lit(w) {
 			c.Text(u.whiteX[w]-6, kbY+whiteH-14, whiteW+11, 12, u.noteName(w), fontXs, wc.label, 1)
 		}
 	}
+	u.drawLitNames(c)
+	u.drawZoneBar(c)
 	u.keysInput(c, n)
 }
 
@@ -934,7 +937,10 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	for _, w := range u.whites {
 		x := u.whiteX[w]
 		top, bot := wc.top, wc.bot
-		on := u.counts[w] > 0
+		if !u.inZone(w) { // hors de la zone jouée par le clavier MIDI : touche grisée
+			top, bot = lerpColor(top, 0x6b6456, 0.3), lerpColor(bot, 0x6b6456, 0.3)
+		}
+		on := u.lit(w)
 		if on {
 			top, bot = oc.light, oc.base
 			c.Glow(float64(x), float64(kbY), whiteW-1, whiteH-4, 3, 14, oc.base, 0.35)
@@ -948,7 +954,10 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	}
 	for _, b := range u.blacks {
 		top, bot := bc.top, bc.bot
-		on := u.counts[b.note] > 0
+		if !u.inZone(b.note) {
+			top, bot = lerpColor(top, 0x6b6456, 0.25), lerpColor(bot, 0x6b6456, 0.25)
+		}
+		on := u.lit(b.note)
 		if on {
 			top, bot = oc.bHi, oc.bLo
 			c.Glow(float64(b.r.x), float64(b.r.y), float64(b.r.w), float64(b.r.h), 3, 12, oc.base, 0.4)
@@ -975,13 +984,13 @@ func (u *UI) keysInput(c *Canvas, n int) {
 func (u *UI) keysRegion(n int) {
 	u.reg(region{r: rect{kbX, kbY, n * whiteW, whiteH}, id: "keys",
 		down: func(x, y int) {
-			if k := u.keyAt(x, y); k >= 0 {
+			if k := u.mouseKey(x, y); k >= 0 {
 				u.mouseNote = k
 				u.press(1, k, mouseVel(y))
 			}
 		},
 		drag: func(x, y int) {
-			k := u.keyAt(x, y)
+			k := u.mouseKey(x, y)
 			if k != u.mouseNote {
 				if u.mouseNote >= 0 {
 					u.release(1, u.mouseNote)
