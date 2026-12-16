@@ -313,7 +313,7 @@ func (u *UI) Draw(c *Canvas) {
 		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
 	if reuse { // fond recopié : le clavier reste en direct (les notes jouées s'allument tout de suite)
-		c.glassLive(0, kbY-20, WinW, whiteH+40, func() { // le clavier, les molettes et PÉDALE
+		c.glassLive(0, kbFrameTop-14, WinW, kbY+whiteH+20-kbFrameTop+14, func() { // le clavier, les molettes et PÉDALE
 			u.drawKeyboard(c)
 			u.drawSplitMarker(c)
 			c.FlushText()
@@ -899,7 +899,7 @@ func (u *UI) drawPanel(c *Canvas) {
 
 func (u *UI) drawKeyboard(c *Canvas) {
 	n := len(u.whites)
-	fx, fy, fw, fh := float64(kbX-8), float64(kbY-8), float64(n*whiteW+16), float64(whiteH+14)
+	fx, fy, fw, fh := float64(kbX-8), float64(kbFrameTop), float64(n*whiteW+16), float64(kbY+whiteH+6-kbFrameTop)
 	// les touches ne changent que quand une note est jouée ou lâchée : le dessin est gardé en mémoire
 	k := hmix(1469598103934665603, uint64(look.on)<<16|uint64(look.white)<<8|uint64(look.black))
 	k = hmix(k, uint64(n))
@@ -914,7 +914,7 @@ func (u *UI) drawKeyboard(c *Canvas) {
 	wc := curWhite()
 	for _, w := range u.whites {
 		if w%12 == 0 {
-			c.Text(u.whiteX[w], kbY+whiteH-18, whiteW-1, 12, fmt.Sprintf("C%d", w/12-1), fontXs, wc.label, 1)
+			c.Text(u.whiteX[w]-6, kbY+whiteH-14, whiteW+11, 12, u.noteName(w), fontXs, wc.label, 1)
 		}
 	}
 	u.keysInput(c, n)
@@ -1109,8 +1109,8 @@ func (u *UI) wheel(c *Canvas, id string, r rect, v float64, lit bool, setFromY f
 }
 
 func (u *UI) drawWheels(c *Canvas) {
-	pr := rect{10, kbY + 2, 18, whiteH - 4}
-	mr := rect{48, kbY + 2, 18, whiteH - 4}
+	pr := rect{10, kbFrameTop + 12, 18, kbY + whiteH - kbFrameTop - 12}
+	mr := rect{48, kbFrameTop + 12, 18, kbY + whiteH - kbFrameTop - 12}
 	h := float64(pr.h)
 	fromY := func(r rect, y int) float64 { return clamp01(1 - (float64(y)-float64(r.y))/h) }
 	bend := float64(u.eng.Bend())
