@@ -911,6 +911,7 @@ func (u *UI) drawKeyboard(c *Canvas) {
 	}
 	k = hmix(hmix(k, bits[0]), bits[1])
 	k = hmix(k, uint64(u.eng.octave+8))
+	k = hmix(k, u.keysMotion())
 	c.Memo("keyboard", k, int(fx)-12, int(fy)-12, int(fw)+24, int(fh)+26, func() { u.keysPix(c, fx, fy, fw, fh) })
 	wc := curWhite()
 	for _, w := range u.whites {
@@ -929,6 +930,7 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	c.RRectGrad(fx, fy, fw, fh, 10, colGoldHi, colGoldDim, 1) // liseré doré
 	c.RRectGrad(fx+1.5, fy+1.5, fw-3, fh-3, 9, 0x131a27, 0x05070b, 1)
 	oc := curOnCol() // couleur des touches jouées (Personnalisation)
+	now := u.now()
 	// touches crème, plates et fines (dessin de la maquette 1.0.2)
 	c.NoTheme = true
 	for _, w := range u.whites {
@@ -941,9 +943,19 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 		if on {
 			top, bot = lerpColor(oc.base, 0xffffff, 0.35), oc.base
 		}
-		c.VGrad(x, kbY, whiteW-1, whiteH, top, bot)
+		d, _ := u.keyDepth(w, now)
+		lip := int(math.Round(6 * (1 - d))) // tranche avant (épaisseur de la touche) : cachée quand la touche est au fond
+		c.VGrad(x, kbY, whiteW-1, whiteH-lip, lerpColor(top, 0x6e675c, 0.28*d), lerpColor(bot, 0x6e675c, 0.12*d))
+		if lip > 0 {
+			c.VGrad(x, kbY+whiteH-lip, whiteW-1, lip, lerpColor(bot, 0x4a443a, 0.35), lerpColor(bot, 0x2a2620, 0.7))
+		}
+		if d > 0 { // la touche descend sous le cadre et entre ses voisines : ombres en haut et sur les côtés
+			c.VGrad(x, kbY, whiteW-1, int(3+10*d), lerpColor(top, 0x1a1712, 0.6*d), lerpColor(top, 0x6e675c, 0.28*d))
+			c.Rect(x, kbY, 1, whiteH-lip, 0x000000, 0.35*d)
+			c.Rect(x+whiteW-2, kbY, 1, whiteH-lip, 0x000000, 0.35*d)
+		}
 		if !on {
-			c.Rect(x, kbY, 1, whiteH, 0xffffff, 0.5)
+			c.Rect(x, kbY, 1, whiteH-lip, 0xffffff, 0.5*(1-d))
 		}
 	}
 	for _, b := range u.blacks {
@@ -952,9 +964,15 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 		if on {
 			top, bot = lerpColor(oc.base, 0xffffff, 0.2), lerpColor(oc.base, 0x000000, 0.3)
 		}
-		c.VGrad(b.r.x, b.r.y, b.r.w, b.r.h, top, bot)
+		d, _ := u.keyDepth(b.note, now)
+		cap := int(math.Round(7 * (1 - d)))                      // biseau avant, plus clair : il disparaît quand la touche s'enfonce
+		c.Rect(b.r.x-1, b.r.y, b.r.w+2, b.r.h+1, 0x000000, 0.35) // ombre portée sur les blanches
+		c.VGrad(b.r.x, b.r.y, b.r.w, b.r.h-cap, top, bot)
+		if cap > 0 {
+			c.VGrad(b.r.x, b.r.y+b.r.h-cap, b.r.w, cap, lerpColor(bot, 0x5a6070, 0.6), lerpColor(bot, 0x5a6070, 0.25))
+		}
 		if !on {
-			c.Rect(b.r.x+2, b.r.y, 2, b.r.h-10, 0xffffff, 0.14)
+			c.Rect(b.r.x+2, b.r.y, 2, b.r.h-cap-4, 0xffffff, 0.14*(1-0.6*d))
 		}
 	}
 	c.NoTheme = false

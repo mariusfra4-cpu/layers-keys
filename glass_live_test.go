@@ -1,11 +1,16 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // Paramètres ouverts : le clavier derrière la fenêtre s'allume tout de suite (pas d'image figée),
 // et l'image est la même que si tout l'écran avait été redessiné.
 func TestClavierEnDirectDerriereLesParametres(t *testing.T) {
 	u, _, _ := newTestUI(t, "")
+	t0 := time.Now()
+	u.now = func() time.Time { return t0 } // horloge figée : les deux images voient les touches au même point
 	c := NewCanvas(WinW, WinH)
 	u.OpenSettings()
 	u.Draw(c) // dessin complet : le fond est gardé

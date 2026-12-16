@@ -1,5 +1,10 @@
 package main
 
+import (
+	"math"
+	"time"
+)
+
 // Clavier de l'écran (88 touches) et zone jouée par le clavier MIDI (Do1 à Do6 par défaut).
 // ◀ ▶ décalent toute la zone d'une octave : le clavier MIDI joue plus grave ou plus aigu.
 
@@ -75,4 +80,66 @@ func (u *UI) drawLitNames(c *Canvas) {
 			}
 		}
 	}
+}
+
+// ---------------------------------------------------------------- toucher : la touche s'enfonce et remonte avec poids
+
+const (
+	keyDownDur  = 28 * time.Millisecond  // la touche descend vite sous le doigt
+	keyUpDecay  = 95 * time.Millisecond  // remontée amortie…
+	keyUpPeriod = 170 * time.Millisecond // …avec un petit rebond (la touche « vibre » en revenant)
+	keyUpDur    = 420 * time.Millisecond
+)
+
+type keyMotion struct {
+	down  bool
+	t     time.Time // dernier appui ou dernier relâchement
+	fromD float64   // enfoncement au moment du relâchement
+}
+
+// keyDepth : enfoncement de la touche n (0 = au repos, 1 = au fond) ; anim = encore en mouvement
+func (u *UI) keyDepth(n int, now time.Time) (d float64, anim bool) {
+	m := &u.keyMot[n]
+	el := now.Sub(m.t)
+	if m.down {
+		if el >= keyDownDur {
+			return 1, false
+		}
+		k := float64(el) / float64(keyDownDur)
+		return 1 - (1-k)*(1-k), true
+	}
+	if m.t.IsZero() || el >= keyUpDur {
+		return 0, false
+	}
+	tt := float64(el)
+	d = m.fromD * math.Exp(-tt/float64(keyUpDecay)) * math.Cos(2*math.Pi*tt/float64(keyUpPeriod))
+	if d < 0 {
+		d = 0 // la touche ne monte pas plus haut que le repos
+	}
+	return d, true
+}
+
+// keysMotion : repère les touches appuyées ou lâchées depuis la dernière image ; renvoie une empreinte de l'état
+func (u *UI) keysMotion() uint64 {
+	now := u.now()
+	h := uint64(1469598103934665603)
+	u.kbAnim = false
+	for n := lowNote; n <= highNote; n++ {
+		m := &u.keyMot[n]
+		on := u.lit(n)
+		if on != m.down {
+			if !on {
+				m.fromD, _ = u.keyDepth(n, now)
+			}
+			m.down, m.t = on, now
+		}
+		d, anim := u.keyDepth(n, now)
+		if anim {
+			u.kbAnim = true
+		}
+		if d > 0 {
+			h = hmix(h, uint64(n)<<8|uint64(d*24))
+		}
+	}
+	return h
 }

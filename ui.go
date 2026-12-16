@@ -193,10 +193,12 @@ type UI struct {
 	kbDown    map[uint32]int
 	scanNote  map[uint32]int
 	mouseNote int
-	locked    bool      // écran verrouillé (en live)
-	fadeOn    bool      // fondu en cours
-	fadeT0    time.Time // début du fondu
-	fadeFrom  float64   // volume général avant le fondu
+	locked    bool           // écran verrouillé (en live)
+	keyMot    [128]keyMotion // toucher : mouvement de chaque touche du clavier de l'écran
+	kbAnim    bool           // une touche bouge encore : on redessine
+	fadeOn    bool           // fondu en cours
+	fadeT0    time.Time      // début du fondu
+	fadeFrom  float64        // volume général avant le fondu
 	midiDown  map[int]bool
 	spaceDown bool
 	lblB      map[int]string
@@ -1213,6 +1215,9 @@ func (u *UI) Tick() {
 		}
 	}
 	u.tickFade()
+	if u.kbAnim {
+		u.host.Invalidate()
+	}
 	if u.tickLicense() {
 		u.host.Invalidate()
 	}
