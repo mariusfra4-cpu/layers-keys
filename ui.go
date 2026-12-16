@@ -191,9 +191,10 @@ type UI struct {
 	kbDown    map[uint32]int
 	scanNote  map[uint32]int
 	mouseNote int
-	teacher   bool // mode professeur : petit clavier 88 touches avec noms et degrés
-	teachOct  int  // mode professeur : décalage de la zone jouée (en octaves)
-	teachFix  bool // mode professeur : accord figé à l'écran
+	locked    bool      // écran verrouillé (en live)
+	fadeOn    bool      // fondu en cours
+	fadeT0    time.Time // début du fondu
+	fadeFrom  float64   // volume général avant le fondu
 	midiDown  map[int]bool
 	spaceDown bool
 	lblB      map[int]string
@@ -848,6 +849,10 @@ func (u *UI) MouseDown(x, y int) {
 			u.host.Invalidate()
 			return
 		}
+		if u.locked && u.ov == nil && !lockAllows(r.id) {
+			u.Toast(T("Écran verrouillé : clique sur VERROUILLÉ en bas pour déverrouiller"))
+			return
+		}
 		u.lastID, u.lastT = r.id, now
 		if r.row > 0 && u.ov == nil {
 			u.sel = r.row - 1 // toucher un réglage d'une piste la sélectionne : EQ, EFFETS et FILTRE suivent
@@ -1205,6 +1210,7 @@ func (u *UI) Tick() {
 			u.libScan(l.Dir)
 		}
 	}
+	u.tickFade()
 	if u.tickLicense() {
 		u.host.Invalidate()
 	}

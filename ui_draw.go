@@ -314,7 +314,8 @@ func (u *UI) Draw(c *Canvas) {
 		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
 	if reuse { // fond recopié : le clavier reste en direct (les notes jouées s'allument tout de suite)
-		c.glassLive(8, kbY-20, WinW-16, whiteH+40, func() { // le clavier, les molettes et PÉDALE
+		n := len(u.whites)
+		c.glassLive(36, kbY-20, max(kbX+n*whiteW+20, WinW-8)-36, whiteH+40, func() { // le clavier, les molettes et PÉDALE
 			u.drawKeyboard(c)
 			u.drawSplitMarker(c)
 			c.FlushText()
@@ -1037,11 +1038,6 @@ func (u *UI) drawPanel(c *Canvas) {
 }
 
 func (u *UI) drawKeyboard(c *Canvas) {
-	if u.teacher {
-		u.drawTeacher(c)
-		u.keysInput(c, -1)
-		return
-	}
 	n := len(u.whites)
 	fx, fy, fw, fh := float64(kbX-8), float64(kbY-8), float64(n*whiteW+16), float64(whiteH+14)
 	// les touches ne changent que quand une note est jouée ou lâchée : le dessin est gardé en mémoire
@@ -1146,14 +1142,6 @@ func (u *UI) keysRegion(n int) {
 
 func (u *UI) keysFooter(c *Canvas) {
 	u.drawWheels(c)
-	tr := rect{956, kbY + whiteH + 4, 126, 16}
-	tc, tt := uint32(0x2a3039), uint32(colText2)
-	if u.teacher || u.hover(tr) {
-		tc, tt = colGold, colDark
-	}
-	c.RRect(float64(tr.x), float64(tr.y), float64(tr.w), float64(tr.h), 8, tc, 1)
-	c.Text(tr.x, tr.y, tr.w, tr.h, T("MODE PROFESSEUR"), fontXs, tt, 1)
-	u.reg(region{r: tr, id: "teacher", down: func(int, int) { u.teacher = !u.teacher; u.markDirty() }})
 	hint := "Espace = sustain  ·  Échap = tout arrêter"
 	c.Text(kbX-8, kbY+whiteH+6, 250, 14, hint, fontXs, colText2, 0)
 	if featExtras { // lecteur audio et pads continus : retirés de cette version
@@ -1263,10 +1251,6 @@ func (u *UI) wheel(c *Canvas, id string, r rect, v float64, lit bool, setFromY f
 func (u *UI) drawWheels(c *Canvas) {
 	pr := rect{50, kbY, 30, whiteH}
 	mr := rect{94, kbY, 30, whiteH}
-	if u.teacher { // mode professeur : molettes fines, collées au bord gauche
-		pr = rect{10, kbY + 4, 18, whiteH - 8}
-		mr = rect{48, kbY + 4, 18, whiteH - 8}
-	}
 	h := float64(pr.h)
 	fromY := func(r rect, y int) float64 { return clamp01(1 - (float64(y)-float64(r.y))/h) }
 	bend := float64(u.eng.Bend())
@@ -1289,7 +1273,13 @@ func (u *UI) drawFooter(c *Canvas) {
 	c.Rect(0, 706, c.W, 1, 0x1c2840, 1)
 	c.VGrad(0, 707, c.W, 37, 0x0a101b, 0x05080e)
 	mx := c.W / 2
-	c.RRectHGrad(float64(mx-250), 718, 120, 2, 1, 0x05080e, colGold, 1)
+	lx := 16
+	if u.licSt.State == LicDemo {
+		lx = 256
+	} else {
+		c.RRectHGrad(float64(mx-250), 718, 120, 2, 1, 0x05080e, colGold, 1)
+	}
+	defer u.drawLiveBar(c, lx)
 	c.RRectHGrad(float64(mx+130), 718, 120, 2, 1, colGold, 0x05080e, 1)
 	c.Text(0, 708, c.W, 20, "By JB Praise", fontLg, colGold, 1)
 	c.Text(0, 727, c.W, 14, "for church musician", fontXs, colText2, 1)
@@ -1347,9 +1337,10 @@ func (u *UI) drawOverlay(c *Canvas) {
 	u.reg(region{r: rect{x, y, w, h}, id: "ovpanel", down: func(int, int) {}})
 	glassPanel(c, x, y, w, h, 12, 0.5)
 	c.Text(x+20, y+14, w-40, 24, o.title, fontLg, colGold, 0)
+	u.closeX(c, rect{x + w - 44, y + 12, 28, 28}, "ovclose")
 	if o.back != nil && !o.input {
 		back := o.back
-		u.buttonC(c, "ovback", rect{x + w - 112, y + 10, 96, 30}, T("◀ Retour"), false, colGold, colDark, fontSm, back)
+		u.buttonC(c, "ovback", rect{x + w - 152, y + 11, 96, 30}, T("◀ Retour"), false, colGold, colDark, fontSm, back)
 	}
 	if o.custom != nil && o.trackCol {
 		u.accCol = trackCols[clamp(u.fxTr, 0, nCh-1)]
@@ -1555,4 +1546,17 @@ func splitName(s string, font, w int) (string, string, bool) {
 		}
 	}
 	return strings.Join(words[:best], " "), strings.Join(words[best:], " "), bd <= w
+}
+
+// closeX : la croix de fermeture en haut à droite d'une fenêtre
+func (u *UI) closeX(c *Canvas, cr rect, id string) {
+	bg, fg := uint32(0x1a2538), uint32(colText2)
+	if u.hover(cr) {
+		bg, fg = 0x5a2630, 0xffffff
+	}
+	c.RRect(float64(cr.x), float64(cr.y), float64(cr.w), float64(cr.h), 8, bg, 0.9)
+	m := float64(cr.w) / 3
+	c.Line(float64(cr.x)+m, float64(cr.y)+m, float64(cr.x+cr.w)-m, float64(cr.y+cr.h)-m, 1.8, fg, 1)
+	c.Line(float64(cr.x+cr.w)-m, float64(cr.y)+m, float64(cr.x)+m, float64(cr.y+cr.h)-m, 1.8, fg, 1)
+	u.reg(region{r: cr, id: id, down: func(int, int) { u.closeOverlay() }})
 }

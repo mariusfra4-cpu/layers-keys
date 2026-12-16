@@ -181,9 +181,6 @@ func zoneLabel(z int) string {
 
 // drawSplitMarker : sur le clavier à l'écran, la zone de gauche est teintée de bleu et la note de split est marquée
 func (u *UI) drawSplitMarker(c *Canvas) {
-	if u.teacher {
-		return
-	}
 	if !u.splitActive() && !u.splitLearning() {
 		return
 	}
