@@ -266,7 +266,7 @@ func NewUI(eng *Engine, host Host, cfgPath string) *UI {
 	for n := lowNote; n <= highNote; n++ {
 		switch n % 12 {
 		case 1, 3, 6, 8, 10:
-			x := u.whiteX[n-1] + whiteW - blackW/2
+			x := u.whiteX[n-1] + whiteW - blackW/2 - 1
 			u.blacks = append(u.blacks, blackKey{n, rect{x, kbY, blackW, blackH}})
 		}
 	}

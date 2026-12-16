@@ -928,46 +928,33 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	c.Glow(fx, fy+2, fw, fh, 10, 10, 0x000000, 0.5)
 	c.RRectGrad(fx, fy, fw, fh, 10, colGoldHi, colGoldDim, 1) // liseré doré
 	c.RRectGrad(fx+1.5, fy+1.5, fw-3, fh-3, 9, 0x131a27, 0x05070b, 1)
-	oc, wc, bc := curOnCol(), curWhite(), curBlack() // couleurs choisies dans la Personnalisation
-	refl := 0.6
-	if wc.dark {
-		refl = 0.12
-	}
-	c.NoTheme = true // les touches gardent les couleurs de l'onglet Clavier
+	oc := curOnCol() // couleur des touches jouées (Personnalisation)
+	// touches crème, plates et fines (dessin de la maquette 1.0.2)
+	c.NoTheme = true
 	for _, w := range u.whites {
 		x := u.whiteX[w]
-		top, bot := wc.top, wc.bot
+		top, bot := uint32(0xf4efe3), uint32(0xd9d1bf)
 		if !u.inZone(w) { // hors de la zone jouée par le clavier MIDI : touche grisée
-			top, bot = lerpColor(top, 0x6b6456, 0.3), lerpColor(bot, 0x6b6456, 0.3)
+			top, bot = 0xbdb7aa, 0xa49e92
 		}
 		on := u.lit(w)
 		if on {
-			top, bot = oc.light, oc.base
-			c.Glow(float64(x), float64(kbY), whiteW-1, whiteH-4, 3, 14, oc.base, 0.35)
+			top, bot = lerpColor(oc.base, 0xffffff, 0.35), oc.base
 		}
-		c.VGrad(x, kbY, whiteW-1, whiteH-4, top, bot)
-		c.RRect(float64(x), float64(kbY+whiteH-10), whiteW-1, 10, 4, bot, 1)
+		c.VGrad(x, kbY, whiteW-1, whiteH, top, bot)
 		if !on {
-			c.Rect(x, kbY, 1, whiteH-4, 0xffffff, refl) // reflet à gauche
-			c.Rect(x+whiteW-2, kbY, 1, whiteH-4, 0x000000, 0.18)
+			c.Rect(x, kbY, 1, whiteH, 0xffffff, 0.5)
 		}
 	}
 	for _, b := range u.blacks {
-		top, bot := bc.top, bc.bot
-		if !u.inZone(b.note) {
-			top, bot = lerpColor(top, 0x6b6456, 0.25), lerpColor(bot, 0x6b6456, 0.25)
-		}
+		top, bot := uint32(0x2a2f38), uint32(0x07090c)
 		on := u.lit(b.note)
 		if on {
-			top, bot = oc.bHi, oc.bLo
-			c.Glow(float64(b.r.x), float64(b.r.y), float64(b.r.w), float64(b.r.h), 3, 12, oc.base, 0.4)
-		} else {
-			c.Glow(float64(b.r.x), float64(b.r.y+3), float64(b.r.w), float64(b.r.h), 3, 6, 0x000000, 0.45)
+			top, bot = lerpColor(oc.base, 0xffffff, 0.2), lerpColor(oc.base, 0x000000, 0.3)
 		}
-		c.VGrad(b.r.x, b.r.y, b.r.w, b.r.h-3, top, bot)
-		c.RRect(float64(b.r.x), float64(b.r.y+b.r.h-9), float64(b.r.w), 9, 3, bot, 1)
+		c.VGrad(b.r.x, b.r.y, b.r.w, b.r.h, top, bot)
 		if !on {
-			c.Rect(b.r.x+2, b.r.y, 2, b.r.h-14, 0xffffff, 0.16) // reflet laqué
+			c.Rect(b.r.x+2, b.r.y, 2, b.r.h-10, 0xffffff, 0.14)
 		}
 	}
 	c.NoTheme = false

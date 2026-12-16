@@ -28,7 +28,7 @@ func (u *UI) mouseKey(x, y int) int {
 }
 
 func (u *UI) setKbOct(o int) {
-	o = clamp(o, -((zoneLo-lowNote)/12), (highNote-zoneHi)/12)
+	o = clamp(o, -((zoneLo - lowNote) / 12), (highNote-zoneHi)/12)
 	if o == u.eng.octave {
 		return
 	}
