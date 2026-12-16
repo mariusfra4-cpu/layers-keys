@@ -1145,9 +1145,7 @@ func (u *UI) keysRegion(n int) {
 }
 
 func (u *UI) keysFooter(c *Canvas) {
-	if !u.teacher {
-		u.drawWheels(c)
-	}
+	u.drawWheels(c)
 	tr := rect{956, kbY + whiteH + 4, 126, 16}
 	tc, tt := uint32(0x2a3039), uint32(colText2)
 	if u.teacher || u.hover(tr) {
@@ -1263,10 +1261,14 @@ func (u *UI) wheel(c *Canvas, id string, r rect, v float64, lit bool, setFromY f
 }
 
 func (u *UI) drawWheels(c *Canvas) {
-	h := float64(whiteH)
-	fromY := func(r rect, y int) float64 { return clamp01(1 - (float64(y)-float64(r.y))/h) }
 	pr := rect{50, kbY, 30, whiteH}
 	mr := rect{94, kbY, 30, whiteH}
+	if u.teacher { // mode professeur : molettes fines, collées au bord gauche
+		pr = rect{10, kbY + 4, 18, whiteH - 8}
+		mr = rect{48, kbY + 4, 18, whiteH - 8}
+	}
+	h := float64(pr.h)
+	fromY := func(r rect, y int) float64 { return clamp01(1 - (float64(y)-float64(r.y))/h) }
 	bend := float64(u.eng.Bend())
 	pv := 0.5 + bend/16384
 	u.wheel(c, "wheelPitch", pr, pv, math.Abs(bend) > 200, func(y int) {
@@ -1278,8 +1280,9 @@ func (u *UI) drawWheels(c *Canvas) {
 	}, func() { u.eng.SetBend(0) })
 	mv := u.eng.ModWheel()
 	u.wheel(c, "wheelMod", mr, mv, mv > 0.02, func(y int) { u.eng.SetMod(fromY(mr, y)) }, nil)
-	c.Text(pr.x-8, kbY+whiteH+8, pr.w+16, 12, "PITCH", fontXs, colText2, 1)
-	c.Text(mr.x-8, kbY+whiteH+8, mr.w+16, 12, "MOD", fontXs, colText2, 1)
+	lw := max(pr.w+16, 34)
+	c.Text(pr.x+pr.w/2-lw/2, kbY+whiteH+8, lw, 12, "PITCH", fontXs, colText2, 1)
+	c.Text(mr.x+mr.w/2-lw/2, kbY+whiteH+8, lw, 12, "MOD", fontXs, colText2, 1)
 }
 
 func (u *UI) drawFooter(c *Canvas) {
