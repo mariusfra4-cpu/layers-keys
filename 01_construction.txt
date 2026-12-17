@@ -1,0 +1,648 @@
+[0/2] Re-checking globbed directories...
+[1/167] Copying OS X Content Spacepad_artefacts/Release/Standalone/Spacepad.app/Contents/Resources/Icon.icns
+[2/167] Copying OS X Content Spacepad_artefacts/Release/AU/Spacepad.component/Contents/Resources/Icon.icns
+[3/167] Copying OS X Content Spacepad_artefacts/Release/Standalone/Spacepad.app/Contents/Resources/RecentFilesMenuTemplate.nib
+[4/167] Copying OS X Content Spacepad_artefacts/Release/VST3/Spacepad.vst3/Contents/Resources/Icon.icns
+[5/167] Generating juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData1.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData2.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData3.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData4.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData5.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData6.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData7.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData8.cpp, juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData.h
+[6/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData2.cpp.o
+[7/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData1.cpp.o
+[8/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData3.cpp.o
+[9/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData7.cpp.o
+[10/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData8.cpp.o
+[11/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData4.cpp.o
+[12/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData5.cpp.o
+[13/167] Building CXX object CMakeFiles/SpacepadData.dir/juce_binarydata_SpacepadData/JuceLibraryCode/BinaryData6.cpp.o
+[14/167] Linking CXX static library libSpacepadData.a
+[15/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Lang.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:118:15: warning: declaration shadows a local variable [-Wshadow]
+  118 |     for (auto v : ui.midiMap) mm.add (v);
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:91:10: note: previous declaration is here
+   91 |     auto v = f.existsAsFile() ? juce::JSON::parse (f.loadFileAsString()) : juce::var();
+      |          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:183:13: warning: enumeration value 'FR' not explicitly handled in switch [-Wswitch-enum]
+  183 |     switch (lang())
+      |             ^~~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:183:13: note: add missing switch cases
+  183 |     switch (lang())
+      |             ^
+  184 |     {
+  185 |         case Lang::EN: return juce::String::fromUTF8 (en);
+2 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:118:15: warning: declaration shadows a local variable [-Wshadow]
+  118 |     for (auto v : ui.midiMap) mm.add (v);
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:91:10: note: previous declaration is here
+   91 |     auto v = f.existsAsFile() ? juce::JSON::parse (f.loadFileAsString()) : juce::var();
+      |          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:183:13: warning: enumeration value 'FR' not explicitly handled in switch [-Wswitch-enum]
+  183 |     switch (lang())
+      |             ^~~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Lang.cpp:183:13: note: add missing switch cases
+  183 |     switch (lang())
+      |             ^
+  184 |     {
+  185 |         case Lang::EN: return juce::String::fromUTF8 (en);
+2 warnings generated.
+[16/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Setlist.cpp.o
+[17/167] Building CXX object CMakeFiles/Spacepad.dir/Source/KeyDetect.cpp.o
+[18/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Library.cpp.o
+[19/167] Building CXX object CMakeFiles/Spacepad.dir/Source/AudioOpen.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:174:72: warning: implicit conversion changes signedness: 'const int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  174 |                 const auto* s = p + (size_t) i * frame + (size_t) ch * bps;
+      |                                                                      ~ ^~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:174:50: warning: implicit conversion changes signedness: 'const int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  174 |                 const auto* s = p + (size_t) i * frame + (size_t) ch * bps;
+      |                                                ~ ^~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:199:48: warning: implicit conversion changes signedness: 'int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  199 |             const auto* blk = p + (size_t) b * blockAlign;
+      |                                              ~ ^~~~~~~~~~
+3 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:174:72: warning: implicit conversion changes signedness: 'const int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  174 |                 const auto* s = p + (size_t) i * frame + (size_t) ch * bps;
+      |                                                                      ~ ^~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:174:50: warning: implicit conversion changes signedness: 'const int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  174 |                 const auto* s = p + (size_t) i * frame + (size_t) ch * bps;
+      |                                                ~ ^~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/AudioOpen.cpp:199:48: warning: implicit conversion changes signedness: 'int' to 'size_t' (aka 'unsigned long') [-Wsign-conversion]
+  199 |             const auto* blk = p + (size_t) b * blockAlign;
+      |                                              ~ ^~~~~~~~~~
+3 warnings generated.
+[20/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Effects.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Effects.cpp:16:86: warning: implicit conversion loses floating-point precision: 'double' to 'float' [-Wimplicit-float-conversion]
+   16 |         const auto c0 = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, 1.0f);
+      |                         ~~~~                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Effects.cpp:102:85: warning: implicit conversion loses floating-point precision: 'double' to 'float' [-Wimplicit-float-conversion]
+  102 |         const auto c = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, juce::Decibels::decibelsToGain (airDb));
+      |                        ~~~~                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Effects.cpp:16:86: warning: implicit conversion loses floating-point precision: 'double' to 'float' [-Wimplicit-float-conversion]
+   16 |         const auto c0 = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, 1.0f);
+      |                         ~~~~                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Effects.cpp:102:85: warning: implicit conversion loses floating-point precision: 'double' to 'float' [-Wimplicit-float-conversion]
+  102 |         const auto c = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, juce::Decibels::decibelsToGain (airDb));
+      |                        ~~~~                                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 warnings generated.
+[21/167] Building CXX object CMakeFiles/Spacepad.dir/Source/PadEngine.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+[22/167] Building C object CMakeFiles/Spacepad.dir/Source/third_party/monocypher/monocypher.c.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/third_party/monocypher/monocypher.c:881:40: warning: implicit conversion loses integer precision: 'u64' (aka 'unsigned long long') to 'u32' (aka 'unsigned int') [-Wshorten-64-to-32]
+  881 |                                         u32  index     = lane * lane_size + (u32)ref;
+      |                                              ~~~~~       ~~~~~~~~~~~~~~~~~^~~~~~~~~~
+1 warning generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/third_party/monocypher/monocypher.c:881:40: warning: implicit conversion loses integer precision: 'u64' (aka 'unsigned long long') to 'u32' (aka 'unsigned int') [-Wshorten-64-to-32]
+  881 |                                         u32  index     = lane * lane_size + (u32)ref;
+      |                                              ~~~~~       ~~~~~~~~~~~~~~~~~^~~~~~~~~~
+1 warning generated.
+[23/167] Building C object CMakeFiles/Spacepad.dir/Source/third_party/monocypher/monocypher-ed25519.c.o
+[24/167] Building CXX object CMakeFiles/juce_vst3_helper.dir/_deps/juce-src/modules/juce_audio_plugin_client/VST3/juce_VST3ManifestHelper.mm.o
+[25/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Modulation.cpp.o
+[26/167] Building CXX object CMakeFiles/Spacepad.dir/Source/Licence.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Licence.cpp:57:21: warning: unused function 'base32' [-Wunused-function]
+   57 | static juce::String base32 (const juce::uint8* d, int n)
+      |                     ^~~~~~
+1 warning generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/Licence.cpp:57:21: warning: unused function 'base32' [-Wunused-function]
+   57 | static juce::String base32 (const juce::uint8* d, int n)
+      |                     ^~~~~~
+1 warning generated.
+[27/167] Building CXX object CMakeFiles/Spacepad.dir/Source/CrowdPrefs.cpp.o
+[28/167] Building CXX object CMakeFiles/Spacepad.dir/Source/PluginEditor.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.cpp:1:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+1 warning generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.cpp:1:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+1 warning generated.
+[29/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UISpace.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:328:19: warning: declaration shadows a local variable [-Wshadow]
+  328 |         const int want = ((((key * 2 + mode) * 2 + (active ? 1 : 0)) * 2 + (hover == key ? 1 : 0)) * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:354:19: warning: declaration shadows a local variable [-Wshadow]
+  354 |         const int want = (pLevel * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:381:19: warning: declaration shadows a local variable [-Wshadow]
+  381 |         const int want = (getWidth() * 31 + settingsVersion() * 7) * 10 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:93:24: warning: private field 'proc' is not used [-Wunused-private-field]
+   93 |     SpacepadProcessor& proc;
+      |                        ^
+6 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:328:19: warning: declaration shadows a local variable [-Wshadow]
+  328 |         const int want = ((((key * 2 + mode) * 2 + (active ? 1 : 0)) * 2 + (hover == key ? 1 : 0)) * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:354:19: warning: declaration shadows a local variable [-Wshadow]
+  354 |         const int want = (pLevel * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:381:19: warning: declaration shadows a local variable [-Wshadow]
+  381 |         const int want = (getWidth() * 31 + settingsVersion() * 7) * 10 + (int) (px * 10);
+      |                   ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:297:15: note: previous declaration is here
+  297 |     const int want = getWidth() * 7919 + getHeight() * 31 + mode * 7 + settingsVersion() * 1009;
+      |               ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UISpace.cpp:5:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:93:24: warning: private field 'proc' is not used [-Wunused-private-field]
+   93 |     SpacepadProcessor& proc;
+      |                        ^
+6 warnings generated.
+[30/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UI.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+[31/167] Building CXX object CMakeFiles/Spacepad.dir/Source/PluginProcessor.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:753:20: warning: declaration shadows a field of 'spacepad::SpacepadProcessor' [-Wshadow]
+  753 |         const bool wasPlaying = crowd[c].isPlaying();
+      |                    ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.h:186:10: note: previous declaration is here
+  186 |     bool wasPlaying = false, wasRecording = false;
+      |          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:1143:31: warning: declaration shadows a field of 'spacepad::SpacepadProcessor' [-Wshadow]
+ 1143 |     juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0;
+      |                               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.h:230:20: note: previous declaration is here
+  230 |     CrowdPrefs::Fx lastFx[2];
+      |                    ^
+3 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginEditor.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:753:20: warning: declaration shadows a field of 'spacepad::SpacepadProcessor' [-Wshadow]
+  753 |         const bool wasPlaying = crowd[c].isPlaying();
+      |                    ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.h:186:10: note: previous declaration is here
+  186 |     bool wasPlaying = false, wasRecording = false;
+      |          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.cpp:1143:31: warning: declaration shadows a field of 'spacepad::SpacepadProcessor' [-Wshadow]
+ 1143 |     juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0;
+      |                               ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PluginProcessor.h:230:20: note: previous declaration is here
+  230 |     CrowdPrefs::Fx lastFx[2];
+      |                    ^
+3 warnings generated.
+[32/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_ara.cpp.o
+[33/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_lv2_libs.cpp.o
+[34/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UIExtra.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIExtra.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIExtra.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIExtra.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIExtra.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+[35/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UICrowd.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:3:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:23:23: warning: declaration shadows a local variable [-Wshadow-uncaptured-local]
+   23 |         return [this, id = juce::String (id)]
+      |                       ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:21:42: note: previous declaration is here
+   21 |     auto tempoText = [this] (const char* id)
+      |                                          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:392:21: warning: declaration shadows a field of 'spacepad::HallView' [-Wshadow]
+  392 |         const float t = std::pow (0.72f, (float) i), half = 400 * t, top = vy - 430 * t, bot = vy + 60 + (H - vy) * t * 0.95f, cw = 26 * t + 3;
+      |                     ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:514:37: note: previous declaration is here
+  514 |     float imageScale = 0, glow = 0, t = 0;
+      |                                     ^
+4 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:3:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:23:23: warning: declaration shadows a local variable [-Wshadow-uncaptured-local]
+   23 |         return [this, id = juce::String (id)]
+      |                       ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:21:42: note: previous declaration is here
+   21 |     auto tempoText = [this] (const char* id)
+      |                                          ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UICrowd.cpp:392:21: warning: declaration shadows a field of 'spacepad::HallView' [-Wshadow]
+  392 |         const float t = std::pow (0.72f, (float) i), half = 400 * t, top = vy - 430 * t, bot = vy + 60 + (H - vy) * t * 0.95f, cw = 26 * t + 3;
+      |                     ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:514:37: note: previous declaration is here
+  514 |     float imageScale = 0, glow = 0, t = 0;
+      |                                     ^
+4 warnings generated.
+[36/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UIPanels.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:1563:14: warning: unused variable 'noteTxt' [-Wunused-variable]
+ 1563 |         auto noteTxt = [] (int note) { return juce::String (n[note % 12]) + juce::String (note / 12 - 1); };
+      |              ^~~~~~~
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:252:9: warning: private field 'targetSlot' is not used [-Wunused-private-field]
+  252 |     int targetSlot = 0;
+      |         ^
+4 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:1563:14: warning: unused variable 'noteTxt' [-Wunused-variable]
+ 1563 |         auto noteTxt = [] (int note) { return juce::String (n[note % 12]) + juce::String (note / 12 - 1); };
+      |              ^~~~~~~
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIPanels.cpp:2:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:252:9: warning: private field 'targetSlot' is not used [-Wunused-private-field]
+  252 |     int targetSlot = 0;
+      |         ^
+4 warnings generated.
+[37/167] Building CXX object CMakeFiles/Spacepad.dir/Source/UIMain.cpp.o
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIMain.cpp:3:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIMain.cpp:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIMain.cpp:3:
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:219:24: warning: declaration shadows a field of 'spacepad::LibraryPanel' [-Wshadow]
+  219 |     void showTab (bool crowdTab) { showTabIndex (crowdTab ? 1 : 0); }
+      |                        ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UI.h:237:41: note: previous declaration is here
+  237 |     juce::TextButton padTab { "PADS" }, crowdTab { "CROWDS" }, setTab { "SETLIST" };
+      |                                         ^
+In file included from /Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIMain.cpp:3:
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/UIHelpers.h:40:17: warning: comparing floating point with == or != is unsafe [-Wfloat-equal]
+   40 |     if (kerning != 0) f.setExtraKerningFactor (kerning);
+      |         ~~~~~~~ ^  ~
+2 warnings generated.
+[38/167] Building C object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+[39/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.o
+[40/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors.mm.o
+[41/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_core/juce_core_CompilationTime.cpp.o
+[42/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_events/juce_events.mm.o
+[43/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_data_structures/juce_data_structures.mm.o
+[44/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_basics/juce_audio_basics.mm.o
+[45/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_cryptography/juce_cryptography.mm.o
+[46/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_core/juce_core.mm.o
+[47/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_graphics/juce_graphics.mm.o
+[48/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+[49/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_devices/juce_audio_devices.mm.o
+[50/167] Linking CXX executable juce_vst3_helper
+[51/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_utils/juce_audio_utils.mm.o
+[52/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/KeyDetect.cpp.o
+[53/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Lang.cpp.o
+[54/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_dsp/juce_dsp.mm.o
+[55/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Setlist.cpp.o
+[56/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.mm.o
+[57/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Library.cpp.o
+[58/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/PadEngine.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+[59/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Effects.cpp.o
+[60/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/AudioOpen.cpp.o
+[61/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Modulation.cpp.o
+[62/167] Building C object CMakeFiles/SpacepadTests.dir/Source/third_party/monocypher/monocypher-ed25519.c.o
+[63/167] Building C object CMakeFiles/SpacepadTests.dir/Source/third_party/monocypher/monocypher.c.o
+[64/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/Licence.cpp.o
+[65/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/CrowdPrefs.cpp.o
+[66/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/PluginEditor.cpp.o
+[67/167] Building CXX object CMakeFiles/Spacepad.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm.o
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:286:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  286 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:201:2: note: expanded from here
+  201 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:187:
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/native/juce_NSViewComponentPeer_mac.mm:1636:23: warning: variable 'target' set but not used [-Wunused-but-set-variable]
+ 1636 |             if (auto* target = findCurrentTextInputTarget())
+      |                       ^
+2 warnings generated.
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:61:2: warning: This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [-W#pragma-messages]
+   61 |  JUCE_COMPILER_WARNING ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_core/system/juce_PlatformDefs.h:286:38: note: expanded from macro 'JUCE_COMPILER_WARNING'
+  286 |  #define JUCE_COMPILER_WARNING(msg)  _Pragma (JUCE_STRINGIFY (message (msg)))
+      |                                      ^
+<scratch space>:78:2: note: expanded from here
+   78 |  message ("This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored")
+      |  ^
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm:35:
+In file included from /Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.cpp:187:
+/Users/runner/work/layers-keys/layers-keys/build/_deps/juce-src/modules/juce_gui_basics/native/juce_NSViewComponentPeer_mac.mm:1636:23: warning: variable 'target' set but not used [-Wunused-but-set-variable]
+ 1636 |             if (auto* target = findCurrentTextInputTarget())
+      |                       ^
+2 warnings generated.
+[68/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UISpace.cpp.o
+[69/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UI.cpp.o
+[70/167] Linking CXX static library Spacepad_artefacts/Release/libSpacepad_SharedCode.a
+[71/167] Generating Spacepad_artefacts/JuceLibraryCode/Spacepad_Standalone/PkgInfo
+[72/167] Generating Spacepad_artefacts/JuceLibraryCode/Spacepad_AU/PkgInfo
+[73/167] Generating Spacepad_artefacts/JuceLibraryCode/Spacepad_VST3/PkgInfo
+[74/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX_utils.cpp.o
+[75/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_ARA.cpp.o
+[76/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/PluginProcessor.cpp.o
+[77/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Unity.cpp.o
+[78/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.mm.o
+[79/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm.o
+[80/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm.o
+[81/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AUv3.mm.o
+[82/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.mm.o
+[83/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST2.mm.o
+[84/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
+[85/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX_utils.cpp.o
+[86/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_ARA.cpp.o
+[87/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp.o
+[88/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Unity.cpp.o
+[89/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.mm.o
+[90/167] Building CXX object CMakeFiles/Spacepad_Standalone.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp.o
+[91/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UICrowd.cpp.o
+[92/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AUv3.mm.o
+[93/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.mm.o
+[94/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST2.mm.o
+[95/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
+[96/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UIExtra.cpp.o
+[97/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX_utils.cpp.o
+[98/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_ARA.cpp.o
+[99/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Standalone.cpp.o
+[100/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_Unity.cpp.o
+[101/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AAX.mm.o
+[102/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm.o
+[103/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm.o
+[104/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AUv3.mm.o
+[105/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.mm.o
+[106/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST2.mm.o
+[107/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_2.mm.o
+[108/167] Building CXX object CMakeFiles/Spacepad_AU.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_AU_1.mm.o
+[109/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UIPanels.cpp.o
+[110/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_cryptography/juce_cryptography.mm.o
+[111/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_core/juce_core_CompilationTime.cpp.o
+[112/167] Building CXX object CMakeFiles/SpacepadTests.dir/Source/UIMain.cpp.o
+[113/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_ara.cpp.o
+[114/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_lv2_libs.cpp.o
+[115/167] Building CXX object CMakeFiles/SpacepadTests.dir/tests/Tests.cpp.o
+[116/167] Building CXX object CMakeFiles/Spacepad_VST3.dir/_deps/juce-src/modules/juce_audio_plugin_client/juce_audio_plugin_client_VST3.mm.o
+[117/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_utils/juce_audio_utils.mm.o
+[118/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.o
+[119/167] Building C object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+[120/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors.mm.o
+[121/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_core/juce_core.mm.o
+[122/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_events/juce_events.mm.o
+[123/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_data_structures/juce_data_structures.mm.o
+[124/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_basics/juce_audio_basics.mm.o
+[125/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.mm.o
+[126/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_audio_devices/juce_audio_devices.mm.o
+[127/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+[128/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/KeyDetect.cpp.o
+[129/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Lang.cpp.o
+[130/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Setlist.cpp.o
+[131/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_graphics/juce_graphics.mm.o
+[132/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/PadEngine.cpp.o
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:56:118: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   56 |                     if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                      ^
+/Users/runner/work/layers-keys/layers-keys/spacepad/Source/PadEngine.cpp:68:114: warning: add explicit braces to avoid dangling else [-Wdangling-else]
+   68 |                 if (it->channel == channel) { dropped.push_back (std::move (it->done)); it = queue.erase (it); } else ++it;
+      |                                                                                                                  ^
+2 warnings generated.
+[133/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Library.cpp.o
+[134/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Effects.cpp.o
+[135/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/AudioOpen.cpp.o
+[136/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Modulation.cpp.o
+[137/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_dsp/juce_dsp.mm.o
+[138/167] Building C object CMakeFiles/SpacepadHostTest.dir/Source/third_party/monocypher/monocypher-ed25519.c.o
+[139/167] Building C object CMakeFiles/SpacepadHostTest.dir/Source/third_party/monocypher/monocypher.c.o
+[140/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/CrowdPrefs.cpp.o
+[141/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_core/juce_core_CompilationTime.cpp.o
+[142/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/Source/Licence.cpp.o
+[143/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_ara.cpp.o
+[144/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors_lv2_libs.cpp.o
+[145/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_cryptography/juce_cryptography.mm.o
+[146/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/tools/host_test.cpp.o
+[147/167] Building CXX object CMakeFiles/SpacepadTests.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm.o
+[148/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_gui_extra/juce_gui_extra.mm.o
+[149/167] Building C object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Sheenbidi.c.o
+[150/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_core/juce_core.mm.o
+[151/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_events/juce_events.mm.o
+[152/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_data_structures/juce_data_structures.mm.o
+[153/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_processors/juce_audio_processors.mm.o
+[154/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_basics/juce_audio_basics.mm.o
+[155/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_utils/juce_audio_utils.mm.o
+[156/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_graphics/juce_graphics.mm.o
+[157/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_graphics/juce_graphics_Harfbuzz.cpp.o
+[158/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_devices/juce_audio_devices.mm.o
+[159/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_dsp/juce_dsp.mm.o
+[160/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_audio_formats/juce_audio_formats.mm.o
+[161/167] Linking CXX executable SpacepadTests_artefacts/Release/SpacepadTests
+[162/167] Building CXX object CMakeFiles/SpacepadHostTest.dir/_deps/juce-src/modules/juce_gui_basics/juce_gui_basics.mm.o
+[163/167] Linking CXX executable SpacepadHostTest_artefacts/Release/SpacepadHostTest
+[164/167] Linking CXX CFBundle shared module Spacepad_artefacts/Release/AU/Spacepad.component/Contents/MacOS/Spacepad
+[165/167] Linking CXX executable Spacepad_artefacts/Release/Standalone/Spacepad.app/Contents/MacOS/Spacepad
+[166/167] Linking CXX CFBundle shared module Spacepad_artefacts/Release/VST3/Spacepad.vst3/Contents/MacOS/Spacepad
+/Users/runner/work/layers-keys/layers-keys/build/Spacepad_artefacts/Release/VST3/Spacepad.vst3: code object is not signed at all
+-- Replacing invalid signature with ad-hoc signature
+/Users/runner/work/layers-keys/layers-keys/build/Spacepad_artefacts/Release/VST3/Spacepad.vst3: replacing existing signature
+removing moduleinfo.json
+creating /Users/runner/work/layers-keys/layers-keys/build/Spacepad_artefacts/Release/VST3/Spacepad.vst3/Contents/Resources/moduleinfo.json
+build/Spacepad_artefacts/Release/AU:
+total 0
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 .
+drwxr-xr-x  6 runner  staff  192 Dec 17 16:58 ..
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 Spacepad.component
+
+build/Spacepad_artefacts/Release/Standalone:
+total 0
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 .
+drwxr-xr-x  6 runner  staff  192 Dec 17 16:58 ..
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 Spacepad.app
+
+build/Spacepad_artefacts/Release/VST3:
+total 0
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 .
+drwxr-xr-x  6 runner  staff  192 Dec 17 16:58 ..
+drwxr-xr-x  3 runner  staff   96 Dec 17 16:54 Spacepad.vst3
+build/Spacepad_artefacts/Release/Standalone/Spacepad.app : x86_64 arm64
+build/Spacepad_artefacts/Release/VST3/Spacepad.vst3 : x86_64 arm64
+build/Spacepad_artefacts/Release/AU/Spacepad.component : x86_64 arm64
