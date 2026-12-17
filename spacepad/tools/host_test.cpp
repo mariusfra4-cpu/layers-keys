@@ -139,7 +139,8 @@ static void setReal (juce::AudioPluginInstance& p, const juce::String& id, float
     }
 }
 
-struct RunStats { int blocks = 0, over50 = 0, over100 = 0, cpuOver50 = 0; double worst = 0, sum = 0, cpuWorst = 0; bool nan = false; float peak = 0; };
+struct RunStats { int blocks = 0, over50 = 0, over100 = 0, cpuOver50 = 0; double worst = 0, sum = 0, cpuWorst = 0, cpuSum = 0; bool nan = false; float peak = 0;
+                  juce::StringArray spikes; };   // pour chaque bloc long : depuis combien de blocs a eu lieu la dernière action
 
 // joue « seconds » de son en temps réel, sur un fil « temps réel » comme celui d'un logiciel de musique
 // (sur les Mac Apple Silicon, un fil ordinaire peut tourner sur un cœur lent : ce ne serait pas une vraie mesure),
@@ -154,12 +155,25 @@ static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double
 static RunStats play (juce::AudioPluginInstance& p, double sr, int bs, double seconds, bool irregular) { return playOn (&p, sr, bs, seconds, irregular); }
 
 static volatile float sink = 0;
-static void fixedWork (int n)
+static double workPerSecond = 0;   // itérations par seconde (étalonné)
+static void fixedWork (long iterations)
 {
     float a = 0.1f;
-    for (int i = 0; i < n * 40; ++i) a = a * 0.9999f + std::sin ((float) i * 0.001f);
+    for (long i = 0; i < iterations; ++i) a = a * 0.9999f + std::sin ((float) i * 0.001f);
     sink = a;
 }
+static void calibrate()
+{
+    double best = 1e9;
+    for (int k = 0; k < 20; ++k)
+    {
+        const double a = threadCpuSeconds();
+        fixedWork (200000);
+        best = juce::jmin (best, threadCpuSeconds() - a);
+    }
+    workPerSecond = 200000.0 / juce::jmax (1e-6, best);
+}
+static double refLoad = 0.05;   // part du temps disponible que la référence doit occuper (= celle de Spacepad)
 
 static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double seconds, bool irregular)
 {
@@ -178,6 +192,7 @@ static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double
         juce::Random rnd (42);
         const double budget = bs / sr;
         const int total = (int) (seconds * sr / bs);
+        int lastEvent = -1000;
         if (pp != nullptr) setFromAudio (*pp, "a_play", 1, 1);
         const auto t0 = juce::Time::getMillisecondCounterHiRes();
         for (int b = 0; b < total && ! th.threadShouldExit(); ++b)
@@ -186,18 +201,19 @@ static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double
             // toutes les 0,5 s : une autre tonalité ; toutes les 2 s : majeur / mineur ; crowd à 1 s
             if (b > 0 && (int) (tsec * 2) != (int) ((tsec - budget) * 2))
             {
+                lastEvent = b;
                 if (rnd.nextBool()) { if (pp != nullptr) setFromAudio (*pp, "a_key", (float) rnd.nextInt (12), 11); }
                 else midi.addEvent (juce::MidiMessage::noteOn (1, 48 + rnd.nextInt (12), (juce::uint8) 100), 0);
             }
             if (b > 0 && (int) (tsec / 2) != (int) ((tsec - budget) / 2)) if (pp != nullptr) setFromAudio (*pp, "a_mode", (float) ((int) (tsec / 2) % 2), 1);
-            if (std::abs (tsec - 1.0) < budget) { if (pp != nullptr) setFromAudio (*pp, "a_c1snd", 1, 999); if (pp != nullptr) setFromAudio (*pp, "a_c1", 1, 1); }
+            if (std::abs (tsec - 1.0) < budget) { lastEvent = b; if (pp != nullptr) setFromAudio (*pp, "a_c1snd", 1, 999); if (pp != nullptr) setFromAudio (*pp, "a_c1", 1, 1); }
             const int n = irregular ? juce::jmax (1, bs - rnd.nextInt (juce::jmax (1, bs / 2))) : bs;
             juce::AudioBuffer<float> view (buf.getArrayOfWritePointers(), 2, n);
             view.clear();
             const auto a = juce::Time::getHighResolutionTicks();
             const double c0 = threadCpuSeconds();
             if (pp != nullptr) pp->processBlock (view, midi);
-            else fixedWork (n);
+            else fixedWork ((long) (workPerSecond * refLoad * n / sr));
             const double dt = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - a);
             const double dcpu = threadCpuSeconds() - c0;
             midi.clear();
@@ -216,7 +232,12 @@ static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double
                 if (r > 1.0) ++st.over100;
                 const double rc = dcpu / (n / sr);
                 st.cpuWorst = juce::jmax (st.cpuWorst, rc);
-                if (rc > 0.5) ++st.cpuOver50;
+                st.cpuSum += rc;
+                if (rc > 0.5)
+                {
+                    ++st.cpuOver50;
+                    if (st.spikes.size() < 12) st.spikes.add (juce::String (juce::roundToInt (rc * 100)) + "% (" + juce::String (b - lastEvent) + " blocs apres une action)");
+                }
             }
             // rythme d'une vraie carte son : le bloc suivant arrive au bon moment
             const double due = t0 + (b + 1) * budget * 1000.0;
@@ -254,6 +275,7 @@ int main (int argc, char** argv)
     setenv ("SPACEPAD_DATA", data.getFullPathName().toRawUTF8(), 1);
    #endif
     prepareLibraries (tmp.getChildFile ("Sons"));
+    calibrate();
 
     juce::AudioPluginFormatManager fm;
     fm.addDefaultFormats();
@@ -270,14 +292,16 @@ int main (int argc, char** argv)
                          { 44100, 1024, false }, { 96000, 256, false }, { 96000, 2048, false }, { 48000, 32, false } };
     for (auto& c : cfgs)
     {
-        auto ref = playOn (nullptr, c.sr, c.bs, 4.0, c.irr);   // la machine seule, avec un calcul fixe
         auto st = play (*p, c.sr, c.bs, 4.0, c.irr);
+        refLoad = st.blocks > 0 ? st.cpuSum / st.blocks : 0.05;    // la référence fait autant de calcul que Spacepad
+        auto ref = playOn (nullptr, c.sr, c.bs, 4.0, c.irr);       // la machine seule, même charge, calcul toujours identique
         const double avg = st.blocks > 0 ? st.sum / st.blocks : 0;
         std::cout << "       " << (int) c.sr << " Hz, blocs de " << c.bs << (c.irr ? " (irreguliers)" : "") << " : moyenne "
                   << juce::String (avg * 100, 1) << " % du temps disponible, pire bloc " << juce::String (st.worst * 100, 1)
                   << " %, au-dessus de 50 % : " << st.over50 << " / " << st.blocks
                   << " | calcul seul : pire bloc " << juce::String (st.cpuWorst * 100, 1) << " %, au-dessus de 50 % : " << st.cpuOver50
                   << " | reference (calcul fixe, meme machine) : pire " << juce::String (ref.cpuWorst * 100, 1) << " %, au-dessus de 50 % : " << ref.cpuOver50 << "\n";
+        if (! st.spikes.isEmpty()) std::cout << "       blocs longs : " << st.spikes.joinIntoString (", ") << "\n";
         CHECK (! st.nan, juce::String ((int) c.sr) + " Hz / " + juce::String (c.bs) + " : aucune valeur invalide");
         // calcul de Spacepad : jamais plus de la moitié du temps disponible (marge pour le reste du logiciel de musique)
         // Spacepad ne doit pas avoir plus de blocs longs que la machine elle-même (pauses de la machine virtuelle)
