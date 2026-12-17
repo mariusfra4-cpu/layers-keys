@@ -29,8 +29,8 @@ jobs:
         run: |
           mkdir -p /tmp/splogs
           sw_vers | tee /tmp/splogs/00_systeme.txt
-          cmake -S spacepad -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" 2>&1 | tail -3
-          cmake --build build --target Spacepad_Standalone Spacepad_VST3 Spacepad_AU SpacepadTests 2>&1 | tee /tmp/splogs/01_construction.txt | grep -E " error|FAILED" || true
+          cmake -S spacepad -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPACEPAD_HOSTTEST=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" 2>&1 | tail -3
+          cmake --build build --target Spacepad_Standalone Spacepad_VST3 Spacepad_AU SpacepadTests SpacepadHostTest 2>&1 | tee /tmp/splogs/01_construction.txt | grep -E " error|FAILED" || true
           A=build/Spacepad_artefacts/Release
           ls -la $A/Standalone $A/VST3 $A/AU | tee -a /tmp/splogs/01_construction.txt
           for b in "$A/Standalone/Spacepad.app" "$A/VST3/Spacepad.vst3" "$A/AU/Spacepad.component"; do
@@ -40,7 +40,8 @@ jobs:
       - name: Tests
         run: |
           mkdir -p /tmp/splogs/captures
-          build/SpacepadTests_artefacts/Release/SpacepadTests /tmp/splogs/captures 2>&1 | tee /tmp/splogs/02_tests.txt
+          # SPACEPAD_BENCH : mesure aussi la vitesse de dessin de la fenêtre sur Mac
+          SPACEPAD_BENCH=1 build/SpacepadTests_artefacts/Release/SpacepadTests /tmp/splogs/captures 2>&1 | tee /tmp/splogs/02_tests.txt
       - name: Test officiel Apple de l'Audio Unit (auval, Apple et Intel)
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -51,6 +52,22 @@ jobs:
           grep -q "AU VALIDATION SUCCEEDED" /tmp/splogs/03_auval.txt
           [ "$(uname -m)" = arm64 ] && { arch -x86_64 auval -v aumu Spcp JBPr > /tmp/splogs/03b_auval_intel.txt 2>&1 || true; } || echo "machine Intel : auval ci-dessus = version Intel" > /tmp/splogs/03b_auval_intel.txt
           tail -5 /tmp/splogs/03b_auval_intel.txt
+      - name: Test dans un vrai hôte (VST3 et Audio Unit, temps réel chronométré)
+        run: |
+          # le plugin compilé est chargé comme un logiciel de musique : son en temps réel à toutes les tailles de bloc,
+          # chaque bloc chronométré, fenêtre ouverte / fermée, projet rouvert, deux instances, fermeture pendant un chargement
+          H=build/SpacepadHostTest_artefacts/Release/SpacepadHostTest
+          A=build/Spacepad_artefacts/Release
+          [ -x "$H" ] || H=$(find build/SpacepadHostTest_artefacts -type f -perm -u+x -name SpacepadHostTest | head -1)
+          HOSTA=$(uname -m); [ "$HOSTA" = arm64 ] && ARCHS="arm64 x86_64" || ARCHS="x86_64"
+          for a in $ARCHS; do
+            for plug in "$A/VST3/Spacepad.vst3" "$HOME/Library/Audio/Plug-Ins/Components/Spacepad.component"; do
+              echo "=== $a : $plug" | tee -a /tmp/splogs/03e_hote.txt
+              arch -$a "$H" "$plug" 2>&1 | tee -a /tmp/splogs/03e_hote.txt | grep -E "Hz, blocs|ms en moyenne|ECHEC|verifications" || true
+            done
+          done
+          ! grep -q "ECHEC\|HOTE : ECHECS" /tmp/splogs/03e_hote.txt
+          [ "$(grep -c 'HOTE : TOUT VA BIEN' /tmp/splogs/03e_hote.txt)" -ge 2 ]
       - name: Test « faux Logic Pro » et gardien Logic Pro 13
         shell: bash {0}
         run: |

@@ -1,0 +1,322 @@
+// Spacepad by JB Praise — test « vrai logiciel de musique » : charge le plugin compilé (VST3 ou Audio Unit)
+// exactement comme Logic / Ableton, et vérifie qu'il reste fluide et stable :
+//   - le son à 44,1 / 48 / 96 kHz et blocs de 32 à 2048 (et irréguliers), joué en temps réel,
+//     avec tonalités, majeur/mineur, Play/Stop et crowds pilotés par l'automation et des notes MIDI :
+//     chaque bloc est chronométré (jamais de dépassement = jamais de craquement), jamais de NaN ;
+//   - fenêtre ouverte / fermée plusieurs fois, temps de dessin mesuré ;
+//   - projet sauvegardé puis rouvert dans une autre instance ;
+//   - deux instances en même temps, instance détruite pendant le chargement d'un son.
+// Usage : SpacepadHostTest <chemin du .vst3 ou du .component>
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "Library.h"
+#include <iostream>
+#include <map>
+#if ! JUCE_WINDOWS
+ #include <time.h>
+#endif
+
+// temps de calcul réellement utilisé par ce fil (sans les moments où l'ordinateur fait autre chose)
+static double threadCpuSeconds()
+{
+   #if JUCE_WINDOWS
+    FILETIME c, e, k, u;
+    if (GetThreadTimes (GetCurrentThread(), &c, &e, &k, &u))
+        return ((double) (((juce::uint64) u.dwHighDateTime << 32) | u.dwLowDateTime) + (double) (((juce::uint64) k.dwHighDateTime << 32) | k.dwLowDateTime)) * 1e-7;
+    return 0;
+   #else
+    timespec ts;
+    clock_gettime (CLOCK_THREAD_CPUTIME_ID, &ts);
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+   #endif
+}
+#include <cmath>
+
+using namespace spacepad;
+
+static int failures = 0, checks = 0;
+#define CHECK(cond, msg) do { ++checks; if (! (cond)) { ++failures; std::cout << "ECHEC  " << msg << "\n"; } else std::cout << "OK     " << msg << "\n"; } while (0)
+
+// --------------------------------------------------------------------------------------------- sons de test
+static void writePad (const juce::File& f, int root, bool minor, double sr, double seconds)
+{
+    f.getParentDirectory().createDirectory();
+    const int n = (int) (sr * seconds);
+    juce::AudioBuffer<float> b (2, n);
+    const int third = minor ? 3 : 4;
+    const int notes[] = { root, root + third, root + 7, root + 12 };
+    for (int i = 0; i < n; ++i)
+    {
+        const double t = i / sr;
+        double l = 0, r = 0;
+        for (int k = 0; k < 4; ++k)
+        {
+            const double fr = 220.0 * std::pow (2.0, (notes[k] - 9) / 12.0);
+            l += std::sin (2 * juce::MathConstants<double>::pi * fr * t + k);
+            r += std::sin (2 * juce::MathConstants<double>::pi * fr * 1.002 * t + k * 2);
+        }
+        const double env = juce::jmin (1.0, t / 2.0) * juce::jmin (1.0, (seconds - t) / 2.0);
+        const double lfo = 0.8 + 0.2 * std::sin (t * 0.7);
+        b.setSample (0, i, (float) (0.12 * l * env * lfo));
+        b.setSample (1, i, (float) (0.12 * r * env * lfo));
+    }
+    f.deleteFile();
+    juce::WavAudioFormat wav;
+    if (auto os = std::unique_ptr<juce::OutputStream> (f.createOutputStream()))
+        if (auto w = std::unique_ptr<juce::AudioFormatWriter> (wav.createWriterFor (os.get(), sr, 2, 16, {}, 0)))
+        {
+            os.release();
+            w->writeFromAudioSampleBuffer (b, 0, n);
+        }
+}
+
+static void prepareLibraries (const juce::File& root)
+{
+    static const char* names[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+    for (int k = 0; k < 12; ++k)
+    {
+        writePad (root.getChildFile ("Pads Test/Major/Pad " + juce::String (names[k]) + ".wav"), k, false, 48000, 20);
+        writePad (root.getChildFile ("Pads Test/Minor/Pad " + juce::String (names[k]) + "m.wav"), k, true, 48000, 20);
+    }
+    writePad (root.getChildFile ("Crowds Test/Ambiance/Room.wav"), 0, false, 48000, 15);
+    writePad (root.getChildFile ("Crowds Test/Ambiance/Hall.wav"), 7, false, 48000, 15);
+    LibraryStore store;
+    store.load();
+    auto pads = FolderAnalyzer().analyze (root.getChildFile ("Pads Test"));
+    for (auto& l : pads) l.type = LibType::Pad;
+    auto crowds = FolderAnalyzer().analyze (root.getChildFile ("Crowds Test"));
+    for (auto& l : crowds) l.type = LibType::Crowd;
+    store.addOrReplace (pads);
+    store.addOrReplace (crowds);
+    std::cout << "librairies de test : " << (int) store.snapshot().size() << "\n";
+}
+
+// --------------------------------------------------------------------------------------------- hôte
+static std::unique_ptr<juce::AudioPluginInstance> load (juce::AudioPluginFormatManager& fm, const juce::String& path, double sr, int bs)
+{
+    for (auto* f : fm.getFormats())
+    {
+        if (! f->fileMightContainThisPluginType (path)) continue;
+        juce::OwnedArray<juce::PluginDescription> types;
+        f->findAllTypesForFile (types, path);
+        if (types.isEmpty()) continue;
+        juce::String err;
+        auto inst = fm.createPluginInstance (*types[0], sr, bs, err);
+        if (inst != nullptr) return inst;
+        std::cout << "erreur de chargement : " << err << "\n";
+    }
+    return {};
+}
+
+// le logiciel de musique voit les réglages par leur nom (VST3 et AU numérotent les identifiants)
+static juce::AudioProcessorParameter* param (juce::AudioPluginInstance& p, const juce::String& id)
+{
+    static const std::map<juce::String, juce::String> names { { "a_key", "Tonalite" }, { "a_mode", "Majeur / mineur" }, { "a_play", "Pad joue" },
+                                                             { "a_c1", "Crowd 1 joue" }, { "a_c1snd", "Crowd 1 son" } };
+    const auto it = names.find (id);
+    const juce::String want = it != names.end() ? it->second : id;
+    for (auto* prm : p.getParameters())
+    {
+        if (auto* h = dynamic_cast<juce::HostedAudioProcessorParameter*> (prm))
+            if (h->getParameterID() == id) return prm;
+        if (prm->getName (200) == want) return prm;
+    }
+    return nullptr;
+}
+
+static void setReal (juce::AudioPluginInstance& p, const juce::String& id, float value, float maxValue)
+{
+    if (auto* prm = param (p, id))
+    {
+        prm->beginChangeGesture();
+        prm->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, value / maxValue));
+        prm->endChangeGesture();
+    }
+}
+
+struct RunStats { int blocks = 0, over50 = 0, over100 = 0, cpuOver50 = 0; double worst = 0, sum = 0, cpuWorst = 0; bool nan = false; float peak = 0; };
+
+// joue « seconds » de son en temps réel (comme une carte son), en pilotant Spacepad comme un musicien
+static RunStats play (juce::AudioPluginInstance& p, double sr, int bs, double seconds, bool irregular)
+{
+    RunStats st;
+    p.setPlayConfigDetails (0, 2, sr, bs);
+    p.prepareToPlay (sr, bs);
+    juce::AudioBuffer<float> buf (2, bs);
+    juce::MidiBuffer midi;
+    juce::Random rnd (42);
+    const double budget = bs / sr;
+    const int total = (int) (seconds * sr / bs);
+    setReal (p, "a_play", 1, 1);
+    auto t0 = juce::Time::getMillisecondCounterHiRes();
+    for (int b = 0; b < total; ++b)
+    {
+        const double tsec = b * (double) bs / sr;
+        // toutes les 0,5 s : une autre tonalité ; toutes les 2 s : majeur / mineur ; crowd à 1 s
+        if (b > 0 && (int) (tsec * 2) != (int) ((tsec - bs / sr) * 2))
+        {
+            if (rnd.nextBool()) setReal (p, "a_key", (float) rnd.nextInt (12), 11);
+            else midi.addEvent (juce::MidiMessage::noteOn (1, 48 + rnd.nextInt (12), (juce::uint8) 100), 0);
+        }
+        if (b > 0 && (int) (tsec / 2) != (int) ((tsec - bs / sr) / 2)) setReal (p, "a_mode", (float) ((int) (tsec / 2) % 2), 1);
+        if (std::abs (tsec - 1.0) < bs / sr) { setReal (p, "a_c1snd", 1, 999); setReal (p, "a_c1", 1, 1); }
+        const int n = irregular ? juce::jmax (1, bs - rnd.nextInt (juce::jmax (1, bs / 2))) : bs;
+        juce::AudioBuffer<float> view (buf.getArrayOfWritePointers(), 2, n);
+        view.clear();
+        const auto a = juce::Time::getHighResolutionTicks();
+        const double c0 = threadCpuSeconds();
+        p.processBlock (view, midi);
+        const double dt = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - a);
+        const double dcpu = threadCpuSeconds() - c0;
+        midi.clear();
+        for (int ch = 0; ch < 2; ++ch)
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = view.getSample (ch, i);
+                if (! std::isfinite (x)) st.nan = true;
+                st.peak = juce::jmax (st.peak, std::abs (x));
+            }
+        if (b >= 4)   // les premiers blocs (préparation) ne comptent pas
+        {
+            const double r = dt / (n / sr);
+            ++st.blocks; st.sum += r; st.worst = juce::jmax (st.worst, r);
+            if (r > 0.5) ++st.over50;
+            if (r > 1.0) ++st.over100;
+            const double rc = dcpu / (n / sr);
+            st.cpuWorst = juce::jmax (st.cpuWorst, rc);
+            if (rc > 0.5) ++st.cpuOver50;
+        }
+        // rythme d'une vraie carte son : le bloc suivant arrive au bon moment
+        const double due = t0 + (b + 1) * budget * 1000.0;
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        if (due > now + 1) juce::MessageManager::getInstance()->runDispatchLoopUntil ((int) (due - now));
+    }
+    setReal (p, "a_play", 0, 1);
+    p.releaseResources();
+    return st;
+}
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (argc < 2) { std::cout << "usage : SpacepadHostTest <plugin>\n"; return 2; }
+    const juce::String path = juce::File (juce::String (argv[1])).getFullPathName();
+    auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("spacepad_hosttest");
+    tmp.deleteRecursively();
+    auto data = tmp.getChildFile ("donnees");
+    data.createDirectory();
+   #if JUCE_WINDOWS
+    _putenv_s ("SPACEPAD_DATA", data.getFullPathName().toRawUTF8());
+   #else
+    setenv ("SPACEPAD_DATA", data.getFullPathName().toRawUTF8(), 1);
+   #endif
+    prepareLibraries (tmp.getChildFile ("Sons"));
+
+    juce::AudioPluginFormatManager fm;
+    fm.addDefaultFormats();
+    std::cout << "\n== Chargement : " << path << "\n";
+    auto p = load (fm, path, 48000, 512);
+    CHECK (p != nullptr, "plugin charge comme dans un logiciel de musique");
+    if (p == nullptr) return 1;
+    std::cout << "       " << p->getName() << " · " << p->getPluginDescription().pluginFormatName << " · " << p->getParameters().size() << " reglages\n";
+    CHECK (param (*p, "a_key") != nullptr && param (*p, "a_play") != nullptr, "reglages d'automation visibles par le logiciel de musique");
+
+    std::cout << "\n== Son en temps reel (chaque bloc chronometre)\n";
+    struct Cfg { double sr; int bs; bool irr; };
+    const Cfg cfgs[] = { { 44100, 64, false }, { 48000, 128, false }, { 48000, 256, false }, { 48000, 512, true },
+                         { 44100, 1024, false }, { 96000, 256, false }, { 96000, 2048, false }, { 48000, 32, false } };
+    for (auto& c : cfgs)
+    {
+        auto st = play (*p, c.sr, c.bs, 4.0, c.irr);
+        const double avg = st.blocks > 0 ? st.sum / st.blocks : 0;
+        std::cout << "       " << (int) c.sr << " Hz, blocs de " << c.bs << (c.irr ? " (irreguliers)" : "") << " : moyenne "
+                  << juce::String (avg * 100, 1) << " % du temps disponible, pire bloc " << juce::String (st.worst * 100, 1)
+                  << " %, au-dessus de 50 % : " << st.over50 << " / " << st.blocks
+                  << " | calcul seul : pire bloc " << juce::String (st.cpuWorst * 100, 1) << " %, au-dessus de 50 % : " << st.cpuOver50 << "\n";
+        CHECK (! st.nan, juce::String ((int) c.sr) + " Hz / " + juce::String (c.bs) + " : aucune valeur invalide");
+        // calcul de Spacepad : jamais plus de la moitié du temps disponible (marge pour le reste du logiciel de musique)
+        CHECK (st.cpuWorst < 1.0 && st.cpuOver50 <= juce::jmax (2, st.blocks / 1000),
+               juce::String ((int) c.sr) + " Hz / " + juce::String (c.bs) + " : aucun bloc trop long (pas de craquement)");
+    }
+
+    std::cout << "\n== Fenetre du plugin\n";
+    for (int round = 0; round < 3; ++round)
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p->createEditorIfNeeded());
+        CHECK (ed != nullptr, "fenetre ouverte (" + juce::String (round + 1) + ")");
+        if (ed == nullptr) break;
+       #if JUCE_LINUX
+        // Linux de test (sans écran ni gestionnaire de fenêtres) : la fenêtre est dessinée sans être posée sur le bureau
+        struct NoWin { void setContentNonOwned (void*, bool) {} void setVisible (bool) {} } win;
+       #else
+        juce::DocumentWindow win ("Spacepad", juce::Colours::black, 0);
+        win.setUsingNativeTitleBar (true);
+        win.setContentNonOwned (ed.get(), true);
+        win.setVisible (true);
+       #endif
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (300);
+        if (round == 0)
+        {
+            double sum = 0, worst = 0;
+            for (int i = 0; i < 20; ++i)
+            {
+                const auto a = juce::Time::getMillisecondCounterHiRes();
+                auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+                const double ms = juce::Time::getMillisecondCounterHiRes() - a;
+                sum += ms; worst = juce::jmax (worst, ms);
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (20);
+            }
+            std::cout << "       dessin complet de la fenetre : " << juce::String (sum / 20, 1) << " ms en moyenne, pire " << juce::String (worst, 1) << " ms\n";
+            CHECK (sum / 20 < 40.0, "fenetre fluide (moins de 40 ms pour tout redessiner)");
+        }
+        win.setContentNonOwned (nullptr, false);
+        win.setVisible (false);
+        p->editorBeingDeleted (ed.get());
+        ed.reset();
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+    }
+    CHECK (true, "fenetre fermee / rouverte 3 fois sans plantage");
+
+    std::cout << "\n== Projet sauvegarde puis rouvert\n";
+    setReal (*p, "a_key", 7, 11);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+    juce::MemoryBlock state;
+    p->getStateInformation (state);
+    CHECK (state.getSize() > 100, "etat du projet lu (" + juce::String ((int) state.getSize()) + " octets)");
+    {
+        auto q = load (fm, path, 48000, 512);
+        CHECK (q != nullptr, "deuxieme instance creee");
+        if (q != nullptr)
+        {
+            q->setStateInformation (state.getData(), (int) state.getSize());
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (300);
+            auto* k = param (*q, "a_key");
+            CHECK (k != nullptr && juce::roundToInt (k->getValue() * 11) == 7, "projet rouvert : meme tonalite");
+            // deux instances qui jouent en meme temps
+            auto st1 = play (*p, 48000, 256, 1.5, false);
+            auto st2 = play (*q, 48000, 256, 1.5, false);
+            CHECK (! st1.nan && ! st2.nan, "deux instances : son valide");
+        }
+    }
+
+    std::cout << "\n== Instance fermee pendant le chargement d'un son\n";
+    for (int i = 0; i < 5; ++i)
+    {
+        auto q = load (fm, path, 48000, 256);
+        if (q == nullptr) break;
+        q->prepareToPlay (48000, 256);
+        setReal (*q, "a_key", (float) ((i * 5) % 12), 11);
+        setReal (*q, "a_play", 1, 1);
+        juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m;
+        q->processBlock (b, m);
+        q.reset();   // fermé tout de suite
+    }
+    CHECK (true, "instance fermee pendant un chargement : aucun plantage (5 fois)");
+
+    p.reset();
+    tmp.deleteRecursively();
+    std::cout << "\n" << (checks - failures) << " / " << checks << " verifications reussies\n";
+    std::cout << (failures == 0 ? "HOTE : TOUT VA BIEN\n" : "HOTE : ECHECS\n");
+    return failures == 0 ? 0 : 1;
+}

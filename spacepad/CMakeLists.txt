@@ -158,3 +158,33 @@ target_link_libraries(SpacepadTests
     juce::juce_audio_formats
     juce::juce_dsp
     juce::juce_recommended_config_flags)
+
+# ---------- Test « vrai logiciel de musique » : charge le VST3 / l'Audio Unit compilé et le fait jouer (-DSPACEPAD_HOSTTEST=ON) ----------
+option(SPACEPAD_HOSTTEST "Programme qui charge le plugin comme un logiciel de musique" OFF)
+if(SPACEPAD_HOSTTEST)
+  juce_add_console_app(SpacepadHostTest PRODUCT_NAME "SpacepadHostTest")
+  target_sources(SpacepadHostTest PRIVATE ${SPACEPAD_CORE_SOURCES} tools/host_test.cpp)
+  target_include_directories(SpacepadHostTest PRIVATE Source Source/third_party/monocypher)
+  if(APPLE)
+    target_link_libraries(SpacepadHostTest PRIVATE "-framework IOKit")
+  endif()
+  target_compile_definitions(SpacepadHostTest PRIVATE
+    SPACEPAD_TESTS=1
+    JUCE_MODAL_LOOPS_PERMITTED=1
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_PLUGINHOST_AU=1
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_USE_MP3AUDIOFORMAT=1
+    JUCE_USE_FLAC=1
+    JUCE_USE_OGGVORBIS=1)
+  target_link_libraries(SpacepadHostTest
+    PRIVATE
+      juce::juce_cryptography
+      SpacepadData
+      juce::juce_audio_processors
+      juce::juce_audio_utils
+      juce::juce_audio_formats
+      juce::juce_dsp
+      juce::juce_recommended_config_flags)
+endif()

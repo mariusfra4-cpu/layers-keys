@@ -51,9 +51,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path C:\splogs | Out-Null
-          cmake -S spacepad -B build -A x64 2>&1 | Select-Object -Last 5
+          cmake -S spacepad -B build -A x64 -DSPACEPAD_HOSTTEST=ON 2>&1 | Select-Object -Last 5
           if ($LASTEXITCODE -ne 0) { throw "configuration CMake en échec" }
-          cmake --build build --config Release --target Spacepad_Standalone Spacepad_VST3 SpacepadTests -- /m /v:minimal 2>&1 | Tee-Object C:\splogs\01_construction.txt | Select-String -Pattern " error |Spacepad\." | Select-Object -Last 30
+          cmake --build build --config Release --target Spacepad_Standalone Spacepad_VST3 SpacepadTests SpacepadHostTest -- /m /v:minimal 2>&1 | Tee-Object C:\splogs\01_construction.txt | Select-String -Pattern " error |Spacepad\." | Select-Object -Last 30
           if (-not (Test-Path build\Spacepad_artefacts\Release\Standalone\Spacepad.exe)) { Get-Content C:\splogs\01_construction.txt -Tail 60; throw "construction en échec" }
           Get-ChildItem -Recurse build\Spacepad_artefacts\Release | Select-Object FullName,Length | Format-Table -AutoSize | Out-String -Width 300 | Tee-Object -Append C:\splogs\01_construction.txt
       - name: Tests
@@ -63,6 +63,12 @@ jobs:
           $env:SPACEPAD_BENCH = "1"   # mesure aussi la vitesse de dessin de l'interface
           & build\SpacepadTests_artefacts\Release\SpacepadTests.exe C:\splogs\captures 2>&1 | Tee-Object C:\splogs\02_tests.txt
           if ($LASTEXITCODE -ne 0) { throw "tests en échec" }
+      - name: Test dans un vrai hôte (VST3, temps réel chronométré)
+        shell: pwsh
+        run: |
+          $h = Get-ChildItem -Recurse build\SpacepadHostTest_artefacts -Filter SpacepadHostTest.exe | Select-Object -First 1
+          & $h.FullName "build\Spacepad_artefacts\Release\VST3\Spacepad.vst3" 2>&1 | Tee-Object C:\splogs\02b_hote.txt
+          if ($LASTEXITCODE -ne 0) { throw "test dans un vrai hote en echec" }
       - name: NSIS
         shell: pwsh
         run: |
