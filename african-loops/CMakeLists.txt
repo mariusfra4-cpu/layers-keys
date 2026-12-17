@@ -145,6 +145,12 @@ if(AFRICANLOOPS_PLUGIN)
     target_include_directories(AfricanLoopsPro PRIVATE "${ASIO_SDK_DIR}/common")
     target_compile_definitions(AfricanLoopsPro PUBLIC JUCE_ASIO=1)
   endif()
+  # Mac : sans ça, macOS fusionne toutes les zones à redessiner en un seul grand rectangle (presque toute la
+  # fenêtre, 30 fois par seconde, sur écran Retina) : l'interface rame dans Ableton. Avec ça, chaque petite
+  # zone (vumètres, forme d'onde) est redessinée seule, sur une couche Metal.
+  if(APPLE)
+    target_compile_definitions(AfricanLoopsPro PUBLIC JUCE_COREGRAPHICS_RENDER_WITH_MULTIPLE_PAINT_CALLS=1)
+  endif()
 
   target_compile_definitions(AfricanLoopsPro PUBLIC
     JUCE_WEB_BROWSER=0

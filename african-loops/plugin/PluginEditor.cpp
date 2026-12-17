@@ -663,28 +663,36 @@ void ChannelStrip::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(b, 5);
     g.setColour(juce::Colours::black.withAlpha(0.5f));
     g.drawRoundedRectangle(b.reduced(0.5f), 5, 1);
+    // (chaque partie n'est dessinée que si elle est dans la zone à redessiner : le vumètre change 30 fois par
+    //  seconde, le reste presque jamais)
     // nom de la piste
     auto nr = juce::Rectangle<float>(6, 8, b.getWidth() - 12, 22);
-    ui::drawRecess(g, nr, 3);
-    ui::drawLcd(g, nr.reduced(2));
-    juce::String shown = name == perc::Hat ? "HI-HAT" : name == perc::Hand ? "DJEMBE" : name == perc::Talking ? "TALKING" : name;
-    ui::drawGlowText(g, empty ? TR("—") : shown, nr.reduced(4, 0), ui::font(9.5f, true),
-                     empty ? col::lcdDim : kindColour(name), juce::Justification::centred);
+    if (g.clipRegionIntersects(nr.toNearestInt().expanded(2))) {
+        ui::drawRecess(g, nr, 3);
+        ui::drawLcd(g, nr.reduced(2));
+        juce::String shown = name == perc::Hat ? "HI-HAT" : name == perc::Hand ? "DJEMBE" : name == perc::Talking ? "TALKING" : name;
+        ui::drawGlowText(g, empty ? TR("—") : shown, nr.reduced(4, 0), ui::font(9.5f, true),
+                         empty ? col::lcdDim : kindColour(name), juce::Justification::centred);
+    }
     // graduations du fader
-    g.setFont(ui::font(7.f));
-    g.setColour(col::engraveDark);
-    for (auto [label, gain] : {std::pair<const char*, double>{"+3", 1.41}, {"0", 1.0}, {"-6", 0.5}, {"-12", 0.25},
-                               {"-24", 0.063}, {"-48", 0.004}}) {
-        double prop = fader.valueToProportionOfLength(gain);
-        float y = (float)fader.getY() + 15 + (float)(1 - prop) * (fader.getHeight() - 30);
-        ui::fitText(g, label, 0, (int)y - 5, 14, 10, juce::Justification::centredLeft);
+    if (g.clipRegionIntersects({0, fader.getY(), 14, fader.getHeight()})) {
+        g.setFont(ui::font(7.f));
+        g.setColour(col::engraveDark);
+        for (auto [label, gain] : {std::pair<const char*, double>{"+3", 1.41}, {"0", 1.0}, {"-6", 0.5}, {"-12", 0.25},
+                                   {"-24", 0.063}, {"-48", 0.004}}) {
+            double prop = fader.valueToProportionOfLength(gain);
+            float y = (float)fader.getY() + 15 + (float)(1 - prop) * (fader.getHeight() - 30);
+            ui::fitText(g, label, 0, (int)y - 5, 14, 10, juce::Justification::centredLeft);
+        }
     }
     // vumètre
-    ui::drawLedBar(g, {52, 126, 14, 160}, level, 30);
+    if (g.clipRegionIntersects({52, 126, 14, 160})) ui::drawLedBar(g, {52, 126, 14, 160}, level, 30);
     // poignée de glisser-déposer + numéro
-    g.setColour(dragStarted ? col::amber : col::engrave);
-    g.setFont(ui::font(12.f, true));
-    ui::fitText(g, TR("☰ ") + juce::String(idx + 1), handle, juce::Justification::centred);
+    if (g.clipRegionIntersects(handle.toNearestInt())) {
+        g.setColour(dragStarted ? col::amber : col::engrave);
+        g.setFont(ui::font(12.f, true));
+        ui::fitText(g, TR("☰ ") + juce::String(idx + 1), handle, juce::Justification::centred);
+    }
     if (empty) {
         g.setColour(juce::Colour(0xff171615).withAlpha(0.45f));
         g.fillRoundedRectangle(b, 5);
@@ -1238,7 +1246,8 @@ void AfricanLoopsEditor::Face::paint(juce::Graphics& g) {
         paintStatic(bg);
     }
     g.drawImageTransformed(background, juce::AffineTransform::scale(1.f / sc));
-    // texte d'état (change rarement)
+    // texte d'état (change rarement) : seulement si sa zone est à redessiner
+    if (!g.clipRegionIntersects({X0 + 300, kH - 22, kW - 2 * X0 - 320, 18})) return;
     g.setColour(col::engraveDark);
     g.setFont(ui::font(9.f));
     juce::String status = juce::String((int)std::lround(ed.proc.getSampleRate() > 0 ? ed.proc.getSampleRate() : 44100)) + TR(" Hz  -  8 pistes");
@@ -1392,8 +1401,14 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
 void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
     if (ed.licencePanel.isVisible() || (ed.setLive.isVisible() && !ed.setLive.isFillMode()) || ed.settingsPage.isVisible() || ed.loopEditor.isVisible())
         return;  // écran d'activation ou SET LIVE par-dessus tout
-    // vumètres de sortie
+    // vumètres de sortie (seulement si leur zone est à redessiner : ailleurs, rien à faire)
     auto mr = juce::Rectangle<float>(X0 + 830.f, 92, 300, 280);
+    if (g.clipRegionIntersects(mr.toNearestInt())) paintMeters(g, mr);
+    if (ed.setLive.isVisible()) return;  // SET LIVE en mode REMPLIR : il couvre le bouton Master
+    paintMasterLcd(g);
+}
+
+void AfricanLoopsEditor::Face::paintMeters(juce::Graphics& g, juce::Rectangle<float> mr) {
     float l, r;
     ed.proc.meters(l, r);
     auto barL = juce::Rectangle<float>(mr.getX() + 100, mr.getY() + 16, 26, mr.getHeight() - 40);
@@ -1418,11 +1433,14 @@ void AfricanLoopsEditor::Face::paintOverChildren(juce::Graphics& g) {
     ui::fitText(g, "BPM", in.withTrimmedTop(38).withHeight(11), juce::Justification::left);
     ui::drawGlowText(g, bpmText(ed.proc.displayedBPM()), in.withTrimmedTop(50).withHeight(20), ui::font(15.f, true),
                      col::amber, juce::Justification::left);
-    if (ed.setLive.isVisible()) return;  // SET LIVE en mode REMPLIR : il couvre le bouton Master
+}
+
+void AfricanLoopsEditor::Face::paintMasterLcd(juce::Graphics& g) {
     // écran au centre du bouton Master
     auto mb = ed.master.getBounds().toFloat();
     auto c = mb.getCentre();
     auto lcd = juce::Rectangle<float>(mb.getWidth() * 0.36f, mb.getWidth() * 0.36f).withCentre(c);
+    if (!g.clipRegionIntersects(lcd.toNearestInt().expanded(2))) return;
     g.setColour(juce::Colour(0xff0b0906));
     g.fillEllipse(lcd);
     g.setColour(juce::Colours::black);

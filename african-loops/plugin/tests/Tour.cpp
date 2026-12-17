@@ -821,6 +821,77 @@ int video(const juce::File& outDir) {
     return 0;
 }
 
+
+// --perf : coût du dessin de l'interface pendant la lecture (écran Retina, ×2). Compare ce que redessine un Mac
+// quand il fusionne les zones (un seul grand rectangle) et quand il redessine chaque zone à part.
+int perf() {
+    auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops Perf");
+    dir.deleteRecursively();
+    writeLoop(dir.getChildFile("Afrobeat/Afrobeat Lagos 104bpm.wav"), 104, 4, 7);
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    std::atomic<bool> run{true};
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        auto next = std::chrono::steady_clock::now();
+        while (run) {
+            proc.processBlock(buf, midi);
+            next += std::chrono::microseconds(10667);
+            std::this_thread::sleep_until(next);
+        }
+    });
+    std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+    ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+    proc.scanFolderAsync(dir);
+    waitFor([&] { return !proc.isScanning(); }, 60000);
+    proc.loadLoopAsync(dir.getChildFile("Afrobeat/Afrobeat Lagos 104bpm.wav"));
+    waitFor([&] { return !proc.isLoading(); }, 20000);
+    proc.setPlaying(true);
+    pause(800);
+    auto* wave = findChild<WaveformView>(*ed);
+    std::vector<juce::Rectangle<int>> zones;
+    if (wave) zones.push_back(ed->getLocalArea(wave, wave->getLocalBounds()));
+    zones.push_back(juce::Rectangle<int>(34 + 830, 92, 300, 280));  // vumètres
+    std::function<void(juce::Component&)> strips = [&](juce::Component& c) {
+        for (auto* ch : c.getChildren()) {
+            if (auto* s = dynamic_cast<ChannelStrip*>(ch)) zones.push_back(ed->getLocalArea(s, juce::Rectangle<int>(52, 126, 14, 162)));
+            strips(*ch);
+        }
+    };
+    strips(*ed);
+    juce::Rectangle<int> uni;
+    for (auto& z : zones) uni = uni.isEmpty() ? z : uni.getUnion(z);
+    juce::Image img(juce::Image::ARGB, ed->getWidth() * 2, ed->getHeight() * 2, true);
+    auto paintRect = [&](juce::Rectangle<int> r) {
+        juce::Graphics g(img);
+        g.addTransform(juce::AffineTransform::scale(2));
+        g.reduceClipRegion(r);
+        ed->paintEntireComponent(g, true);
+    };
+    auto timeIt = [&](auto fn) {
+        for (int i = 0; i < 3; ++i) fn();
+        const double t0 = juce::Time::getMillisecondCounterHiRes();
+        for (int i = 0; i < 30; ++i) fn();
+        return (juce::Time::getMillisecondCounterHiRes() - t0) / 30;
+    };
+    const double full = timeIt([&] { paintRect(ed->getLocalBounds()); });
+    const double merged = timeIt([&] { paintRect(uni); });
+    const double sep = timeIt([&] { for (auto& z : zones) paintRect(z); });
+    std::printf("zones redessinées pendant la lecture : %d\n", (int)zones.size());
+    std::printf("fenêtre entière      : %.2f ms\n", full);
+    std::printf("zones fusionnées (Mac par défaut) : %.2f ms  (%d x %d)\n", merged, uni.getWidth(), uni.getHeight());
+    std::printf("zones séparées       : %.2f ms\n", sep);
+    for (auto& z : zones) std::printf("   zone %d,%d %dx%d : %.2f ms\n", z.getX(), z.getY(), z.getWidth(), z.getHeight(), timeIt([&] { paintRect(z); }));
+    run = false;
+    audio.join();
+    proc.setPlaying(false);
+    ed.reset();
+    return 0;
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);
@@ -829,6 +900,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
     if (argc > 2 && juce::String(argv[2]) == "--video") return video(shots);
+    if (argc > 2 && juce::String(argv[2]) == "--perf") return perf();
     if (argc > 2 && juce::String(argv[2]) == "--ecrans") return ecrans(shots, argc > 3 && juce::String(argv[3]) == "guide");
     if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
 

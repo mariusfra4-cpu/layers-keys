@@ -202,6 +202,8 @@ private:
         explicit Face(AfricanLoopsEditor& e) : ed(e) {}
         void paint(juce::Graphics&) override;
         void paintStatic(juce::Graphics&);
+        void paintMeters(juce::Graphics&, juce::Rectangle<float> mr);
+        void paintMasterLcd(juce::Graphics&);
         void paintOverChildren(juce::Graphics&) override;
         juce::Image background;
         float backgroundScale = 0;
