@@ -448,6 +448,8 @@ func (u *UI) setSonsTab(s *setRow) {
 
 func (u *UI) setJeuTab(s *setRow) {
 	right := s.x + s.w
+	s.rowH = 48 // lignes un peu plus serrées : tous les réglages tiennent dans la fenêtre
+	defer func() { s.rowH = 0 }()
 	s.section("TOUCHER")
 	cy := s.row("Courbe de vélocité", "")
 	x := s.btn("setvel", cy, right, "Régler", false, u.OpenVelocity)
@@ -491,6 +493,16 @@ func (u *UI) setJeuTab(s *setRow) {
 			u.cfg.Notation = "solfege"
 		}
 		u.setNotation()
+		u.dirty = true
+	})
+	cy = s.row("Intervalles sous l'accord", "Nom de l'intervalle (tierce majeure…) et degrés (1 3 5 7)")
+	iv := 0
+	if u.cfg.NoIntervals {
+		iv = 1
+	}
+	s.seg("setintervals", cy, []string{T("Affichés"), T("Masqués")}, iv, func(i int) {
+		u.cfg.NoIntervals = i == 1
+		u.bgGen++
 		u.dirty = true
 	})
 	cy = s.row("Noms des notes sur le clavier", "Sur les 88 touches du clavier de l'écran")

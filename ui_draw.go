@@ -509,7 +509,7 @@ func (u *UI) drawChordBox(c *Canvas, r rect) {
 	case n > 14:
 		f = fontXl
 	}
-	ext := u.chordLive && r.w >= 380 // ligne du dessous : degrés de l'accord ou nom de l'intervalle
+	ext := u.chordLive && r.w >= 380 && !u.cfg.NoIntervals // ligne du dessous : degrés de l'accord ou nom de l'intervalle
 	var pills []degPill
 	if ext {
 		pills = u.chordPills()

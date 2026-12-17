@@ -29,3 +29,28 @@ func TestNomsIntervalles(t *testing.T) {
 		t.Errorf("Do + Mi : %v", p)
 	}
 }
+
+// Paramètres › Jeu au clavier : les intervalles peuvent être masqués
+func TestIntervallesMasques(t *testing.T) {
+	u, _, _ := newTestUI(t, "")
+	u.counts[60], u.counts[64] = 1, 1
+	c := NewCanvas(WinW, WinH)
+	u.Draw(c)
+	has := func() bool {
+		for _, tc := range c.AllTexts {
+			if tc.S == "TIERCE MAJEURE" {
+				return true
+			}
+		}
+		return false
+	}
+	if !has() {
+		t.Fatal("l'intervalle n'est pas affiché")
+	}
+	u.cfg.NoIntervals = true
+	c.Texts, c.AllTexts = c.Texts[:0], c.AllTexts[:0]
+	u.Draw(c)
+	if has() {
+		t.Fatal("l'intervalle est encore affiché alors qu'il est masqué")
+	}
+}
