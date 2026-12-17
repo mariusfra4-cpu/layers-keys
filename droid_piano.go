@@ -91,7 +91,7 @@ func (d *droidApp) drawPiano(c *Canvas) {
 		on := src != nil && !ch.Mute
 		i := i
 		u.button(c, fmt.Sprintf("pl%d", i), rect{168 + i*64, 8, 60, 52}, fmt.Sprint(i+1), on, fontLg, func() {
-			u.sel = i
+			u.selectOnly(i)
 			u.with(func() { ch.Mute = !ch.Mute })
 			u.markDirty()
 		})

@@ -169,6 +169,7 @@ type Engine struct {
 	toneLeft    int64  // images restantes du bip de test (contourne licence, pistes et effets)
 	leslieFast  int32  // vitesse du Leslie de toutes les pistes : 1 = rapide (atomique)
 	wheelTrack  int32  // piste sélectionnée : la molette de modulation n'agit que sur elle (atomique)
+	wheelMask   int32  // pistes sélectionnées (un bit par piste) : la molette agit sur chacune (atomique)
 	wheelMode   int32  // 0 piste sélectionnée, 1 toutes les pistes, 2 sans effet
 	wheelNoLes  int32  // 1 = la molette ne règle pas la vitesse du Leslie
 	tonePhase   float64
@@ -220,7 +221,7 @@ type Engine struct {
 }
 
 func NewEngine() *Engine {
-	e := &Engine{voiceLimit: maxVoice, master: 0.8, cc7: 1, cc11: 1, bend: 1, revAmt: 0.15, atAmt: 1, cache: map[[2]int][]float32{}, rev: newReverb(), Player: newPlayer(), Pads: newPadPlayer()}
+	e := &Engine{voiceLimit: maxVoice, master: 0.8, cc7: 1, cc11: 1, bend: 1, revAmt: 0.15, atAmt: 1, wheelMask: 1, cache: map[[2]int][]float32{}, rev: newReverb(), Player: newPlayer(), Pads: newPadPlayer()}
 	for i := range e.ch {
 		e.ch[i] = newChannel(i)
 	}
@@ -305,7 +306,13 @@ func (e *Engine) ModWheel() float64 { return e.mod }
 func (e *Engine) SetMod(v float64)  { e.mod = clampf(v, 0, 1) }
 
 // SetWheelTrack : la piste sélectionnée, la seule sur laquelle la molette de modulation agit
-func (e *Engine) SetWheelTrack(i int) { atomic.StoreInt32(&e.wheelTrack, int32(i)) }
+func (e *Engine) SetWheelTrack(i int) {
+	atomic.StoreInt32(&e.wheelTrack, int32(i))
+	atomic.StoreInt32(&e.wheelMask, 1<<uint(i))
+}
+
+// SetWheelMask : plusieurs pistes sélectionnées (un bit par piste) : la molette agit sur toutes
+func (e *Engine) SetWheelMask(m int32) { atomic.StoreInt32(&e.wheelMask, m) }
 
 // SetWheelMode : 0 = piste sélectionnée seulement, 1 = toutes les pistes, 2 = molette sans effet ; les = la molette règle le Leslie
 func (e *Engine) SetWheelMode(mode int, les bool) {
@@ -342,7 +349,7 @@ func (e *Engine) wheelOn(ch int) bool {
 	case 2:
 		return false
 	}
-	return int(atomic.LoadInt32(&e.wheelTrack)) == ch
+	return atomic.LoadInt32(&e.wheelMask)&(1<<uint(ch)) != 0
 }
 
 // WheelTarget : texte pour l'écran de réglage (piste sur laquelle la molette agit en ce moment)

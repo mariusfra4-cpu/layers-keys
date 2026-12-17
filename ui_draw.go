@@ -665,7 +665,7 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	defer func() { u.accCol = 0 }()
 	x, y := rowX, rowY0+i*(rowH+rowGap)
 	r := rect{x, y, rowW, rowH}
-	sel := u.sel == i
+	sel := u.isSel(i) // chaque piste sélectionnée s'allume à sa couleur
 	fx, fy, fw, fh := float64(x), float64(y), float64(rowW), float64(rowH)
 	top, bot := uint32(0x16203a), uint32(0x0d1424)
 	if sel {
@@ -761,18 +761,20 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	}
 
 	u.reg(region{r: r, id: fmt.Sprintf("row%d", i),
-		down: func(px, py int) { u.sel = i },
-		dbl:  func() { u.sel = i; u.openSoundMenu(i) }})
+		down: func(px, py int) { u.toggleTrack(i) }, // un clic allume la piste, un deuxième l'éteint
+		dbl:  func() { u.addTrack(i); u.openSoundMenu(i) }})
 	// la barre de couleur à gauche de la piste : un clic active / désactive la piste
 	u.reg(region{r: rect{x, y, 16, rowH}, id: fmt.Sprintf("act%d", i),
 		down: func(px, py int) {
-			u.sel = i
+			if u.selCount() <= 1 {
+				u.selectOnly(i)
+			}
 			u.with(func() { ch.Mute = !ch.Mute })
 			u.markDirty()
 		}})
 	u.reg(region{r: rect{x + 86, y + 4, 156, 20}, id: fmt.Sprintf("name%d", i),
-		down: func(px, py int) { u.sel = i },
-		dbl:  func() { u.sel = i; u.openRenameTrack(i) }})
+		down: func(px, py int) { u.toggleTrack(i) },
+		dbl:  func() { u.addTrack(i); u.openRenameTrack(i) }})
 
 	// panoramique
 	c.Text(x+246, y+3, 44, 12, "PAN", fontXs, colText2, 1)

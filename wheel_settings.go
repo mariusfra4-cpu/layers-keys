@@ -32,6 +32,9 @@ func (u *UI) wheelTargetText() string {
 	case 2:
 		return T("aucune piste (molette désactivée)")
 	}
+	if u.selCount() > 1 { // plusieurs pistes allumées : la molette agit sur chacune
+		return Tf("pistes %s", u.selListText())
+	}
 	i := u.eng.WheelTrack()
 	name := u.labels[i]
 	if name == "" {

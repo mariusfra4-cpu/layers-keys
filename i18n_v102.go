@@ -8,6 +8,7 @@ func init() {
 		"Masqués":            {"Hidden", "Ocultos", "Ocultos"},
 		"Notes jouées":       {"Played notes", "Notas tocadas", "Notas tocadas"},
 		"Toutes les touches": {"All keys", "Todas las teclas", "Todas as teclas"},
+		"pistes %s":          {"tracks %s", "pistas %s", "faixas %s"},
 	} {
 		trTable[k] = [2]string{v[0], v[1]}
 		ptTable[k] = v[2]

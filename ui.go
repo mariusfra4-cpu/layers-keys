@@ -180,7 +180,8 @@ type UI struct {
 
 	sel     int
 	regions []region
-	regRow  int // pendant le dessin d'une ligne de piste : numéro de la piste + 1
+	multi   [nCh]bool // autres pistes sélectionnées en même temps (u.sel en fait toujours partie)
+	regRow  int       // pendant le dessin d'une ligne de piste : numéro de la piste + 1
 	noReg   bool
 	active  *region
 	dragY   int
@@ -850,8 +851,8 @@ func (u *UI) MouseDown(x, y int) {
 			return
 		}
 		u.lastID, u.lastT = r.id, now
-		if r.row > 0 && u.ov == nil {
-			u.sel = r.row - 1 // toucher un réglage d'une piste la sélectionne : EQ, EFFETS et FILTRE suivent
+		if r.row > 0 && u.ov == nil && !selToggleID(r.id) && u.selCount() <= 1 {
+			u.selectOnly(r.row - 1) // toucher un réglage d'une piste la sélectionne : EQ, EFFETS et FILTRE suivent
 		}
 		rr := r
 		u.active = &rr
@@ -1248,7 +1249,8 @@ func (u *UI) Tick() {
 	if redraw {
 		u.host.Invalidate()
 	}
-	u.eng.SetWheelTrack(u.sel) // la molette n'agit que sur la piste sélectionnée
+	u.eng.SetWheelTrack(u.sel) // la molette n'agit que sur les pistes sélectionnées
+	u.eng.SetWheelMask(u.selMask())
 	if u.ov != nil && u.ov.live {
 		if m := u.eng.ModWheel(); m != u.liveWheel {
 			u.liveWheel = m
