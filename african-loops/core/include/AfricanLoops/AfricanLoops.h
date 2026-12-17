@@ -222,7 +222,8 @@ public:
     // Analyse toutes les loops du dossier ; ce qui n'a pas changé n'est pas refait.
     // threads = nombre de fils de calcul (0 = la moitié des cœurs).
     static bool scan(const std::string& root, Library& out, std::string& error,
-                     Progress progress = nullptr, AudioLoader loader = nullptr, int threads = 0);
+                     Progress progress = nullptr, AudioLoader loader = nullptr, int threads = 0,
+                     const std::atomic<bool>* stop = nullptr);
     static bool loadIndex(const std::string& root, Library& out);
     bool save() const;
 

@@ -2,6 +2,7 @@
 // hi-hat, conga, talking drum) à des tempos connus.
 #include "AfricanLoops/AfricanLoops.h"
 
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -382,6 +383,25 @@ static void testLibrary() {
     CHECK(gone && renamed && calls == 0, "style supprimé ou renommé revenu après une nouvelle analyse");
     CHECK(lib3.search(kUncategorized, "soft").size() == 1, "la loop du style supprimé n'est pas dans Non classés");
     CHECK(fs::exists(dir / "I Love" / "Soft 01.wav"), "un fichier a été effacé !");
+    fs::remove_all(dir);
+
+    // fermeture en pleine analyse : ce qui est analysé est gardé, la suite reprend là où elle s'est arrêtée
+    current = "analyse interrompue";
+    fs::create_directories(dir);
+    for (int k = 0; k < 6; ++k)
+        writeFile(dir / ("groove " + std::string(1, char('a' + k)) + ".wav"), encodeWAV(synthLoop(90 + k * 4, 1, 0), 0, 0));
+    {
+        std::atomic<bool> stop{false};
+        Library part;
+        int n = 0;
+        CHECK(!Library::scan(dir.string(), part, err, [&](int d, int, const std::string&) { if ((n = d) >= 2) stop = true; },
+                             nullptr, 1, &stop), "l'analyse aurait dû s'arrêter");
+        Library again;
+        int redone = 0;
+        CHECK(Library::scan(dir.string(), again, err, [&](int, int, const std::string&) { ++redone; }, nullptr, 1), "reprise");
+        CHECK(redone == 6 - n, "reprise : %d loops analysées à nouveau au lieu de %d", redone, 6 - n);
+        CHECK(again.entries.size() == 6, "%d loops", (int)again.entries.size());
+    }
     fs::remove_all(dir);
 
     current = "styles";

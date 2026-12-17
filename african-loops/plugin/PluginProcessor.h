@@ -218,6 +218,7 @@ private:
     // Un seul fil pour charger les loops (seule la dernière choisie compte) et
     // un fil de basse priorité pour analyser le dossier : le logiciel hôte garde
     // toujours la main.
+    std::atomic<bool> scanStop{false};  // fermeture : l'analyse s'arrête proprement
     juce::ThreadPool loadPool{juce::ThreadPoolOptions{}.withThreadName("AL load").withNumberOfThreads(1)};
     juce::ThreadPool scanPool{juce::ThreadPoolOptions{}.withThreadName("AL scan").withNumberOfThreads(1)
                                   .withDesiredThreadPriority(juce::Thread::Priority::low)};

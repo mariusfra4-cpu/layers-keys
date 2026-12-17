@@ -221,6 +221,7 @@ AfricanLoopsProcessor::~AfricanLoopsProcessor() {
     cancelPendingUpdate();
     stopTimer();
     ++loadTicket;  // les chargements en attente s'arrêtent tout de suite
+    scanStop.store(true);  // l'analyse s'arrête après la loop en cours (ce qui est fait est gardé)
     loadPool.removeAllJobs(true, 10000);
     scanPool.removeAllJobs(true, 10000);
 }
@@ -771,8 +772,9 @@ void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
     scanPool.addJob([this, dir, firstTime] {
         auto l = std::make_shared<Library>();
         std::string err;
-        // première analyse : 2 fils ; ensuite (vérification) : 1 seul, pour ne jamais gêner le son
-        const int threads = firstTime ? std::max(1, std::min(2, juce::SystemStats::getNumCpus() / 2)) : 1;
+        // première analyse : jusqu'à 4 fils (la moitié des cœurs : le son garde l'autre moitié) ;
+        // ensuite (vérification) : 1 seul, pour ne jamais gêner le son
+        const int threads = firstTime ? std::max(1, std::min(4, juce::SystemStats::getNumCpus() / 2)) : 1;
         bool ok = Library::scan(
             toUtf8(dir), *l, err,
             [this](int d, int t, const std::string&) { scanDone.store(d); scanTotal.store(t); },
@@ -782,7 +784,8 @@ void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
                 e = je.toStdString();
                 return r;
             },
-            threads);
+            threads, &scanStop);
+        if (scanStop.load()) { scanning.store(false); return; }
         {
             std::lock_guard<std::mutex> lk(stateMu);
             if (ok) lib = l;

@@ -468,7 +468,7 @@ bool Library::loadIndex(const std::string& root, Library& out) {
 }
 
 bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, Progress progress, AudioLoader loader,
-                   int threads) {
+                   int threads, const std::atomic<bool>* stop) {
     std::error_code ec;
     fs::path root = fs::absolute(fromUtf8(rootIn), ec);
     if (ec || !fs::is_directory(root, ec)) { error = "dossier introuvable"; return false; }
@@ -527,8 +527,32 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
     std::atomic<size_t> next{0};
     std::mutex mu;
     int done = 0;
+    // Ce qui est analysé est gardé au fur et à mesure (toutes les 3 secondes) : si le logiciel ou le plugin
+    // est fermé en pleine analyse, rien n'est perdu, la suite reprend là où elle s'est arrêtée.
+    std::vector<char> finished(lib.entries.size(), 1);
+    for (size_t i : todo) finished[i] = 0;
+    auto lastSave = std::chrono::steady_clock::now();
+    auto savePartial = [&] {  // sous « mu »
+        Library snap;
+        snap.root = lib.root;
+        snap.styles = lib.styles;
+        snap.entries.reserve(lib.entries.size());
+        for (size_t i = 0; i < lib.entries.size(); ++i) {
+            if (finished[i]) { snap.entries.push_back(lib.entries[i]); continue; }
+            Entry e;  // pas encore analysée : notée, sera analysée la prochaine fois
+            e.path = lib.entries[i].path;
+            e.category = lib.entries[i].category;
+            e.favorite = lib.entries[i].favorite;
+            e.manualStyle = lib.entries[i].manualStyle;
+            e.size = -1;
+            snap.entries.push_back(std::move(e));
+        }
+        snap.save();
+        lastSave = std::chrono::steady_clock::now();
+    };
+    auto stopped = [&] { return stop && stop->load(); };
     auto work = [&] {
-        for (size_t j; (j = next++) < todo.size();) {
+        for (size_t j; !stopped() && (j = next++) < todo.size();) {
             Entry& e = lib.entries[todo[j]];
             Audio a;
             std::string err;
@@ -541,6 +565,8 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
             }
             std::lock_guard<std::mutex> lk(mu);
             ++done;
+            finished[todo[j]] = 1;
+            if (std::chrono::steady_clock::now() - lastSave > std::chrono::seconds(3)) savePartial();
             if (progress) progress(done, (int)todo.size(), e.path);
         }
     };
@@ -548,6 +574,11 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
     for (unsigned w = 1; w < workers; ++w) pool.emplace_back(work);
     work();
     for (auto& t : pool) t.join();
+    if (stopped()) {  // fermeture en pleine analyse : on garde ce qui est fait
+        if (done > 0) savePartial();
+        error = "analyse interrompue";
+        return false;
+    }
 
     groupRepeatedNames(lib.entries);
     auto lower = [](std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; };
