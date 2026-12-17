@@ -14,6 +14,9 @@ import (
 var diagOnce sync.Once
 var loadsNow int32
 
+// blocages de l'écran : le plus long écart entre deux images (ms), noté sans écrire depuis l'écran
+var uiStallMax, uiDrawMs int64
+
 func startDiag(e *Engine) {
 	diagOnce.Do(func() {
 		go func() {
@@ -22,6 +25,12 @@ func startDiag(e *Engine) {
 				time.Sleep(2 * time.Second)
 				n := atomic.SwapInt64(&e.slowN, 0)
 				mx := atomic.SwapUint64(&e.slowMax, 0)
+				if un := atomic.SwapInt64(&e.underN, 0); un > 0 {
+					lklog("diagnostic : la carte son a manqué de son %d fois en 2 s (coupure)", un)
+				}
+				if st := atomic.SwapInt64(&uiStallMax, 0); st > 0 {
+					lklog("diagnostic : écran bloqué %d ms (dernier dessin %d ms)", st, atomic.LoadInt64(&uiDrawMs))
+				}
 				if n == 0 {
 					continue
 				}

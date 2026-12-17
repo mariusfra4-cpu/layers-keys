@@ -364,6 +364,9 @@ func (w *wasapiOut) loop(e *Engine, exclusive bool) {
 				continue
 			}
 			n = w.frames - pad
+			if pad == 0 { // tampon de la carte vide : le son s'est coupé un instant (relevé pour le journal)
+				atomic.AddInt64(&e.underN, 1)
+			}
 		}
 		if n == 0 {
 			continue

@@ -178,17 +178,21 @@ type UI struct {
 	applying  bool   // on applique un ensemble de réglages (pas une modification de l'utilisateur)
 	lastTitle string
 
-	sel     int
-	regions []region
-	multi   [nCh]bool // autres pistes sélectionnées en même temps (u.sel en fait toujours partie)
-	regRow  int       // pendant le dessin d'une ligne de piste : numéro de la piste + 1
-	noReg   bool
-	active  *region
-	dragY   int
-	dragV   float64
-	mx, my  int
-	lastID  string
-	lastT   time.Time
+	sel      int
+	regions  []region
+	drawDur  time.Duration // durée du dernier dessin complet (textes compris)
+	drawEnd  time.Time     // fin du dernier dessin
+	midiLate bool          // notes arrivées pendant qu'un dessin lent n'était pas fini
+	lastAnim time.Time     // dernier battement de l'horloge d'écran (détection des blocages)
+	multi    [nCh]bool     // autres pistes sélectionnées en même temps (u.sel en fait toujours partie)
+	regRow   int           // pendant le dessin d'une ligne de piste : numéro de la piste + 1
+	noReg    bool
+	active   *region
+	dragY    int
+	dragV    float64
+	mx, my   int
+	lastID   string
+	lastT    time.Time
 
 	counts    map[int]int
 	kbDown    map[uint32]int
@@ -1167,7 +1171,11 @@ func (u *UI) DrainMidi() {
 		}
 	}
 	if len(q) > 0 {
-		u.host.Invalidate()
+		if u.drawRoom() {
+			u.host.Invalidate()
+		} else {
+			u.midiLate = true // ordinateur lent : l'image suivante (AnimTick) montrera ces notes
+		}
 	}
 }
 
@@ -1188,14 +1196,30 @@ func (u *UI) midiMark(n int) {
 
 // ---------------------------------------------------------------- horloge et sauvegarde
 
-// appelé régulièrement (environ 25 fois par seconde) par la plateforme
 // AnimTick : appelé à chaque image (60 par seconde) : seul le clavier animé (toucher, rebond) est redessiné à ce rythme
 func (u *UI) AnimTick() {
-	if u.kbAnim {
+	now := time.Now()
+	if !u.lastAnim.IsZero() {
+		if gap := now.Sub(u.lastAnim).Milliseconds(); gap > 250 && gap > atomic.LoadInt64(&uiStallMax) {
+			atomic.StoreInt64(&uiStallMax, gap)
+			atomic.StoreInt64(&uiDrawMs, u.drawDur.Milliseconds())
+		}
+	}
+	u.lastAnim = now
+	if (u.kbAnim || u.midiLate) && u.drawRoom() {
+		u.midiLate = false
 		u.host.Invalidate()
 	}
 }
 
+// drawRoom : l'écran a le temps de dessiner une nouvelle image. Sur un ordinateur lent, une image peut prendre
+// plus longtemps que l'intervalle entre deux images : on attend alors au moins deux fois la durée du dernier
+// dessin, pour que l'écran n'occupe jamais plus de la moitié du temps (les clics, le MIDI et le son passent).
+func (u *UI) drawRoom() bool {
+	return time.Since(u.drawEnd) >= 2*u.drawDur
+}
+
+// Tick : appelé régulièrement (environ 30 fois par seconde) par la plateforme
 func (u *UI) Tick() {
 	if !u.firstRunDone {
 		u.firstRunDone = true
@@ -1237,10 +1261,18 @@ func (u *UI) Tick() {
 			active = true
 		}
 	}
-	if active || u.meterWas {
+	if u.midiLate && u.drawRoom() { // notes en attente d'affichage (appareils sans AnimTick)
+		u.midiLate = false
 		redraw = true
 	}
-	u.meterWas = active
+	if active || u.meterWas {
+		if u.drawRoom() { // vumètres : seulement si l'écran a le temps (ordinateur lent)
+			redraw = true
+			u.meterWas = active
+		}
+	} else {
+		u.meterWas = false
+	}
 	if t := u.windowTitle(); t != u.lastTitle {
 		u.lastTitle = t
 		u.host.SetTitle(t)

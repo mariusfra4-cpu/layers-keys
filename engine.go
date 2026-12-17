@@ -178,6 +178,7 @@ type Engine struct {
 	cpuBits     uint64     // charge moyenne du calcul audio (0..1, en 64 bits)
 	cpuPeak     uint64
 	slowN       int64  // blocs audio dont le calcul a pris plus de 70 % du temps disponible (diagnostic)
+	underN      int64  // la carte son a manqué de son (vraie coupure audible, diagnostic)
 	slowMax     uint64 // pire bloc (en millièmes du temps disponible)
 	voiceLimit  int32  // nombre maximal de notes en même temps (baisse toute seule si le PC est surchargé)
 	calm        int

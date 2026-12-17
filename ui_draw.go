@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // buildTag : version et date de la construction, affichées dans le plugin et les Paramètres
@@ -324,6 +325,8 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 // ---------------------------------------------------------------- dessin général
 
 func (u *UI) Draw(c *Canvas) {
+	t0 := time.Now()
+	defer func() { u.drawEnd = time.Now(); u.drawDur = u.drawEnd.Sub(t0) }()
 	u.regions = u.regions[:0]
 	if u.licShow {
 		u.drawLicense(c)
