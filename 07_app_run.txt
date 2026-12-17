@@ -1,0 +1,15 @@
+x86_64 arm64
+arm64 : application en marche après 6 s : OK
+x86_64 : application en marche après 6 s : OK
+=== sortie audio (journal du logiciel)
+2026-12-17 17:58:41  sortie audio : info="test audio" erreur=<nil> tampon=0
+2026-12-17 17:58:42  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-17 17:58:42  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-17 17:58:42  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-17 17:58:42  sortie audio : info="test audio" erreur=<nil> tampon=128
+2026-12-17 18:01:06  carte son : "" (uid AVIODevice 2) par AUHAL
+2026-12-17 18:01:06  sortie audio : info="CoreAudio · sortie du Mac · 48000 Hz · ≈ 5 ms" erreur=<nil> tampon=0
+2026-12-17 18:01:09  contrôle audio AUHAL à 3 s : 143872 images demandées par la carte (attendu environ 144000)
+2026-12-17 18:01:13  carte son : "" (uid AVIODevice 2) par AUHAL
+2026-12-17 18:01:13  sortie audio : info="CoreAudio · sortie du Mac · 48000 Hz · ≈ 5 ms" erreur=<nil> tampon=0
+2026-12-17 18:01:16  contrôle audio AUHAL à 3 s : 144128 images demandées par la carte (attendu environ 144000)

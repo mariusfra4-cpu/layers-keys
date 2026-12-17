@@ -1,0 +1,4 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+go version go1.24.13 darwin/arm64
