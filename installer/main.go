@@ -28,7 +28,7 @@ var vst3dll []byte
 
 const (
 	appName    = "Layers Keys"
-	appVersion = "1.0.1"
+	appVersion = "1.0.2"
 	regPath    = `Software\Microsoft\Windows\CurrentVersion\Uninstall\LayersKeys`
 )
 
