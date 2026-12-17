@@ -1,0 +1,254 @@
+=== arm64 : build/Spacepad_artefacts/Release/VST3/Spacepad.vst3
+librairies de test : 2
+
+== Chargement : /Users/runner/work/layers-keys/layers-keys/build/Spacepad_artefacts/Release/VST3/Spacepad.vst3
+OK     plugin charge comme dans un logiciel de musique
+       Spacepad · VST3 · 2136 reglages
+OK     reglages d'automation visibles par le logiciel de musique
+
+== Son en temps reel (chaque bloc chronometre)
+       44100 Hz, blocs de 64 : moyenne 9.0 % du temps disponible, pire bloc 17668.6 %, au-dessus de 50 % : 3 / 2752 | calcul seul : pire bloc 41.9 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 90.1 %, au-dessus de 50 % : 3
+OK     44100 Hz / 64 : aucune valeur invalide
+       incidents : Spacepad 0, reference 2
+OK     44100 Hz / 64 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 128 : moyenne 5.5 % du temps disponible, pire bloc 311.0 %, au-dessus de 50 % : 6 / 1496 | calcul seul : pire bloc 293.5 %, au-dessus de 50 % : 6 | reference (calcul fixe, meme machine) : pire 298.4 %, au-dessus de 50 % : 8
+       blocs longs : 294% (6 blocs apres une action), 58% (84 blocs apres une action), 52% (96 blocs apres une action), 96% (100 blocs apres une action), 118% (87 blocs apres une action), 79% (94 blocs apres une action)
+OK     48000 Hz / 128 : aucune valeur invalide
+       incidents : Spacepad 4, reference 4
+OK     48000 Hz / 128 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 256 : moyenne 5.0 % du temps disponible, pire bloc 154.1 %, au-dessus de 50 % : 1 / 746 | calcul seul : pire bloc 154.1 %, au-dessus de 50 % : 1 | reference (calcul fixe, meme machine) : pire 90.8 %, au-dessus de 50 % : 4
+       blocs longs : 154% (19 blocs apres une action)
+OK     48000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 1, reference 2
+OK     48000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 512 (irreguliers) : moyenne 4.8 % du temps disponible, pire bloc 54.1 %, au-dessus de 50 % : 1 / 371 | calcul seul : pire bloc 47.5 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 46.5 %, au-dessus de 50 % : 0
+OK     48000 Hz / 512 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 512 : aucun bloc trop long (pas de craquement)
+       44100 Hz, blocs de 1024 : moyenne 3.8 % du temps disponible, pire bloc 17.6 %, au-dessus de 50 % : 0 / 168 | calcul seul : pire bloc 17.6 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 26.1 %, au-dessus de 50 % : 0
+OK     44100 Hz / 1024 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 1024 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 256 : moyenne 8.1 % du temps disponible, pire bloc 359.3 %, au-dessus de 50 % : 4 / 1496 | calcul seul : pire bloc 359.3 %, au-dessus de 50 % : 4 | reference (calcul fixe, meme machine) : pire 323.0 %, au-dessus de 50 % : 13
+       blocs longs : 82% (69 blocs apres une action), 359% (70 blocs apres une action), 97% (68 blocs apres une action), 81% (86 blocs apres une action)
+OK     96000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 2, reference 5
+OK     96000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 2048 : moyenne 7.1 % du temps disponible, pire bloc 34.8 %, au-dessus de 50 % : 0 / 183 | calcul seul : pire bloc 34.8 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 47.5 %, au-dessus de 50 % : 0
+OK     96000 Hz / 2048 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     96000 Hz / 2048 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 32 : moyenne 62.0 % du temps disponible, pire bloc 69505.9 %, au-dessus de 50 % : 112 / 5996 | calcul seul : pire bloc 279.0 %, au-dessus de 50 % : 13 | reference (calcul fixe, meme machine) : pire 284.4 %, au-dessus de 50 % : 6
+       blocs longs : 148% (1023 blocs apres une action), 116% (250 blocs apres une action), 76% (251 blocs apres une action), 164% (252 blocs apres une action), 202% (260 blocs apres une action), 74% (263 blocs apres une action), 85% (268 blocs apres une action), 217% (269 blocs apres une action), 126% (409 blocs apres une action), 67% (127 blocs apres une action), 68% (128 blocs apres une action), 62% (175 blocs apres une action)
+OK     48000 Hz / 32 : aucune valeur invalide
+       incidents : Spacepad 5, reference 1
+ECHEC  48000 Hz / 32 : aucun bloc trop long (pas de craquement)
+
+== Fenetre du plugin
+OK     fenetre ouverte (1)
+       dessin complet de la fenetre : 0.4 ms en moyenne, pire 1.7 ms
+OK     fenetre fluide (moins de 40 ms pour tout redessiner)
+OK     fenetre ouverte (2)
+OK     fenetre ouverte (3)
+OK     fenetre fermee / rouverte 3 fois sans plantage
+
+== Projet sauvegarde puis rouvert
+OK     etat du projet lu (3381 octets)
+OK     deuxieme instance creee
+OK     projet rouvert : meme tonalite
+OK     deux instances : son valide
+
+== Instance fermee pendant le chargement d'un son
+OK     instance fermee pendant un chargement : aucun plantage (5 fois)
+
+27 / 28 verifications reussies
+HOTE : ECHECS
+=== arm64 : /Users/runner/Library/Audio/Plug-Ins/Components/Spacepad.component
+librairies de test : 2
+
+== Chargement : /Users/runner/Library/Audio/Plug-Ins/Components/Spacepad.component
+OK     plugin charge comme dans un logiciel de musique
+       Spacepad · AudioUnit · 55 reglages
+OK     reglages d'automation visibles par le logiciel de musique
+
+== Son en temps reel (chaque bloc chronometre)
+       44100 Hz, blocs de 64 : moyenne 53.4 % du temps disponible, pire bloc 35622.7 %, au-dessus de 50 % : 46 / 2752 | calcul seul : pire bloc 170.8 %, au-dessus de 50 % : 4 | reference (calcul fixe, meme machine) : pire 158.1 %, au-dessus de 50 % : 4
+       blocs longs : 51% (1275 blocs apres une action), 70% (1276 blocs apres une action), 51% (1278 blocs apres une action), 171% (34 blocs apres une action)
+OK     44100 Hz / 64 : aucune valeur invalide
+       incidents : Spacepad 2, reference 1
+OK     44100 Hz / 64 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 128 : moyenne 5.4 % du temps disponible, pire bloc 130.1 %, au-dessus de 50 % : 9 / 1496 | calcul seul : pire bloc 130.0 %, au-dessus de 50 % : 9 | reference (calcul fixe, meme machine) : pire 108.4 %, au-dessus de 50 % : 11
+       blocs longs : 56% (1166 blocs apres une action), 82% (1169 blocs apres une action), 75% (1176 blocs apres une action), 115% (44 blocs apres une action), 120% (105 blocs apres une action), 65% (6 blocs apres une action), 130% (6 blocs apres une action), 99% (23 blocs apres une action), 73% (44 blocs apres une action)
+OK     48000 Hz / 128 : aucune valeur invalide
+       incidents : Spacepad 4, reference 6
+OK     48000 Hz / 128 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 256 : moyenne 4.4 % du temps disponible, pire bloc 89.6 %, au-dessus de 50 % : 2 / 746 | calcul seul : pire bloc 89.7 %, au-dessus de 50 % : 2 | reference (calcul fixe, meme machine) : pire 130.6 %, au-dessus de 50 % : 3
+       blocs longs : 61% (38 blocs apres une action), 90% (65 blocs apres une action)
+OK     48000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 2, reference 3
+OK     48000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 512 (irreguliers) : moyenne 4.5 % du temps disponible, pire bloc 62.0 %, au-dessus de 50 % : 1 / 371 | calcul seul : pire bloc 62.0 %, au-dessus de 50 % : 1 | reference (calcul fixe, meme machine) : pire 54.5 %, au-dessus de 50 % : 1
+       blocs longs : 62% (43 blocs apres une action)
+OK     48000 Hz / 512 : aucune valeur invalide
+       incidents : Spacepad 1, reference 1
+OK     48000 Hz / 512 : aucun bloc trop long (pas de craquement)
+       44100 Hz, blocs de 1024 : moyenne 3.5 % du temps disponible, pire bloc 15.3 %, au-dessus de 50 % : 0 / 168 | calcul seul : pire bloc 15.3 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 16.8 %, au-dessus de 50 % : 0
+OK     44100 Hz / 1024 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 1024 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 256 : moyenne 8.3 % du temps disponible, pire bloc 206.3 %, au-dessus de 50 % : 10 / 1496 | calcul seul : pire bloc 206.3 %, au-dessus de 50 % : 10 | reference (calcul fixe, meme machine) : pire 501.2 %, au-dessus de 50 % : 17
+       blocs longs : 67% (1130 blocs apres une action), 206% (1133 blocs apres une action), 96% (14 blocs apres une action), 57% (123 blocs apres une action), 76% (132 blocs apres une action), 58% (58 blocs apres une action), 166% (151 blocs apres une action), 59% (167 blocs apres une action), 56% (176 blocs apres une action), 70% (92 blocs apres une action)
+OK     96000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 7, reference 5
+OK     96000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 2048 : moyenne 6.3 % du temps disponible, pire bloc 26.1 %, au-dessus de 50 % : 0 / 183 | calcul seul : pire bloc 26.1 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 64.8 %, au-dessus de 50 % : 1
+OK     96000 Hz / 2048 : aucune valeur invalide
+       incidents : Spacepad 0, reference 1
+OK     96000 Hz / 2048 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 32 : moyenne 54.6 % du temps disponible, pire bloc 122584.5 %, au-dessus de 50 % : 115 / 5996 | calcul seul : pire bloc 265.8 %, au-dessus de 50 % : 10 | reference (calcul fixe, meme machine) : pire 651.0 %, au-dessus de 50 % : 17
+       blocs longs : 113% (466 blocs apres une action), 231% (469 blocs apres une action), 166% (470 blocs apres une action), 137% (518 blocs apres une action), 112% (519 blocs apres une action), 219% (528 blocs apres une action), 266% (536 blocs apres une action), 62% (540 blocs apres une action), 101% (551 blocs apres une action), 180% (637 blocs apres une action)
+OK     48000 Hz / 32 : aucune valeur invalide
+       incidents : Spacepad 2, reference 6
+OK     48000 Hz / 32 : aucun bloc trop long (pas de craquement)
+
+== Fenetre du plugin
+OK     fenetre ouverte (1)
+       dessin complet de la fenetre : 0.2 ms en moyenne, pire 0.7 ms
+OK     fenetre fluide (moins de 40 ms pour tout redessiner)
+OK     fenetre ouverte (2)
+OK     fenetre ouverte (3)
+OK     fenetre fermee / rouverte 3 fois sans plantage
+
+== Projet sauvegarde puis rouvert
+OK     etat du projet lu (3083 octets)
+OK     deuxieme instance creee
+OK     projet rouvert : meme tonalite
+OK     deux instances : son valide
+
+== Instance fermee pendant le chargement d'un son
+OK     instance fermee pendant un chargement : aucun plantage (5 fois)
+
+28 / 28 verifications reussies
+HOTE : TOUT VA BIEN
+=== x86_64 : build/Spacepad_artefacts/Release/VST3/Spacepad.vst3
+librairies de test : 2
+
+== Chargement : /Users/runner/work/layers-keys/layers-keys/build/Spacepad_artefacts/Release/VST3/Spacepad.vst3
+OK     plugin charge comme dans un logiciel de musique
+       Spacepad · VST3 · 2136 reglages
+OK     reglages d'automation visibles par le logiciel de musique
+
+== Son en temps reel (chaque bloc chronometre)
+       44100 Hz, blocs de 64 : moyenne 49.1 % du temps disponible, pire bloc 65876.0 %, au-dessus de 50 % : 154 / 2752 | calcul seul : pire bloc 8.5 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 2.6 %, au-dessus de 50 % : 0
+OK     44100 Hz / 64 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 64 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 128 : moyenne 7.4 % du temps disponible, pire bloc 88.9 %, au-dessus de 50 % : 3 / 1496 | calcul seul : pire bloc 2.0 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 2.1 %, au-dessus de 50 % : 0
+OK     48000 Hz / 128 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 128 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 256 : moyenne 7.2 % du temps disponible, pire bloc 33.3 %, au-dessus de 50 % : 0 / 746 | calcul seul : pire bloc 0.8 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 2.0 %, au-dessus de 50 % : 0
+OK     48000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 512 (irreguliers) : moyenne 5.6 % du temps disponible, pire bloc 21.9 %, au-dessus de 50 % : 0 / 371 | calcul seul : pire bloc 0.5 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 0.6 %, au-dessus de 50 % : 0
+OK     48000 Hz / 512 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 512 : aucun bloc trop long (pas de craquement)
+       44100 Hz, blocs de 1024 : moyenne 5.7 % du temps disponible, pire bloc 20.5 %, au-dessus de 50 % : 0 / 168 | calcul seul : pire bloc 0.5 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 0.9 %, au-dessus de 50 % : 0
+OK     44100 Hz / 1024 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 1024 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 256 : moyenne 10.7 % du temps disponible, pire bloc 38.3 %, au-dessus de 50 % : 0 / 1496 | calcul seul : pire bloc 0.9 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 3.4 %, au-dessus de 50 % : 0
+OK     96000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     96000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 2048 : moyenne 16.5 % du temps disponible, pire bloc 45.3 %, au-dessus de 50 % : 0 / 183 | calcul seul : pire bloc 1.1 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 1.6 %, au-dessus de 50 % : 0
+OK     96000 Hz / 2048 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     96000 Hz / 2048 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 32 : moyenne 6.0 % du temps disponible, pire bloc 125.3 %, au-dessus de 50 % : 4 / 5996 | calcul seul : pire bloc 1.0 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 7.5 %, au-dessus de 50 % : 0
+OK     48000 Hz / 32 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 32 : aucun bloc trop long (pas de craquement)
+
+== Fenetre du plugin
+OK     fenetre ouverte (1)
+       dessin complet de la fenetre : 1.0 ms en moyenne, pire 4.7 ms
+OK     fenetre fluide (moins de 40 ms pour tout redessiner)
+OK     fenetre ouverte (2)
+OK     fenetre ouverte (3)
+OK     fenetre fermee / rouverte 3 fois sans plantage
+
+== Projet sauvegarde puis rouvert
+OK     etat du projet lu (3377 octets)
+OK     deuxieme instance creee
+OK     projet rouvert : meme tonalite
+OK     deux instances : son valide
+
+== Instance fermee pendant le chargement d'un son
+OK     instance fermee pendant un chargement : aucun plantage (5 fois)
+
+28 / 28 verifications reussies
+HOTE : TOUT VA BIEN
+=== x86_64 : /Users/runner/Library/Audio/Plug-Ins/Components/Spacepad.component
+librairies de test : 2
+
+== Chargement : /Users/runner/Library/Audio/Plug-Ins/Components/Spacepad.component
+OK     plugin charge comme dans un logiciel de musique
+       Spacepad · AudioUnit · 55 reglages
+OK     reglages d'automation visibles par le logiciel de musique
+
+== Son en temps reel (chaque bloc chronometre)
+       44100 Hz, blocs de 64 : moyenne 8.2 % du temps disponible, pire bloc 233.8 %, au-dessus de 50 % : 23 / 2752 | calcul seul : pire bloc 3.3 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 1.1 %, au-dessus de 50 % : 0
+OK     44100 Hz / 64 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 64 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 128 : moyenne 14.9 % du temps disponible, pire bloc 113.3 %, au-dessus de 50 % : 1 / 1496 | calcul seul : pire bloc 2.8 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 2.1 %, au-dessus de 50 % : 0
+OK     48000 Hz / 128 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 128 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 256 : moyenne 14.0 % du temps disponible, pire bloc 80.5 %, au-dessus de 50 % : 1 / 746 | calcul seul : pire bloc 1.9 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 8.7 %, au-dessus de 50 % : 0
+OK     48000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 512 (irreguliers) : moyenne 11.5 % du temps disponible, pire bloc 23.2 %, au-dessus de 50 % : 0 / 371 | calcul seul : pire bloc 0.6 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 3.5 %, au-dessus de 50 % : 0
+OK     48000 Hz / 512 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 512 : aucun bloc trop long (pas de craquement)
+       44100 Hz, blocs de 1024 : moyenne 9.5 % du temps disponible, pire bloc 42.1 %, au-dessus de 50 % : 0 / 168 | calcul seul : pire bloc 1.0 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 1.4 %, au-dessus de 50 % : 0
+OK     44100 Hz / 1024 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     44100 Hz / 1024 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 256 : moyenne 21.9 % du temps disponible, pire bloc 83.2 %, au-dessus de 50 % : 2 / 1496 | calcul seul : pire bloc 2.0 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 3.5 %, au-dessus de 50 % : 0
+OK     96000 Hz / 256 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     96000 Hz / 256 : aucun bloc trop long (pas de craquement)
+       96000 Hz, blocs de 2048 : moyenne 17.8 % du temps disponible, pire bloc 41.9 %, au-dessus de 50 % : 0 / 183 | calcul seul : pire bloc 1.0 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 2.1 %, au-dessus de 50 % : 0
+OK     96000 Hz / 2048 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     96000 Hz / 2048 : aucun bloc trop long (pas de craquement)
+       48000 Hz, blocs de 32 : moyenne 6.8 % du temps disponible, pire bloc 184.4 %, au-dessus de 50 % : 6 / 5996 | calcul seul : pire bloc 1.1 %, au-dessus de 50 % : 0 | reference (calcul fixe, meme machine) : pire 8.2 %, au-dessus de 50 % : 0
+OK     48000 Hz / 32 : aucune valeur invalide
+       incidents : Spacepad 0, reference 0
+OK     48000 Hz / 32 : aucun bloc trop long (pas de craquement)
+
+== Fenetre du plugin
+OK     fenetre ouverte (1)
+       dessin complet de la fenetre : 1.4 ms en moyenne, pire 7.0 ms
+OK     fenetre fluide (moins de 40 ms pour tout redessiner)
+OK     fenetre ouverte (2)
+OK     fenetre ouverte (3)
+OK     fenetre fermee / rouverte 3 fois sans plantage
+
+== Projet sauvegarde puis rouvert
+OK     etat du projet lu (3080 octets)
+OK     deuxieme instance creee
+OK     projet rouvert : meme tonalite
+OK     deux instances : son valide
+
+== Instance fermee pendant le chargement d'un son
+OK     instance fermee pendant un chargement : aucun plantage (5 fois)
+
+28 / 28 verifications reussies
+HOTE : TOUT VA BIEN
