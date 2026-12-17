@@ -66,7 +66,8 @@ jobs:
               arch -$a "$H" "$plug" 2>&1 | tee -a /tmp/splogs/03e_hote.txt | grep -E "Hz, blocs|ms en moyenne|ECHEC|verifications" || true
             done
           done
-          ! grep -q "ECHEC\|HOTE : ECHECS" /tmp/splogs/03e_hote.txt
+          # (« ! grep » ne compte pas avec bash -e : test explicite)
+          if grep -q "ECHEC" /tmp/splogs/03e_hote.txt; then echo "TEST DANS UN VRAI HOTE : ECHEC"; exit 1; fi
           [ "$(grep -c 'HOTE : TOUT VA BIEN' /tmp/splogs/03e_hote.txt)" -ge 2 ]
       - name: Test « faux Logic Pro » et gardien Logic Pro 13
         shell: bash {0}
@@ -119,7 +120,7 @@ jobs:
             sudo /bin/bash "/Applications/Désinstaller Spacepad.app/Contents/Resources/desinstaller.sh" --silent
             [ -e /Applications/Spacepad.app ] && echo "ERREUR : encore installé" || echo "désinstallation : OK"
           } 2>&1 | tee /tmp/splogs/06_installation.txt
-          ! grep -q "ABSENT\|ERREUR" /tmp/splogs/06_installation.txt
+          if grep -q "ABSENT\|ERREUR" /tmp/splogs/06_installation.txt; then exit 1; fi
           grep -q "AU VALIDATION SUCCEEDED" /tmp/splogs/06_installation.txt
       - uses: actions/upload-artifact@v4
         with:

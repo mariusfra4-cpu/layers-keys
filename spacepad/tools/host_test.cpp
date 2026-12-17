@@ -13,7 +13,13 @@
 #include "Library.h"
 #include <iostream>
 #include <map>
-#if ! JUCE_WINDOWS
+#include <functional>
+#if JUCE_WINDOWS
+ #ifndef NOMINMAX
+  #define NOMINMAX
+ #endif
+ #include <windows.h>
+#else
  #include <time.h>
 #endif
 
@@ -137,62 +143,88 @@ static void setReal (juce::AudioPluginInstance& p, const juce::String& id, float
 
 struct RunStats { int blocks = 0, over50 = 0, over100 = 0, cpuOver50 = 0; double worst = 0, sum = 0, cpuWorst = 0; bool nan = false; float peak = 0; };
 
-// joue « seconds » de son en temps réel (comme une carte son), en pilotant Spacepad comme un musicien
+// joue « seconds » de son en temps réel, sur un fil « temps réel » comme celui d'un logiciel de musique
+// (sur les Mac Apple Silicon, un fil ordinaire peut tourner sur un cœur lent : ce ne serait pas une vraie mesure),
+// en pilotant Spacepad comme un musicien. Le fil principal reste libre pour l'interface, comme dans un vrai hôte.
+static void setFromAudio (juce::AudioPluginInstance& p, const juce::String& id, float value, float maxValue)
+{
+    if (auto* prm = param (p, id)) prm->setValue (juce::jlimit (0.0f, 1.0f, value / maxValue));   // automation lue par l'hôte
+}
+
 static RunStats play (juce::AudioPluginInstance& p, double sr, int bs, double seconds, bool irregular)
 {
     RunStats st;
     p.setPlayConfigDetails (0, 2, sr, bs);
     p.prepareToPlay (sr, bs);
-    juce::AudioBuffer<float> buf (2, bs);
-    juce::MidiBuffer midi;
-    juce::Random rnd (42);
-    const double budget = bs / sr;
-    const int total = (int) (seconds * sr / bs);
-    setReal (p, "a_play", 1, 1);
-    auto t0 = juce::Time::getMillisecondCounterHiRes();
-    for (int b = 0; b < total; ++b)
+    struct AudioThread : juce::Thread
     {
-        const double tsec = b * (double) bs / sr;
-        // toutes les 0,5 s : une autre tonalité ; toutes les 2 s : majeur / mineur ; crowd à 1 s
-        if (b > 0 && (int) (tsec * 2) != (int) ((tsec - bs / sr) * 2))
+        std::function<void()> body;
+        AudioThread() : juce::Thread ("Spacepad test audio") {}
+        void run() override { body(); }
+    } th;
+    th.body = [&]
+    {
+        juce::AudioBuffer<float> buf (2, bs);
+        juce::MidiBuffer midi;
+        juce::Random rnd (42);
+        const double budget = bs / sr;
+        const int total = (int) (seconds * sr / bs);
+        setFromAudio (p, "a_play", 1, 1);
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        for (int b = 0; b < total && ! th.threadShouldExit(); ++b)
         {
-            if (rnd.nextBool()) setReal (p, "a_key", (float) rnd.nextInt (12), 11);
-            else midi.addEvent (juce::MidiMessage::noteOn (1, 48 + rnd.nextInt (12), (juce::uint8) 100), 0);
-        }
-        if (b > 0 && (int) (tsec / 2) != (int) ((tsec - bs / sr) / 2)) setReal (p, "a_mode", (float) ((int) (tsec / 2) % 2), 1);
-        if (std::abs (tsec - 1.0) < bs / sr) { setReal (p, "a_c1snd", 1, 999); setReal (p, "a_c1", 1, 1); }
-        const int n = irregular ? juce::jmax (1, bs - rnd.nextInt (juce::jmax (1, bs / 2))) : bs;
-        juce::AudioBuffer<float> view (buf.getArrayOfWritePointers(), 2, n);
-        view.clear();
-        const auto a = juce::Time::getHighResolutionTicks();
-        const double c0 = threadCpuSeconds();
-        p.processBlock (view, midi);
-        const double dt = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - a);
-        const double dcpu = threadCpuSeconds() - c0;
-        midi.clear();
-        for (int ch = 0; ch < 2; ++ch)
-            for (int i = 0; i < n; ++i)
+            const double tsec = b * budget;
+            // toutes les 0,5 s : une autre tonalité ; toutes les 2 s : majeur / mineur ; crowd à 1 s
+            if (b > 0 && (int) (tsec * 2) != (int) ((tsec - budget) * 2))
             {
-                const float x = view.getSample (ch, i);
-                if (! std::isfinite (x)) st.nan = true;
-                st.peak = juce::jmax (st.peak, std::abs (x));
+                if (rnd.nextBool()) setFromAudio (p, "a_key", (float) rnd.nextInt (12), 11);
+                else midi.addEvent (juce::MidiMessage::noteOn (1, 48 + rnd.nextInt (12), (juce::uint8) 100), 0);
             }
-        if (b >= 4)   // les premiers blocs (préparation) ne comptent pas
-        {
-            const double r = dt / (n / sr);
-            ++st.blocks; st.sum += r; st.worst = juce::jmax (st.worst, r);
-            if (r > 0.5) ++st.over50;
-            if (r > 1.0) ++st.over100;
-            const double rc = dcpu / (n / sr);
-            st.cpuWorst = juce::jmax (st.cpuWorst, rc);
-            if (rc > 0.5) ++st.cpuOver50;
+            if (b > 0 && (int) (tsec / 2) != (int) ((tsec - budget) / 2)) setFromAudio (p, "a_mode", (float) ((int) (tsec / 2) % 2), 1);
+            if (std::abs (tsec - 1.0) < budget) { setFromAudio (p, "a_c1snd", 1, 999); setFromAudio (p, "a_c1", 1, 1); }
+            const int n = irregular ? juce::jmax (1, bs - rnd.nextInt (juce::jmax (1, bs / 2))) : bs;
+            juce::AudioBuffer<float> view (buf.getArrayOfWritePointers(), 2, n);
+            view.clear();
+            const auto a = juce::Time::getHighResolutionTicks();
+            const double c0 = threadCpuSeconds();
+            p.processBlock (view, midi);
+            const double dt = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - a);
+            const double dcpu = threadCpuSeconds() - c0;
+            midi.clear();
+            for (int ch = 0; ch < 2; ++ch)
+                for (int i = 0; i < n; ++i)
+                {
+                    const float x = view.getSample (ch, i);
+                    if (! std::isfinite (x)) st.nan = true;
+                    st.peak = juce::jmax (st.peak, std::abs (x));
+                }
+            if (b >= 4)   // les premiers blocs (préparation) ne comptent pas
+            {
+                const double r = dt / (n / sr);
+                ++st.blocks; st.sum += r; st.worst = juce::jmax (st.worst, r);
+                if (r > 0.5) ++st.over50;
+                if (r > 1.0) ++st.over100;
+                const double rc = dcpu / (n / sr);
+                st.cpuWorst = juce::jmax (st.cpuWorst, rc);
+                if (rc > 0.5) ++st.cpuOver50;
+            }
+            // rythme d'une vraie carte son : le bloc suivant arrive au bon moment
+            const double due = t0 + (b + 1) * budget * 1000.0;
+            for (;;)
+            {
+                const double left = due - juce::Time::getMillisecondCounterHiRes();
+                if (left <= 0) break;
+                if (left > 1.5) juce::Thread::sleep ((int) (left - 1.0));
+                else juce::Thread::yield();
+            }
         }
-        // rythme d'une vraie carte son : le bloc suivant arrive au bon moment
-        const double due = t0 + (b + 1) * budget * 1000.0;
-        const double now = juce::Time::getMillisecondCounterHiRes();
-        if (due > now + 1) juce::MessageManager::getInstance()->runDispatchLoopUntil ((int) (due - now));
-    }
-    setReal (p, "a_play", 0, 1);
+        setFromAudio (p, "a_play", 0, 1);
+    };
+    const double period = 1000.0 * bs / sr;
+    if (! th.startRealtimeThread (juce::Thread::RealtimeOptions{}.withPeriodMs (period).withMaximumProcessingTimeMs (period)))
+        th.startThread (juce::Thread::Priority::highest);
+    while (th.isThreadRunning())
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (20);   // l'interface et les messages continuent, comme dans un hôte
     p.releaseResources();
     return st;
 }
