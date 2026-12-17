@@ -6,7 +6,6 @@ import (
 )
 
 // Clavier de l'écran (88 touches) et zone jouée par le clavier MIDI (Do1 à Do6 par défaut).
-// ◀ ▶ décalent toute la zone d'une octave : le clavier MIDI joue plus grave ou plus aigu.
 
 const zoneLo, zoneHi = 36, 96 // zone de base du clavier MIDI (61 touches)
 
@@ -32,31 +31,9 @@ func (u *UI) mouseKey(x, y int) int {
 	return k - u.kbShift()
 }
 
-func (u *UI) setKbOct(o int) {
-	o = clamp(o, -((zoneLo - lowNote) / 12), (highNote-zoneHi)/12)
-	if o == u.eng.octave {
-		return
-	}
-	u.PanicAll() // aucune note ne reste bloquée pendant le décalage
-	u.with(func() { u.eng.octave = o })
-	u.markDirty()
-}
-
-// barre en haut du cadre : ◀ zone ▶ et trait doré au-dessus des touches jouées par le clavier MIDI
-func (u *UI) drawZoneBar(c *Canvas) {
+// trait doré au-dessus des touches jouées par le clavier MIDI
+func (u *UI) drawZoneLine(c *Canvas) {
 	s := u.kbShift()
-	by := kbFrameTop + 6
-	bx := kbX + 6
-	o := u.eng.octave
-	u.button(c, "kbL", rect{bx, by, 26, 20}, "◀", false, fontSm, func() { u.setKbOct(o - 1) })
-	c.RRectGrad(float64(bx+30), float64(by), 150, 20, 6, 0x070b12, 0x0e1623, 1)
-	tc := uint32(colText)
-	if o != 0 {
-		tc = colGoldHi
-		c.RRectStroke(float64(bx+30), float64(by), 150, 20, 6, 1.2, colGold, 0.9)
-	}
-	c.Text(bx+30, by, 150, 20, u.noteName(zoneLo+s)+"  –  "+u.noteName(zoneHi+s), fontSm, tc, 1)
-	u.button(c, "kbR", rect{bx + 184, by, 26, 20}, "▶", false, fontSm, func() { u.setKbOct(o + 1) })
 	if a, ok := u.whiteX[zoneLo+s]; ok {
 		b := u.whiteX[zoneHi+s] + whiteW
 		c.RRect(float64(a), float64(kbY-6), float64(b-a-1), 3, 1.5, colGold, 0.9)

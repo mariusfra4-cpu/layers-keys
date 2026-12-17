@@ -920,7 +920,7 @@ func (u *UI) drawKeyboard(c *Canvas) {
 		}
 	}
 	u.drawLitNames(c)
-	u.drawZoneBar(c)
+	u.drawZoneLine(c)
 	u.keysInput(c, n)
 }
 
@@ -957,6 +957,12 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 		if !on {
 			c.Rect(x, kbY, 1, whiteH-lip, 0xffffff, 0.5*(1-d))
 		}
+		// reflet laqué sur l'avant de la touche : il glisse et s'éteint quand la touche bascule vers le bas
+		if !on {
+			gy := kbY + whiteH - lip - 44 + int(12*d)
+			gb := lerpColor(top, bot, float64(gy-kbY)/float64(whiteH))
+			c.VGrad(x+1, gy, whiteW-3, 44-int(12*d), gb, lerpColor(bot, 0xffffff, 0.6*(1-d)))
+		}
 	}
 	for _, b := range u.blacks {
 		top, bot := uint32(0x2a2f38), uint32(0x07090c)
@@ -973,6 +979,11 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 		}
 		if !on {
 			c.Rect(b.r.x+2, b.r.y, 2, b.r.h-cap-4, 0xffffff, 0.14*(1-0.6*d))
+		}
+		// reflet laqué : une lueur près de l'avant, qui recule et s'éteint quand la touche s'enfonce
+		if !on {
+			ry := b.r.y + b.r.h - cap - 26 + int(8*d)
+			c.VGrad(b.r.x+2, ry, b.r.w-4, 26-int(8*d), lerpColor(top, bot, 0.6), lerpColor(top, 0x9aa6ba, 0.38*(1-0.8*d)))
 		}
 	}
 	c.NoTheme = false
@@ -1147,13 +1158,7 @@ func (u *UI) drawFooter(c *Canvas) {
 	c.Rect(0, 706, c.W, 1, 0x1c2840, 1)
 	c.VGrad(0, 707, c.W, 37, 0x0a101b, 0x05080e)
 	mx := c.W / 2
-	lx := 16
-	if u.licSt.State == LicDemo {
-		lx = 256
-	} else {
-		c.RRectHGrad(float64(mx-250), 718, 120, 2, 1, 0x05080e, colGold, 1)
-	}
-	defer u.drawLiveBar(c, lx)
+	c.RRectHGrad(float64(mx-250), 718, 120, 2, 1, 0x05080e, colGold, 1)
 	c.RRectHGrad(float64(mx+130), 718, 120, 2, 1, colGold, 0x05080e, 1)
 	c.Text(0, 708, c.W, 20, "By JB Praise", fontLg, colGold, 1)
 	c.Text(0, 727, c.W, 14, "for church musician", fontXs, colText2, 1)
