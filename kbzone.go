@@ -42,18 +42,37 @@ func (u *UI) drawZoneLine(c *Canvas) {
 
 // drawLitNames : le nom de chaque note jouée, sur sa touche
 func (u *UI) drawLitNames(c *Canvas) {
+	all := u.cfg.KeyNames == 2
+	if u.cfg.KeyNames == 1 {
+		return
+	}
 	for n := lowNote; n <= highNote; n++ {
-		if !u.lit(n) {
+		lit := u.lit(n)
+		if !lit && !all {
 			continue
 		}
 		name := u.namer.nm(n%12, false)
+		if all && n%12 == 0 && !lit {
+			name = u.noteName(n) // les Do gardent leur numéro d'octave
+		}
 		if x, ok := u.whiteX[n]; ok {
-			c.Text(x-6, kbY+whiteH-30, whiteW+11, 14, name, fontXs, 0x10141c|rawCol, 1)
+			col := uint32(0x10141c)
+			if !lit {
+				col = 0x6d665a
+			}
+			c.Text(x-6, kbY+whiteH-30, whiteW+11, 14, name, fontXs, col|rawCol, 1)
 			continue
 		}
 		for _, b := range u.blacks {
-			if b.note == n {
+			if b.note != n {
+				continue
+			}
+			if lit && !all {
 				c.Text(b.r.x-6, b.r.y+b.r.h+4, b.r.w+12, 14, name, fontXs, 0x10141c|rawCol, 1)
+			} else if lit { // toutes les touches : en haut de la touche noire, comme les autres
+				c.Text(b.r.x-4, b.r.y+4, b.r.w+8, 12, name, fontXs, 0x10141c|rawCol, 1)
+			} else { // toutes les touches : le nom en clair, en haut de la touche noire
+				c.Text(b.r.x-4, b.r.y+4, b.r.w+8, 12, name, fontXs, 0x9aa6ba|rawCol, 1)
 			}
 		}
 	}

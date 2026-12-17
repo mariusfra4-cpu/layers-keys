@@ -915,7 +915,7 @@ func (u *UI) drawKeyboard(c *Canvas) {
 	c.Memo("keyboard", k, int(fx)-12, int(fy)-12, int(fw)+24, int(fh)+26, func() { u.keysPix(c, fx, fy, fw, fh) })
 	wc := curWhite()
 	for _, w := range u.whites {
-		if w%12 == 0 && !u.lit(w) {
+		if w%12 == 0 && !u.lit(w) && u.cfg.KeyNames == 0 {
 			c.Text(u.whiteX[w]-6, kbY+whiteH-14, whiteW+11, 12, u.noteName(w), fontXs, wc.label, 1)
 		}
 	}

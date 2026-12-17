@@ -72,6 +72,7 @@ type Config struct {
 	Audio        AudioCfg `json:"audio"`
 	Lang         string   `json:"lang,omitempty"`         // "fr", "en", "es", "pt"
 	Notation     string   `json:"notation,omitempty"`     // "abc" ou "solfege"
+	KeyNames     int      `json:"keynames,omitempty"`     // noms sur le clavier de l'écran : 0 Do et notes jouées, 1 masqués, 2 toutes les touches
 	AudioPending bool     `json:"audioPending,omitempty"` // vrai pendant l'ouverture d'un pilote audio (détection de plantage)
 
 	// jeu au clavier MIDI (réglages du logiciel) ; 0 = valeur par défaut

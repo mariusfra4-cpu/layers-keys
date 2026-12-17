@@ -493,6 +493,13 @@ func (u *UI) setJeuTab(s *setRow) {
 		u.setNotation()
 		u.dirty = true
 	})
+	cy = s.row("Noms des notes sur le clavier", "Sur les 88 touches du clavier de l'écran")
+	kn := []string{T("Masqués"), T("Notes jouées"), T("Toutes les touches")}
+	s.seg("setkeynames", cy, kn, []int{1, 0, 2}[clamp(u.cfg.KeyNames, 0, 2)], func(i int) {
+		u.cfg.KeyNames = []int{1, 0, 2}[i]
+		u.bgGen++
+		u.dirty = true
+	})
 }
 
 // exemple de notation en solfège dans la langue choisie (Do Ré Mi, Dó Ré Mi…)
