@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -508,7 +509,153 @@ func (u *UI) drawChordBox(c *Canvas, r rect) {
 	case n > 14:
 		f = fontXl
 	}
-	c.Text(r.x+8, r.y, r.w-16, r.h, txt, f, col, 1)
+	ext := u.chordLive && r.w >= 380 // ligne du dessous : degrés de l'accord ou nom de l'intervalle
+	var pills []degPill
+	if ext {
+		pills = u.chordPills()
+	}
+	if len(pills) == 0 {
+		c.Text(r.x+8, r.y, r.w-16, r.h, txt, f, col, 1)
+		return
+	}
+	if f == fontHg {
+		f = fontXl
+	}
+	c.Text(r.x+8, r.y+1, r.w-16, 28, txt, f, col, 1)
+	gap, tot := 4, -4
+	for i := range pills {
+		pills[i].w = textWidth(T(pills[i].s), fontXs) + 12
+		tot += pills[i].w + gap
+	}
+	px := r.x + (r.w-tot)/2
+	for _, p := range pills {
+		c.RRect(float64(px), float64(r.y+30), float64(p.w), 13, 6.5, p.col, 0.2)
+		c.RRectStroke(float64(px), float64(r.y+30), float64(p.w), 13, 6.5, 1, p.col, 0.7)
+		c.Text(px, r.y+30, p.w, 13, p.s, fontXs, p.col|rawCol, 1)
+		px += p.w + gap
+	}
+}
+
+type degPill struct {
+	s   string
+	col uint32
+	w   int
+}
+
+// intervalNames : nom de l'intervalle entre deux notes, de l'unisson à la double octave (traduit selon la langue :
+// en anglais, à l'anglo-saxonne : MAJOR 3RD, DIMINISHED 5TH…)
+var intervalNames = [25]string{"UNISSON", "SECONDE MINEURE", "SECONDE MAJEURE", "TIERCE MINEURE", "TIERCE MAJEURE", "QUARTE JUSTE",
+	"QUINTE DIMINUÉE (TRITON)", "QUINTE JUSTE", "SIXTE MINEURE", "SIXTE MAJEURE", "SEPTIÈME MINEURE", "SEPTIÈME MAJEURE", "OCTAVE",
+	"NEUVIÈME MINEURE", "NEUVIÈME MAJEURE", "DIXIÈME MINEURE", "DIXIÈME MAJEURE", "ONZIÈME JUSTE", "ONZIÈME AUGMENTÉE",
+	"DOUZIÈME JUSTE", "TREIZIÈME MINEURE", "TREIZIÈME MAJEURE", "QUATORZIÈME MINEURE", "QUATORZIÈME MAJEURE", "DOUBLE OCTAVE"}
+
+// intervalName : au-delà de deux octaves, on ramène l'écart dans la deuxième octave (une 17e se lit comme une 10e)
+func intervalName(d int) string {
+	for d > 24 {
+		d -= 12
+	}
+	return intervalNames[d]
+}
+
+// chordPills : deux notes = le nom de l'intervalle ; un accord = ses degrés (1 3 5 b7 #9 …) dans l'ordre de l'empilement
+func (u *UI) chordPills() []degPill {
+	var notes []int
+	var mask uint16
+	for n := 0; n < 128; n++ {
+		if u.counts[n] > 0 {
+			notes = append(notes, n)
+		}
+	}
+	if len(notes) < 2 {
+		return nil
+	}
+	pcs := map[int]bool{}
+	for _, n := range notes {
+		pcs[n%12] = true
+	}
+	if len(pcs) == 2 || len(notes) == 2 {
+		d := notes[len(notes)-1] - notes[0]
+		return []degPill{{s: T(intervalName(d)), col: colGoldHi}}
+	}
+	root := u.chord.Root
+	if root < 0 {
+		return nil
+	}
+	for p := range pcs {
+		mask |= 1 << uint((p-root+12)%12)
+	}
+	var out []degPill
+	for _, i := range []int{0, 3, 4, 6, 7, 8, 9, 10, 11, 1, 2, 5} {
+		if mask&(1<<uint(i)) == 0 {
+			continue
+		}
+		s, col := degreeOf(i, mask)
+		out = append(out, degPill{s: s, col: col})
+	}
+	// ordre musical : 1 3 5 7 puis les tensions 9 11 13
+	rank := map[string]int{"1": 0, "b3": 1, "3": 1, "4": 1, "2": 1, "b5": 2, "5": 2, "#5": 2, "6": 3, "bb7": 3, "b7": 3, "7": 3,
+		"b9": 4, "9": 5, "#9": 6, "11": 7, "#11": 8, "b13": 9, "13": 10}
+	sort.SliceStable(out, func(a, b int) bool { return rank[out[a].s] < rank[out[b].s] })
+	return out
+}
+
+func degreeOf(i int, mask uint16) (string, uint32) {
+	has := func(k int) bool { return mask&(1<<uint(k)) != 0 }
+	const (
+		cRoot = colGoldHi
+		cThd  = 0x6fa2f0
+		cFif  = 0xaab4c6
+		cSev  = 0x5cc898
+		cExt  = 0xa98ef0
+		cAlt  = 0xf0806e
+	)
+	sev := has(10) || has(11)
+	switch i {
+	case 0:
+		return "1", cRoot
+	case 1:
+		return "b9", cAlt
+	case 2:
+		if !has(3) && !has(4) && !has(5) {
+			return "2", cThd
+		}
+		return "9", cExt
+	case 3:
+		if has(4) {
+			return "#9", cAlt
+		}
+		return "b3", cThd
+	case 4:
+		return "3", cThd
+	case 5:
+		if !has(3) && !has(4) {
+			return "4", cThd
+		}
+		return "11", cExt
+	case 6:
+		if has(7) {
+			return "#11", cAlt
+		}
+		return "b5", cAlt
+	case 7:
+		return "5", cFif
+	case 8:
+		if has(7) {
+			return "b13", cAlt
+		}
+		return "#5", cAlt
+	case 9:
+		if has(3) && has(6) && !sev {
+			return "bb7", cSev
+		}
+		if sev {
+			return "13", cExt
+		}
+		return "6", cSev
+	case 10:
+		return "b7", cSev
+	}
+	return "7", cSev
 }
 
 func (u *UI) drawPresets(c *Canvas) {
