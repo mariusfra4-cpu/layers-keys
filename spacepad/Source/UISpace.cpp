@@ -122,11 +122,11 @@ void SpaceView::tick (float dt)
 
 void SpaceView::paint (juce::Graphics& g)
 {
+    PaintTimer timer;
     const auto st = uiSettings();
     if (planeMode != st.background) buildPlane (st.background);
     auto b = getLocalBounds().toFloat();
-    g.setColour (theme::bg.darker (0.35f));
-    g.fillRect (b);
+    const bool withPlane = planeMode != 2 && plane.isValid();
 
     // étoiles lointaines, immobiles (préparées une fois)
     const float px = juce::jlimit (1.0f, 3.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
@@ -150,10 +150,15 @@ void SpaceView::paint (juce::Graphics& g)
         fg.fillRect (b);
     }
     g.setOpacity (1.0f);
-    g.drawImage (farStars, b);
-    if (planeMode == 2 || ! plane.isValid()) return;
+    if (! withPlane)
+    {
+        g.setColour (theme::bg.darker (0.35f));
+        g.fillRect (b);
+        g.drawImage (farStars, b);
+        return;
+    }
+    // une seule image posée par image : fond, étoiles lointaines et galaxie sont réunis dans « layer »
     if (needsRender || ! layer.isValid() || layer.getWidth() != juce::roundToInt (b.getWidth() * px)) renderLayer (px);
-    g.setOpacity (1.0f);
     g.drawImage (layer, b);
 }
 
@@ -164,16 +169,18 @@ void SpaceView::renderLayer (float px)
     auto b = getLocalBounds().toFloat();
     if (! layer.isValid() || layer.getWidth() != juce::roundToInt (b.getWidth() * px))
         layer = makeCacheImage (juce::roundToInt (b.getWidth() * px), juce::roundToInt (b.getHeight() * px));
-    else
-        layer.clear (layer.getBounds());
     juce::Graphics g (layer);
+    // fond et étoiles lointaines copiés tels quels (pixels entiers), puis la galaxie par-dessus
+    g.setColour (theme::bg.darker (0.35f));
+    g.fillAll();
+    g.drawImageAt (farStars, 0, 0);
     g.addTransform (juce::AffineTransform::scale (px));
 
     const float bright = 0.5f + st.brightness;                     // réglage « luminosité de l'animation »
     const float tilt = planeMode == 0 ? photoTilt : 0.0f, ratio = planeMode == 0 ? photoRatio : 0.92f;
     const float radius = coreRadius * (planeMode == 0 ? 3.55f : 3.2f);
     const float sc = radius / (planeSize * 0.5f);
-    g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
+    g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);   // image floue qui tourne : lissage simple, beaucoup plus rapide
     g.setOpacity (juce::jlimit (0.0f, 1.0f, (0.30f + 0.28f * anim.env) * bright * (planeMode == 1 ? 1.35f : 1.0f)));
     g.drawImageTransformed (plane, juce::AffineTransform::translation (-planeSize * 0.5f, -planeSize * 0.5f)
                                        .rotated (anim.phi).scaled (sc, sc * ratio).rotated (tilt).translated (centre));
@@ -276,6 +283,7 @@ void KeyRing::paintKey (juce::Graphics& g, int i, bool sel, bool active, bool ho
 
 void KeyRing::paint (juce::Graphics& g)
 {
+    PaintTimer timer;
     auto b = getLocalBounds().toFloat();
     const float D = juce::jmin (b.getWidth(), b.getHeight());
     const auto c = b.getCentre();
@@ -311,41 +319,97 @@ void KeyRing::paint (juce::Graphics& g)
 
     // 2. ce qui bouge : touche survolée, touche jouée
     if (hover >= 0 && hover != key) paintKey (g, hover, false, false, true, mode, D, c);
-    paintKey (g, key, true, active, hover == key, mode, D, c);
+    {
+        // touche jouée : préparée une fois (lueur + dégradé), puis seulement posée
+        const float R = D * 0.425f, btn = D * 0.0617f;
+        const float a = (key * 30.0f - 90.0f) * juce::MathConstants<float>::pi / 180.0f;
+        const juce::Point<float> kc (c.x + R * std::cos (a), c.y + R * std::sin (a));
+        const auto area = juce::Rectangle<float> (btn * 4.4f, btn * 4.4f).withCentre (kc);
+        const int want = ((((key * 2 + mode) * 2 + (active ? 1 : 0)) * 2 + (hover == key ? 1 : 0)) * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+        if (! keyImg.isValid() || keyImgKey != want)
+        {
+            keyImgKey = want;
+            keyImg = makeCacheImage (juce::roundToInt (area.getWidth() * px), juce::roundToInt (area.getHeight() * px));
+            juce::Graphics kg (keyImg);
+            kg.addTransform (juce::AffineTransform::scale (px).translated (-area.getX() * px, -area.getY() * px));
+            paintKey (kg, key, true, active, hover == key, mode, D, c);
+        }
+        g.setOpacity (1.0f);
+        auto dst = area;
+        dst.setPosition (std::round (dst.getX() * px) / px, std::round (dst.getY() * px) / px);
+        g.drawImage (keyImg, dst);
+    }
 
     // 3. l'orbe : respire avec le son, lumière qui tourne à l'intérieur
     const float coreR = D * 0.234f * (1.0f + 0.022f * anim.env * std::sin (anim.t * 1.1f));
-    auto core = juce::Rectangle<float> (coreR * 2, coreR * 2).withCentre (c);
+    // contour et textes posés sur le globe fixe (la respiration se voit sur la lumière intérieure)
+    auto core = juce::Rectangle<float> (D * 0.234f * 2, D * 0.234f * 2).withCentre (c);
     const float p = 0.35f + 0.65f * anim.env;
-    softGlow (g, c, coreR * 0.95f, coreR * 1.6f, theme::violet.withAlpha (0.16f * p));
-    softGlow (g, c, coreR * 0.95f, coreR * 1.32f, theme::accent.withAlpha (0.34f * p));
-    juce::ColourGradient cg (juce::Colour (0xffd8f6ff).withMultipliedBrightness (0.4f + 0.6f * p), c.x - coreR * 0.2f, c.y - coreR * 0.36f, juce::Colour (0xff070b16), c.x + coreR, c.y + coreR, true);
-    cg.addColour (0.15, theme::accent.withMultipliedBrightness (0.45f + 0.5f * p));
-    cg.addColour (0.42, theme::accent.darker (1.2f).withMultipliedBrightness (0.6f + 0.4f * p));
-    cg.addColour (0.72, juce::Colour (0xff0e1b38));
-    g.setGradientFill (cg);
-    g.fillEllipse (core);
+    // fond du globe (lueurs + dégradé) : préparé par palier de luminosité, posé à la taille du moment (il respire)
+    const float R0 = D * 0.234f;
+    const int pLevel = juce::jlimit (0, 16, juce::roundToInt ((p - 0.35f) / 0.65f * 16.0f));
+    const float pq = 0.35f + 0.65f * pLevel / 16.0f;
+    const float ext = R0 * 1.65f;
     {
-        juce::Graphics::ScopedSaveState ss (g);
-        juce::Path clip; clip.addEllipse (core);
-        g.reduceClipRegion (clip);
-        for (int k = 0; k < 2; ++k)
+        const int want = (pLevel * 4099 + getWidth()) * 31 + settingsVersion() * 7 + (int) (px * 10);
+        if (! orbBase.isValid() || orbBaseKey != want)
         {
-            const float a = anim.orb + k * juce::MathConstants<float>::pi;
-            softGlow (g, { c.x + std::cos (a) * coreR * 0.45f, c.y + std::sin (a) * coreR * 0.45f }, 0, coreR * 0.62f, theme::violet.withAlpha (0.20f * p));
+            orbBaseKey = want;
+            orbBase = makeCacheImage (juce::roundToInt (ext * 2 * px), juce::roundToInt (ext * 2 * px));
+            juce::Graphics og (orbBase);
+            og.addTransform (juce::AffineTransform::scale (px));
+            const juce::Point<float> oc (ext, ext);
+            auto oCore = juce::Rectangle<float> (R0 * 2, R0 * 2).withCentre (oc);
+            softGlow (og, oc, R0 * 0.95f, R0 * 1.6f, theme::violet.withAlpha (0.16f * pq));
+            softGlow (og, oc, R0 * 0.95f, R0 * 1.32f, theme::accent.withAlpha (0.34f * pq));
+            juce::ColourGradient cg (juce::Colour (0xffd8f6ff).withMultipliedBrightness (0.4f + 0.6f * pq), oc.x - R0 * 0.2f, oc.y - R0 * 0.36f, juce::Colour (0xff070b16), oc.x + R0, oc.y + R0, true);
+            cg.addColour (0.15, theme::accent.withMultipliedBrightness (0.45f + 0.5f * pq));
+            cg.addColour (0.42, theme::accent.darker (1.2f).withMultipliedBrightness (0.6f + 0.4f * pq));
+            cg.addColour (0.72, juce::Colour (0xff0e1b38));
+            og.setGradientFill (cg);
+            og.fillEllipse (oCore);
         }
-        for (int k = 0; k < 3; ++k)
+        // posé à sa taille exacte (sans recalcul des pixels) : la respiration se voit sur la lumière intérieure et le contour
+        g.setOpacity (1.0f);
+        // posé sur des pixels entiers : copie directe, sans recalcul (beaucoup plus rapide)
+        auto dst = juce::Rectangle<float> (ext * 2, ext * 2).withCentre (c);
+        dst.setPosition (std::round (dst.getX() * px) / px, std::round (dst.getY() * px) / px);
+        g.drawImage (orbBase, dst);
+    }
+    // lumière qui tourne à l'intérieur : préparée une fois, puis tournée (une seule image posée par image)
+    {
+        const int want = (getWidth() * 31 + settingsVersion() * 7) * 10 + (int) (px * 10);
+        if (! orbSwirl.isValid() || orbSwirlKey != want)
         {
-            juce::Path arm;
-            for (int i = 0; i <= 28; ++i)
+            orbSwirlKey = want;
+            orbSwirl = makeCacheImage (juce::roundToInt (R0 * 2 * px), juce::roundToInt (R0 * 2 * px));
+            juce::Graphics sg (orbSwirl);
+            sg.addTransform (juce::AffineTransform::scale (px));
+            const juce::Point<float> oc (R0, R0);
+            juce::Path clip; clip.addEllipse (0, 0, R0 * 2, R0 * 2);
+            sg.reduceClipRegion (clip);
+            for (int kk = 0; kk < 2; ++kk)
             {
-                const float t = i / 28.0f, rr = coreR * (0.12f + 0.86f * t), a = anim.orb + k * 2.094f + t * 2.4f;
-                const juce::Point<float> q (c.x + std::cos (a) * rr, c.y + std::sin (a) * rr);
-                if (i == 0) arm.startNewSubPath (q); else arm.lineTo (q);
+                const float a = kk * juce::MathConstants<float>::pi;
+                softGlow (sg, { oc.x + std::cos (a) * R0 * 0.45f, oc.y + std::sin (a) * R0 * 0.45f }, 0, R0 * 0.62f, theme::violet.withAlpha (0.20f));
             }
-            g.setColour (juce::Colour (0xffc8ebff).withAlpha (0.09f * p));
-            g.strokePath (arm, juce::PathStrokeType (2.2f * s, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            for (int kk = 0; kk < 3; ++kk)
+            {
+                juce::Path arm;
+                for (int i = 0; i <= 28; ++i)
+                {
+                    const float t = i / 28.0f, rr = R0 * (0.12f + 0.86f * t), a = kk * 2.094f + t * 2.4f;
+                    const juce::Point<float> q (oc.x + std::cos (a) * rr, oc.y + std::sin (a) * rr);
+                    if (i == 0) arm.startNewSubPath (q); else arm.lineTo (q);
+                }
+                sg.setColour (juce::Colour (0xffc8ebff).withAlpha (0.09f));
+                sg.strokePath (arm, juce::PathStrokeType (2.2f * s, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            }
         }
+        const float k = coreR / R0;
+        g.setOpacity (juce::jlimit (0.0f, 1.0f, p));
+        g.drawImageTransformed (orbSwirl, juce::AffineTransform::translation (-R0 * px, -R0 * px).scaled (k / px).rotated (anim.orb).translated (c));
+        g.setOpacity (1.0f);
     }
     g.setColour (theme::accentLight.withAlpha (0.18f + 0.15f * p));
     g.drawEllipse (core.reduced (0.5f), 1.2f);
@@ -365,7 +429,11 @@ void KeyRing::paint (juce::Graphics& g)
         glowText (lg, label, theme::title (fs), labelArea.withPosition (0, 0), juce::Justification::centred, juce::Colours::white, theme::accentLight.withAlpha (0.8f), (int) (22 * s * px));
     }
     g.setOpacity (1.0f);
-    g.drawImage (labelImg, labelArea);
+    {
+        auto dst = labelArea;
+        dst.setPosition (std::round (dst.getX() * px) / px, std::round (dst.getY() * px) / px);
+        g.drawImage (labelImg, dst);
+    }
 
     auto f = theme::ui (12.0f * s, 1); f.setExtraKerningFactor (0.3f);
     g.setFont (f);

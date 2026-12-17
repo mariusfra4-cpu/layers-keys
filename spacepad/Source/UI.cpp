@@ -375,7 +375,11 @@ void Header::paint (juce::Graphics& g)
         glowText (ng, libName, f1, { 10, 10, nameArea.getWidth(), nameArea.getHeight() }, juce::Justification::centredLeft, nameCol, nameCol.withAlpha (0.45f), (int) (8 * px));
     }
     g.setOpacity (1.0f);
-    g.drawImage (nameImg, nameArea.expanded (10));
+    {
+        auto dst = nameArea.expanded (10);   // sur des pixels entiers : copie directe
+        dst.setPosition (std::round (dst.getX() * px) / px, std::round (dst.getY() * px) / px);
+        g.drawImage (nameImg, dst);
+    }
     g.setColour (lib ? juce::Colour (0xff7f8ca6) : theme::amber.withAlpha (0.8f));
     g.setFont (fs);
     if (sub.isNotEmpty()) g.drawText (sub, tr.withTrimmedLeft (gap), juce::Justification::centredLeft, true);

@@ -118,6 +118,8 @@ private:
     AnimState& anim;
     int hover = -2;
     juce::Image base, labelImg;              // décor fixe et nom de la tonalité, préparés une fois
+    juce::Image orbBase, orbSwirl, keyImg;   // globe (fond + lumière qui tourne) et touche jouée, préparés à l'avance
+    int orbBaseKey = -1, orbSwirlKey = -1, keyImgKey = -1;
     int baseKey = 0, labelW = 0;
     float baseScale = 0, labelScale = 0;
     juce::String labelText;
@@ -601,5 +603,9 @@ private:
     int lastChanges = -1, tick = 0, lastKey = -1, lastMode = -1, lastSettings = -1, lastScale = 100;
     juce::uint32 midiFlashUntil = 0, lastMs = 0;
     bool screenSaverOff = false, dragOver = false, lastPadActive = false;
+    int baseHz = 30, currentHz = 30, framesSince = 0;
+    juce::uint32 costSince = 0;
+public:
+    int framesPerSecond() const { return currentHz; }   // (tests)
 };
 }

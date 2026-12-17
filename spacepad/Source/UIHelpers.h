@@ -92,5 +92,13 @@ inline void drawStar (juce::Graphics& g, juce::Point<float> c, float r, bool fil
     else g.strokePath (p, juce::PathStrokeType (1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
+// temps passé à dessiner les parties animées (ms), relevé par la fenêtre pour adapter le nombre d'images par seconde
+inline std::atomic<double>& paintCostMs() { static std::atomic<double> v { 0.0 }; return v; }
+struct PaintTimer
+{
+    const double t0 = juce::Time::getMillisecondCounterHiRes();
+    ~PaintTimer() { auto& v = paintCostMs(); v.store (v.load() + juce::Time::getMillisecondCounterHiRes() - t0); }
+};
+
 inline juce::Image makeCacheImage (int w, int h) { return juce::Image (juce::Image::ARGB, juce::jmax (1, w), juce::jmax (1, h), true); }
 }

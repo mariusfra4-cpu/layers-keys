@@ -71,7 +71,8 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     for (auto* t : { &leftTgl, &rightTgl }) addAndMakeVisible (*t);   // au-dessus de l'espace et des côtés
     lastMs = juce::Time::getMillisecondCounter();
     // dans un logiciel de musique, l'écran est partagé avec lui : un peu moins d'images, le DAW reste fluide
-    startTimerHz (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone ? 30 : 24);
+    baseHz = currentHz = proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone ? 30 : 24;
+    startTimerHz (baseHz);
 }
 
 MainView::~MainView()
@@ -347,6 +348,17 @@ void MainView::timerCallback()
     const float dt = juce::jlimit (0.001f, 0.1f, (float) (now - lastMs) / 1000.0f);
     lastMs = now;
     step (dt);
+    // ordinateur lent (vieux Mac Intel…) : moins d'images par seconde pour que le logiciel de musique reste fluide
+    if (now - costSince >= 2000)
+    {
+        const int frames = juce::jmax (1, framesSince);
+        const double perFrame = paintCostMs().exchange (0.0) / frames;
+        const int hz = perFrame > 22.0 ? 10 : perFrame > 12.0 ? 15 : baseHz;
+        const int target = (hz < currentHz || perFrame < 7.0) ? hz : currentHz;   // revient à la normale seulement si c'est vraiment léger
+        if (target != currentHz) { currentHz = target; startTimerHz (currentHz); }
+        costSince = now; framesSince = 0;
+    }
+    ++framesSince;
     if (++tick % 30 == 0 && reloadLangIfChanged()) applySettings();        // changé dans une autre fenêtre (plugin / application)
     if (settingsVersion() != lastSettings) applySettings();
     if (proc.libraries().changeCount() != lastChanges) { lastChanges = proc.libraries().changeCount(); library.refresh(); }
