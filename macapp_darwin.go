@@ -358,6 +358,7 @@ func (a *macApp) onTick() {
 		a.onUser()
 	}
 	a.ui.DrainMidi()
+	a.ui.AnimTick() // touches du clavier : 60 images par seconde
 	if a.tick%2 == 0 {
 		a.ui.Tick()
 	}

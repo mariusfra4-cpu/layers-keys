@@ -122,20 +122,35 @@ func (u *UI) buttonC(c *Canvas, id string, r rect, label string, on bool, onBg, 
 		top, bot = lerpColor(top, 0x000000, 0.18), lerpColor(bot, 0x000000, 0.1)
 	}
 	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
-	c.Glow(x, y+1, w, h, 7, 5, 0x000000, 0.35)
-	draw := func() {
-		if on {
-			c.Glow(x, y, w, h, 7, 7, onBg, 0.22)
-		}
-		c.RRectGrad(x, y, w, h, 7, top, bot, 1)
-		c.RRectStroke(x, y, w, h, 7, 1, edge, 0.55)
-		c.Rect(r.x+5, r.y+1, r.w-10, 1, 0xffffff, 0.13)
-		c.Text(r.x, r.y, r.w, r.h, label, font, fg, 1)
+	tcol := on && isTrackCol(onBg)
+	// le décor du bouton ne change qu'avec son état : on le garde en mémoire au lieu de le recalculer à chaque image
+	k := hmix(hmix(hmix(uint64(top), uint64(bot)), uint64(edge)), uint64(r.w)<<20|uint64(r.h))
+	if on {
+		k = hmix(k, uint64(onBg)|1<<40)
 	}
-	if on && isTrackCol(onBg) {
-		raw(c, draw)
+	if tcol {
+		k = hmix(k, 7)
+	}
+	c.Memo("btn:"+id, k, r.x-9, r.y-9, r.w+18, r.h+19, func() {
+		c.Glow(x, y+1, w, h, 7, 5, 0x000000, 0.35)
+		deco := func() {
+			if on {
+				c.Glow(x, y, w, h, 7, 7, onBg, 0.22)
+			}
+			c.RRectGrad(x, y, w, h, 7, top, bot, 1)
+			c.RRectStroke(x, y, w, h, 7, 1, edge, 0.55)
+			c.Rect(r.x+5, r.y+1, r.w-10, 1, 0xffffff, 0.13)
+		}
+		if tcol {
+			raw(c, deco)
+		} else {
+			deco()
+		}
+	})
+	if tcol {
+		raw(c, func() { c.Text(r.x, r.y, r.w, r.h, label, font, fg, 1) })
 	} else {
-		draw()
+		c.Text(r.x, r.y, r.w, r.h, label, font, fg, 1)
 	}
 	if click != nil {
 		u.reg(region{r: r, id: id, down: func(x, y int) { click() }})
@@ -250,46 +265,53 @@ func (u *UI) sliderCol(c *Canvas, id string, x, y, w, h int, v float64, set func
 	fx, fw := float64(x), float64(w)
 	ty := float64(y) + float64(h)/2
 	hot := u.isActive(id) || u.hover(rect{x, y, w, h})
-	// graduations sous la rainure (tous les 10 %, plus longues au milieu)
-	for k := 0; k <= 10; k++ {
-		gx := fx + fw*float64(k)/10
-		th := 2.0
-		if k == 5 {
-			th = 4
-		}
-		c.Line(gx, ty+5, gx, ty+5+th, 1, 0x56647d, 0.7)
-	}
-	// rainure
-	c.RRect(fx, ty-2, fw, 4, 2, 0x02040a, 1)
-	c.RRectStroke(fx, ty-2.5, fw, 5, 2.5, 1, 0x26364f, 0.6)
-	tcol := isTrackCol(col)
-	if v > 0.004 {
-		lw := fw * v
-		f := func() {
-			c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.3)
-			c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.25), lerpColor(col, 0xffffff, 0.15), 1)
-		}
-		if tcol {
-			raw(c, f)
-		} else {
-			f()
-		}
-	}
-	// capuchon
-	tx := fx + fw*v
-	cw, chh := 11.0, 18.0
+	sk := hmix(hf(uint64(w)<<20|uint64(h), v), uint64(col))
 	if hot {
-		cw, chh = 12, 19
+		sk = hmix(sk, 9)
 	}
-	c.Glow(tx-cw/2, ty-chh/2+1, cw, chh, 2.5, 5, 0x000000, 0.6)
-	c.RRectGrad(tx-cw/2, ty-chh/2, cw, chh, 2.5, 0xf1f4f9, 0x8a95a8, 1)
-	c.RRectStroke(tx-cw/2, ty-chh/2, cw, chh, 2.5, 1, 0x1a2230, 0.9)
-	c.Rect(int(tx-cw/2)+2, int(ty-chh/2)+2, int(cw)-4, 1, 0xffffff, 0.7)
-	if tcol {
-		raw(c, func() { c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1) })
-	} else {
-		c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1)
-	}
+	// curseur dessiné une fois, puis recopié tant que sa valeur ne bouge pas
+	c.Memo("sl:"+id, sk, x-12, y-12, w+24, h+24, func() {
+		// graduations sous la rainure (tous les 10 %, plus longues au milieu)
+		for k := 0; k <= 10; k++ {
+			gx := fx + fw*float64(k)/10
+			th := 2.0
+			if k == 5 {
+				th = 4
+			}
+			c.Line(gx, ty+5, gx, ty+5+th, 1, 0x56647d, 0.7)
+		}
+		// rainure
+		c.RRect(fx, ty-2, fw, 4, 2, 0x02040a, 1)
+		c.RRectStroke(fx, ty-2.5, fw, 5, 2.5, 1, 0x26364f, 0.6)
+		tcol := isTrackCol(col)
+		if v > 0.004 {
+			lw := fw * v
+			f := func() {
+				c.Glow(fx, ty-1.5, lw, 3, 1.5, 5, col, 0.3)
+				c.RRectHGrad(fx, ty-1.5, lw, 3, 1.5, lerpColor(col, 0x000000, 0.25), lerpColor(col, 0xffffff, 0.15), 1)
+			}
+			if tcol {
+				raw(c, f)
+			} else {
+				f()
+			}
+		}
+		// capuchon
+		tx := fx + fw*v
+		cw, chh := 11.0, 18.0
+		if hot {
+			cw, chh = 12, 19
+		}
+		c.Glow(tx-cw/2, ty-chh/2+1, cw, chh, 2.5, 5, 0x000000, 0.6)
+		c.RRectGrad(tx-cw/2, ty-chh/2, cw, chh, 2.5, 0xf1f4f9, 0x8a95a8, 1)
+		c.RRectStroke(tx-cw/2, ty-chh/2, cw, chh, 2.5, 1, 0x1a2230, 0.9)
+		c.Rect(int(tx-cw/2)+2, int(ty-chh/2)+2, int(cw)-4, 1, 0xffffff, 0.7)
+		if tcol {
+			raw(c, func() { c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1) })
+		} else {
+			c.RRect(tx-1.5, ty-chh/2+3, 3, chh-6, 1.2, col, 1)
+		}
+	})
 	pos := func(px int) float64 { return clamp01(float64(px-x) / float64(w)) }
 	u.reg(region{r: rect{x - 6, y, w + 12, h}, id: id,
 		down:  func(px, py int) { set(pos(px)) },
@@ -499,40 +521,60 @@ func (u *UI) drawPresets(c *Canvas) {
 		if u.hover(r) {
 			top, bot = 0x24324b, 0x15203a
 		}
+		named := presetNamed(i, u.cfg.Presets[i].Name)
+		pk := hmix(uint64(top)<<24|uint64(bot), uint64(i))
 		if on {
-			c.Glow(x, y, w, h, 9, 10, colGold, 0.3)
-			// fond légèrement teinté par l'accent du thème
-			top, bot = mixColor(c.tc(0x1a2538), c.tc(colGold), 0.2), mixColor(c.tc(0x0f1625), c.tc(colGold), 0.08)
-		} else {
-			c.Glow(x, y+1, w, h, 9, 5, 0x000000, 0.4)
+			pk = hmix(pk, 3)
 		}
+		if named {
+			pk = hmix(pk, 5)
+		}
+		// décor de la fiche (ombre, cadre, coin replié, icône) : gardé en mémoire tant qu'il ne change pas
+		c.Memo(fmt.Sprintf("preset%d", i), pk, r.x-12, r.y-12, r.w+24, r.h+25, func() {
+			top, bot := top, bot
+			if on {
+				c.Glow(x, y, w, h, 9, 10, colGold, 0.3)
+				// fond légèrement teinté par l'accent du thème
+				top, bot = mixColor(c.tc(0x1a2538), c.tc(colGold), 0.2), mixColor(c.tc(0x0f1625), c.tc(colGold), 0.08)
+			} else {
+				c.Glow(x, y+1, w, h, 9, 5, 0x000000, 0.4)
+			}
+			if on {
+				c.NoTheme = true
+				c.RRectGrad(x, y, w, h, 9, top, bot, 1)
+				c.NoTheme = false
+			} else {
+				c.RRectGrad(x, y, w, h, 9, top, bot, 1)
+			}
+			if on {
+				c.RRectStroke(x, y, w, h, 9, 2, colGoldHi, 1)
+			} else {
+				c.RRectStroke(x, y, w, h, 9, 1, 0x2b3b57, 1)
+			}
+			ic := uint32(0x9fb2d3)
+			if on {
+				ic = colGoldHi
+			}
+			// coin replié : une « fiche »
+			fold := uint32(0x2b3b57)
+			if on {
+				fold = colGoldHi
+			}
+			c.Tri(x+w-16, y+1.5, x+w-1.5, y+1.5, x+w-1.5, y+16, fold, 0.9)
+			c.Tri(x+w-16, y+1.5, x+w-16, y+16, x+w-1.5, y+16, 0x05080e, 0.55)
+			if named {
+				c.Rect(r.x+24, r.y+10, 1, r.h-20, 0x2b3b57, 1)
+			} else {
+				drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
+			}
+		})
+		numCol := uint32(colText2)
 		if on {
-			c.NoTheme = true
-			c.RRectGrad(x, y, w, h, 9, top, bot, 1)
-			c.NoTheme = false
-		} else {
-			c.RRectGrad(x, y, w, h, 9, top, bot, 1)
+			numCol = colGold
 		}
-		if on {
-			c.RRectStroke(x, y, w, h, 9, 2, colGoldHi, 1)
-		} else {
-			c.RRectStroke(x, y, w, h, 9, 1, 0x2b3b57, 1)
-		}
-		ic, numCol := uint32(0x9fb2d3), uint32(colText2)
-		if on {
-			ic, numCol = colGoldHi, colGold
-		}
-		// coin replié : une « fiche »
-		fold := uint32(0x2b3b57)
-		if on {
-			fold = colGoldHi
-		}
-		c.Tri(x+w-16, y+1.5, x+w-1.5, y+1.5, x+w-1.5, y+16, fold, 0.9)
-		c.Tri(x+w-16, y+1.5, x+w-16, y+16, x+w-1.5, y+16, 0x05080e, 0.55)
 		if name := u.cfg.Presets[i].Name; presetNamed(i, name) {
 			// preset enregistré : son numéro à gauche, son nom en grand (sur 2 lignes s'il est long)
 			c.Value(r.x+3, r.y, 20, r.h, fmt.Sprint(i+1), fontLg, numCol, 1)
-			c.Rect(r.x+24, r.y+10, 1, r.h-20, 0x2b3b57, 1)
 			tw := r.w - 32 - 17 // à droite : le coin replié reste libre
 			lines, f, lh := fitName(name, tw-2)
 			ty := r.y + (r.h-len(lines)*lh)/2
@@ -540,7 +582,6 @@ func (u *UI) drawPresets(c *Canvas) {
 				c.TextRaw(r.x+32, ty+k*lh, tw, lh+1, l, f, colText, 0)
 			}
 		} else {
-			drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
 			c.Text(r.x+40, r.y+6, r.w-58, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
 			c.Text(r.x+40, r.y+20, r.w-46, 20, name, fontMdB, colText, 0)
 		}
@@ -629,17 +670,26 @@ func (u *UI) drawRow(c *Canvas, i int) {
 	top, bot := uint32(0x16203a), uint32(0x0d1424)
 	if sel {
 		top, bot = 0x1e2c4a, 0x111b30
-		raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 11, trackCols[i], 0.22) })
-	} else {
-		c.Glow(fx, fy+1, fw, fh, 9, 6, 0x000000, 0.45)
 	}
-	c.RRectGrad(fx, fy, fw, fh, 9, top, bot, 1)
+	rk := uint64(i + 1)
 	if sel {
-		raw(c, func() { c.RRectStroke(fx, fy, fw, fh, 9, 1.8, lerpColor(trackCols[i], 0xffffff, 0.15), 0.95) })
-	} else {
-		c.RRectStroke(fx, fy, fw, fh, 9, 1, 0x26364f, 0.9)
+		rk |= 1 << 8
 	}
-	c.Rect(x+10, y+1, rowW-20, 1, 0xffffff, 0.06)
+	// fond de la piste (ombre, dégradé, cadre) : gardé en mémoire tant que la sélection ne change pas
+	c.Memo(fmt.Sprintf("rowbg%d", i), rk, x-14, y-14, rowW+28, rowH+28, func() {
+		if sel {
+			raw(c, func() { c.Glow(fx, fy, fw, fh, 9, 11, trackCols[i], 0.22) })
+		} else {
+			c.Glow(fx, fy+1, fw, fh, 9, 6, 0x000000, 0.45)
+		}
+		c.RRectGrad(fx, fy, fw, fh, 9, top, bot, 1)
+		if sel {
+			raw(c, func() { c.RRectStroke(fx, fy, fw, fh, 9, 1.8, lerpColor(trackCols[i], 0xffffff, 0.15), 0.95) })
+		} else {
+			c.RRectStroke(fx, fy, fw, fh, 9, 1, 0x26364f, 0.9)
+		}
+		c.Rect(x+10, y+1, rowW-20, 1, 0xffffff, 0.06)
+	})
 	chSrc, _, _ := u.eng.ChInfo(i)
 	empty := chSrc == nil && u.srcCfg[i].Kind == ""
 	acc := trackCols[i]

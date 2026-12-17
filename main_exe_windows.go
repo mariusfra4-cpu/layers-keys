@@ -59,7 +59,7 @@ func main() {
 	debug.SetGCPercent(400) // moins de pauses du ramasse-miettes = moins de craquements
 	a.ui.StartAudio()
 	a.scanMidi(true)
-	call(pSetTimer, hwnd, 1, 40, 0)
+	call(pSetTimer, hwnd, 1, winTickMs, 0)
 
 	call(pShowWindow, hwnd, 5)
 	call(pUpdateWindow, hwnd)

@@ -243,6 +243,7 @@ const (
 	wmKeyUp       = 0x0101
 	wmChar        = 0x0102
 	wmTimer       = 0x0113
+	winTickMs     = 15 // minuterie de l'écran : 15 ms ≈ 64 images par seconde (horloge Windows de 15,6 ms)
 	wmMouseMove   = 0x0200
 	wmLButtonDown = 0x0201
 	wmLButtonUp   = 0x0202
@@ -890,9 +891,12 @@ func (a *winApp) wndProc(hwnd, msg, wp, lp uintptr) uintptr {
 			if a.plugin {
 				a.ui.DrainMidi()
 			}
-			a.ui.Tick()
 			a.tick++
-			if a.tick%50 == 0 && !a.plugin {
+			a.ui.AnimTick() // touches du clavier : environ 60 images par seconde
+			if a.tick%2 == 0 {
+				a.ui.Tick() // le reste de l'écran (vumètres, messages) : environ 30 par seconde
+			}
+			if a.tick%128 == 0 && !a.plugin { // claviers MIDI branchés : toutes les 2 secondes
 				a.scanMidi(false)
 			}
 		}

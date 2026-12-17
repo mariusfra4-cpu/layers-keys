@@ -63,7 +63,7 @@ func (a *winApp) attachEditor(parent, hinst uintptr) bool {
 	a.ui.toast = ""
 	a.ui.mu.Unlock()
 	a.ui.RefreshKeyLabels()
-	call(pSetTimer, hwnd, 1, 40, 0)
+	call(pSetTimer, hwnd, 1, winTickMs, 0)
 	call(pShowWindow, hwnd, 5)
 	call(pUpdateWindow, hwnd)
 	return true

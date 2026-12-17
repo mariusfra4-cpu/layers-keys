@@ -12,7 +12,7 @@ type memoEnt struct {
 	pix            []uint32
 }
 
-const memoMax = 96 // au-delà, on vide (changement d'écran)
+const memoMax = 400 // au-delà, on vide (changement d'écran)
 
 func hmix(h, v uint64) uint64 { return (h ^ v) * 1099511628211 }
 

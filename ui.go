@@ -1188,6 +1188,13 @@ func (u *UI) midiMark(n int) {
 // ---------------------------------------------------------------- horloge et sauvegarde
 
 // appelé régulièrement (environ 25 fois par seconde) par la plateforme
+// AnimTick : appelé à chaque image (60 par seconde) : seul le clavier animé (toucher, rebond) est redessiné à ce rythme
+func (u *UI) AnimTick() {
+	if u.kbAnim {
+		u.host.Invalidate()
+	}
+}
+
 func (u *UI) Tick() {
 	if !u.firstRunDone {
 		u.firstRunDone = true
