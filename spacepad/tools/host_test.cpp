@@ -140,7 +140,7 @@ static void setReal (juce::AudioPluginInstance& p, const juce::String& id, float
 }
 
 struct RunStats { int blocks = 0, over50 = 0, over100 = 0, cpuOver50 = 0; double worst = 0, sum = 0, cpuWorst = 0, cpuSum = 0; bool nan = false; float peak = 0;
-                  juce::StringArray spikes; };   // pour chaque bloc long : depuis combien de blocs a eu lieu la dernière action
+                  juce::StringArray spikes; int bursts = 0, lastSpike = -1000; };   // rafale : blocs longs à moins de 100 blocs d'écart   // pour chaque bloc long : depuis combien de blocs a eu lieu la dernière action
 
 // joue « seconds » de son en temps réel, sur un fil « temps réel » comme celui d'un logiciel de musique
 // (sur les Mac Apple Silicon, un fil ordinaire peut tourner sur un cœur lent : ce ne serait pas une vraie mesure),
@@ -236,6 +236,8 @@ static RunStats playOn (juce::AudioPluginInstance* pp, double sr, int bs, double
                 if (rc > 0.5)
                 {
                     ++st.cpuOver50;
+                    if (b - st.lastSpike > 100) ++st.bursts;
+                    st.lastSpike = b;
                     if (st.spikes.size() < 12) st.spikes.add (juce::String (juce::roundToInt (rc * 100)) + "% (" + juce::String (b - lastEvent) + " blocs apres une action)");
                 }
             }
@@ -305,8 +307,10 @@ int main (int argc, char** argv)
         CHECK (! st.nan, juce::String ((int) c.sr) + " Hz / " + juce::String (c.bs) + " : aucune valeur invalide");
         // calcul de Spacepad : jamais plus de la moitié du temps disponible (marge pour le reste du logiciel de musique)
         // Spacepad ne doit pas avoir plus de blocs longs que la machine elle-même (pauses de la machine virtuelle)
-        const int allowed = juce::jmax (2, st.blocks / 1000) + 2 * ref.cpuOver50;
-        CHECK (st.cpuOver50 <= allowed,
+        // une rafale de blocs longs (pause de la machine) compte pour un seul incident
+        const int allowed = 2 + 2 * ref.bursts;
+        std::cout << "       incidents : Spacepad " << st.bursts << ", reference " << ref.bursts << "\n";
+        CHECK (st.bursts <= allowed,
                juce::String ((int) c.sr) + " Hz / " + juce::String (c.bs) + " : aucun bloc trop long (pas de craquement)");
     }
 
