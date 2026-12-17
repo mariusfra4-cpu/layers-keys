@@ -12,6 +12,10 @@ void FxChain::prepare (double sampleRate, int maxBlock)
     lowCut.setResonance (0.7071f); motionLp.setResonance (0.9f); warmLp.setResonance (0.7071f);
     juce::dsp::ProcessSpec mono { sr, spec.maximumBlockSize, 1 };
     airL.prepare (mono); airR.prepare (mono);
+    {   // place des coefficients réservée ici, jamais pendant le son
+        const auto c0 = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, 1.0f);
+        *airL.coefficients = c0; *airR.coefficients = c0;
+    }
     reverb.prepare (spec);
     chorus.prepare (sr);
     delay.prepare (sr);
@@ -94,8 +98,9 @@ void FxChain::process (juce::AudioBuffer<float>& main, juce::AudioBuffer<float>&
     const float airDb = air * 9.0f;
     if (std::abs (airDb - lastAirDb) > 0.05f)
     {
-        auto c = juce::dsp::IIR::Coefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, juce::Decibels::decibelsToGain (airDb));
-        *airL.coefficients = *c; *airR.coefficients = *c;
+        // coefficients calculés sur place : aucune mémoire réservée ni rendue pendant le calcul du son
+        const auto c = juce::dsp::IIR::ArrayCoefficients<float>::makeHighShelf (sr, juce::jmin (8000.0, sr * 0.4), 0.7f, juce::Decibels::decibelsToGain (airDb));
+        *airL.coefficients = c; *airR.coefficients = c;
         lastAirDb = airDb;
     }
     if (airDb > 0.05f)
