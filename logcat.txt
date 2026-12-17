@@ -1,0 +1,380 @@
+--------- beginning of main
+12-17 18:01:21.128   557   557 W binder:557_6: type=1400 audit(0.0:21): avc: denied { getopt } for scontext=u:r:system_server:s0 tcontext=u:r:shell:s0 tclass=unix_stream_socket permissive=0
+--------- beginning of kernel
+12-17 18:01:21.346     0     0 W logd    : Skipping entries from slow reader, pid 469, fd 14, from LogBuffer::Prune()
+12-17 18:01:21.192   987   987 D CarrierSvcBindHelper: onPackageUpdateFinished: com.jbpraise.layerskeys
+12-17 18:01:21.192   987   987 D CarrierSvcBindHelper: No carrier app for: 0
+12-17 18:01:21.193   987   987 D CarrierSvcBindHelper: onPackageModified: com.jbpraise.layerskeys
+12-17 18:01:21.193   987   987 D CarrierSvcBindHelper: No carrier app for: 0
+12-17 18:01:21.194   987   987 D ImsResolver: maybeAddedImsService, packageName: com.jbpraise.layerskeys
+--------- beginning of system
+12-17 18:01:21.208   557   862 I ActivityManager: Force stopping com.jbpraise.layerskeys appid=10126 user=0: from pid 2457
+12-17 18:01:21.210   987   987 D CarrierSvcBindHelper: onHandleForceStop: [com.jbpraise.layerskeys]
+12-17 18:01:21.210   987   987 D CarrierSvcBindHelper: No carrier app for: 0
+12-17 18:01:21.231   557  2111 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10126; state: ENABLED
+12-17 18:01:21.231   557  2111 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.jbpraise.layerskeys/.MainActivity} from uid 2000
+12-17 18:01:21.232   557  2111 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10126; state: ENABLED
+12-17 18:01:21.233   557  2111 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10126; state: DISABLED
+12-17 18:01:21.233   557  2111 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10126; state: DISABLED
+12-17 18:01:21.234   557  2111 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10126; state: DISABLED
+12-17 18:01:21.234   557  2111 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10126; state: DISABLED
+12-17 18:01:21.234   557  2111 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10126; state: DISABLED
+12-17 18:01:21.234   557  2111 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10126; state: ENABLED
+12-17 18:01:21.235   557  2111 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10126; state: ENABLED
+12-17 18:01:21.237   557   579 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10126; state: DISABLED
+12-17 18:01:21.238   557   588 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10126; state: ENABLED
+12-17 18:01:21.258   796   845 D SplashScreenView: Build android.window.SplashScreenView{9646bba V.E...... ......ID 0,0-0,0}
+12-17 18:01:21.258   796   845 D SplashScreenView: Icon: view: android.widget.ImageView{470ba6b V.ED..... ......I. 0,0-0,0 #10204dc android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@68e29c8 size: 160
+12-17 18:01:21.258   796   845 D SplashScreenView: Branding: view: android.view.View{3f2ea61 G.ED..... ......I. 0,0-0,0 #10204db android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-17 18:01:21.259   358   358 D Zygote  : Forked child process 2465
+12-17 18:01:21.261   422   422 I BpBinder: onLastStrongRef automatically unlinking death recipients: <uncached descriptor>
+12-17 18:01:21.267  2465  2465 W aise.layerskeys: Unexpected CPU variant for x86: x86_64.
+12-17 18:01:21.267  2465  2465 W aise.layerskeys: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-17 18:01:21.271   557  2111 D CoreBackPreview: Window{a385654 u0 Splash Screen com.jbpraise.layerskeys}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@471a03e, mPriority=0}
+12-17 18:01:21.271   557   588 I ActivityManager: Start proc 2465:com.jbpraise.layerskeys/u0a126 for next-top-activity {com.jbpraise.layerskeys/com.jbpraise.layerskeys.MainActivity}
+12-17 18:01:21.273   441   449 I adbd    : jdwp connection from 2465
+12-17 18:01:21.283   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a2bf0
+12-17 18:01:21.286   796  1146 W Parcel  : Expecting binder but got null!
+12-17 18:01:21.289   557   567 I system_server: Background concurrent copying GC freed 341723(14MB) AllocSpace objects, 23(488KB) LOS objects, 49% free, 13MB/26MB, paused 39us,44us total 145.519ms
+12-17 18:01:21.290  2465  2465 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10126; state: ENABLED
+12-17 18:01:21.296  2465  2465 V GraphicsEnvironment: ANGLE Developer option for 'com.jbpraise.layerskeys' set to: 'default'
+12-17 18:01:21.296  2465  2465 V GraphicsEnvironment: ANGLE GameManagerService for com.jbpraise.layerskeys: false
+12-17 18:01:21.296  2465  2465 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 18:01:21.297  2465  2465 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-17 18:01:21.297  2465  2465 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-17 18:01:21.302   557   579 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.122 fontWeightAdjustment=0}
+12-17 18:01:21.303   557   579 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h640dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mMaxBounds=Rect(0, 0 - 320, 640) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.122 fontWeightAdjustment=0} unchanged for IME proc com.android.inputmethod.latin
+12-17 18:01:21.304  2465  2484 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-17 18:01:21.304   557   579 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.122 fontWeightAdjustment=0} for displayId=0
+12-17 18:01:21.304  2465  2484 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-17 18:01:21.305  2465  2484 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-17 18:01:21.305   557   579 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.165 fontWeightAdjustment=0}
+12-17 18:01:21.309   796   796 D CentralSurfaces: Received new disable state: enaihbcrso.qingr (unchanged)
+12-17 18:01:21.312   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a7750
+12-17 18:01:21.312   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a5590
+12-17 18:01:21.321   557   579 I InputManager-JNI: Viewport [0] to add: local:4619827259835644672, isActive: true
+12-17 18:01:21.321   557   651 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.321   557   651 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: No service published for: ethernet
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$137.createService(SystemServiceRegistry.java:1825)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1924)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1601)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1550)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2509)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2483)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:504)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1141)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-17 18:01:21.331   916   958 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-17 18:01:21.334   796   796 V WindowManagerShell: Display changed: 0
+12-17 18:01:21.338  2465  2465 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-17 18:01:21.338  2465  2465 I AudioStreamBuilder: rate   =      0, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-17 18:01:21.338  2465  2465 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 12, callback: ON with frames = 0
+12-17 18:01:21.338  2465  2465 I AudioStreamBuilder: usage  =      0, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-17 18:01:21.338  2465  2465 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-17 18:01:21.339  2465  2465 D aise.layerskeys: PlayerBase::PlayerBase()
+12-17 18:01:21.339  2465  2465 D AudioStreamTrack: open(), request notificationFrames = -8, frameCount = 0
+12-17 18:01:21.341   796   796 W View    : requestLayout() improperly called by com.android.keyguard.AlphaOptimizedLinearLayout{668141b V.E...... ......ID 3,0-18,22 #7f0a0742 app:id/wifi_group} during layout: running second layout pass
+12-17 18:01:21.351   417   756 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000104) and output flags (00000002)
+12-17 18:01:21.351   417   756 D AudioFlinger: Client defaulted notificationFrames to 960 for frameCount 2116
+12-17 18:01:21.352   417   756 D AF::TrackHandle: OpPlayAudio: track:56 usage:1 not muted
+12-17 18:01:21.354  2465  2465 D AudioStreamTrack: open() flags changed from 0x00000104 to 0x00000000
+12-17 18:01:21.354  2465  2465 D AudioStreamTrack: open() perfMode changed from 12 to 10
+12-17 18:01:21.354  2465  2465 D AAudioStream: setState(s#1) from 0 to 2
+12-17 18:01:21.354  2465  2465 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-17 18:01:21.355  2465  2465 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-17 18:01:21.355  2465  2465 D AAudioStream: setState(s#1) from 2 to 3
+12-17 18:01:21.355  2465  2465 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-17 18:01:21.355  2465  2465 I LayersKeys: audio ouvert : 48000 Hz, rafale 960, tampon 2116
+12-17 18:01:21.359   557  1673 D CoreBackPreview: Window{81cf5b2 u0 com.jbpraise.layerskeys/com.jbpraise.layerskeys.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@22df080, mPriority=0}
+12-17 18:01:21.365  2465  2476 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-17 18:01:21.365  2465  2491 D AAudioStream: setState(s#1) from 3 to 4
+12-17 18:01:21.373  2465  2482 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:21.381  2465  2482 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 18:01:21.382  2465  2482 D EGL_emulation: eglCreateContext: 0x73a8b000f850: maj 3 min 0 rcv 3
+12-17 18:01:21.383  2465  2482 D EGL_emulation: eglMakeCurrent: 0x73a8b000f850: ver 3 0 (tinfo 0x73aade719080) (first time)
+12-17 18:01:21.394   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:21.394  2465  2482 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:21.395   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a6a30
+12-17 18:01:21.395   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a6a30
+12-17 18:01:21.401   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+12-17 18:01:21.402   207   207 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-17 18:01:21.402  2465  2482 W Gralloc4: allocator 4.x is not supported
+12-17 18:01:21.416  2465  2482 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:21.671  2465  2482 W Parcel  : Expecting binder but got null!
+12-17 18:01:21.680   557   576 I ActivityTaskManager: Displayed com.jbpraise.layerskeys/.MainActivity: +451ms
+12-17 18:01:21.701   417   527 D AudioFlinger: mixer(0x77da03b1a9a0) throttle end: throttle time(26)
+12-17 18:01:21.707   557  1667 D CoreBackPreview: Window{a385654 u0 Splash Screen com.jbpraise.layerskeys EXITING}: Setting back callback null
+12-17 18:01:21.707   557   875 W InputManager-JNI: Input channel object 'a385654 Splash Screen com.jbpraise.layerskeys (client)' was disposed without first being removed with the input manager!
+12-17 18:01:21.717   557  1667 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10126; state: ENABLED
+12-17 18:01:21.729   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a4f30
+12-17 18:01:21.928   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a73f0
+12-17 18:01:21.942  2465  2491 I LayersKeys: sous-alimentation audio (1) : tampon agrandi à 4036
+12-17 18:01:24.645  2465  2465 I LayersKeys: état audio=336 frames=154184 midi=0 notes=0 images=2
+12-17 18:01:24.950   557  1824 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-17 18:01:27.645  2465  2465 I LayersKeys: état audio=656 frames=298560 midi=0 notes=0 images=2
+12-17 18:01:30.288  2499  2499 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:30.293   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:30.293  2499  2500 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:30.304  2499  2500 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:30.366  2465  2482 D EGL_emulation: app_time_stats: avg=2897.19ms min=7.56ms max=8650.61ms count=3
+12-17 18:01:30.647  2465  2465 I LayersKeys: état audio=975 frames=442472 midi=0 notes=1 images=12
+12-17 18:01:31.142   557  2133 D WifiNl80211Manager: Scan result ready event
+12-17 18:01:31.142   557  2133 D WifiNative: Scan result ready event
+12-17 18:01:31.178   557   576 D OomAdjuster: Not killing cached processes
+12-17 18:01:31.189   228  2449 I keystore2: keystore2::watchdog: Watchdog thread idle -> terminating. Have a great day.
+12-17 18:01:31.398  2465  2482 D EGL_emulation: app_time_stats: avg=29.46ms min=14.24ms max=46.22ms count=35
+12-17 18:01:32.863  2519  2519 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:32.867   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:32.867  2519  2520 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:32.876  2519  2520 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:33.645  2465  2465 I LayersKeys: état audio=1294 frames=586088 midi=0 notes=3 images=42
+12-17 18:01:34.792   557   736 E WifiHealthMonitor:  Hit PackageManager exception
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: android.content.pm.PackageManager$NameNotFoundException: No module info for package: com.android.wifi
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getModuleInfo(ApplicationPackageManager.java:1187)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.getWifiStackVersion(WifiHealthMonitor.java:366)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.extractCurrentSoftwareBuildInfo(WifiHealthMonitor.java:587)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootSwBuildCheck(WifiHealthMonitor.java:522)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootDetectionHandler(WifiHealthMonitor.java:513)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.-$$Nest$mpostBootDetectionHandler(Unknown Source:0)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor$2.onAlarm(WifiHealthMonitor.java:190)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.app.AlarmManager$ListenerWrapper.run(AlarmManager.java:347)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.os.Looper.loop(Looper.java:288)
+12-17 18:01:34.792   557   736 E WifiHealthMonitor: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-17 18:01:36.607     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-17 18:01:36.696     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2522 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-17 18:01:36.550  2465  2482 D EGL_emulation: app_time_stats: avg=1030.26ms min=33.07ms max=5018.20ms count=5
+12-17 18:01:36.645  2465  2465 I LayersKeys: état audio=1614 frames=730560 midi=0 notes=3 images=43
+12-17 18:01:38.588  2532  2532 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:38.591   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:38.591  2532  2533 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:38.601  2532  2533 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:39.645  2465  2465 I LayersKeys: état audio=1932 frames=874376 midi=0 notes=3 images=43
+12-17 18:01:42.409     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2535 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-17 18:01:42.266  2465  2482 D EGL_emulation: app_time_stats: avg=5716.66ms min=5716.66ms max=5716.66ms count=1
+12-17 18:01:42.645  2465  2465 I LayersKeys: état audio=2252 frames=1018560 midi=0 notes=5 images=56
+12-17 18:01:43.298  2465  2482 D EGL_emulation: app_time_stats: avg=30.34ms min=15.35ms max=35.82ms count=34
+12-17 18:01:44.301  2465  2482 D EGL_emulation: app_time_stats: avg=24.38ms min=12.87ms max=37.58ms count=41
+12-17 18:01:45.645  2465  2465 I LayersKeys: état audio=2571 frames=1162560 midi=0 notes=29 images=139
+12-17 18:01:45.894  2565  2565 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:45.898   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:45.898  2565  2566 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:45.911  2565  2566 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:47.243   557   576 D OomAdjuster: Not killing cached processes
+12-17 18:01:47.244   800   827 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-17 18:01:47.713   796  1146 D EGL_emulation: app_time_stats: avg=13165.57ms min=7.86ms max=26323.28ms count=2
+12-17 18:01:48.645  2465  2465 I LayersKeys: état audio=2889 frames=1306280 midi=0 notes=29 images=139
+12-17 18:01:49.718     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2568 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-17 18:01:49.560   557   577 D AutofillManagerService: onBackKeyPressed()
+12-17 18:01:49.561   557   577 D AutofillManagerServiceImpl: Reset component for user 0:
+12-17 18:01:49.561   557   577 D AutofillUI: destroySaveUiUiThread(): already destroyed
+12-17 18:01:49.582  2465  2482 D EGL_emulation: app_time_stats: avg=251.49ms min=14.84ms max=4684.60ms count=21
+12-17 18:01:51.108  2578  2578 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:51.111   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:51.111  2578  2579 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:51.121  2578  2579 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:51.216  2465  2482 D EGL_emulation: app_time_stats: avg=1633.78ms min=1633.78ms max=1633.78ms count=1
+12-17 18:01:51.221   557   730 W BatteryExternalStatsWorker: error reading Bluetooth stats: 11
+12-17 18:01:51.661  2465  2465 I LayersKeys: état audio=3211 frames=1450952 midi=0 notes=29 images=141
+12-17 18:01:52.736  2588  2588 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:52.740   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:52.740  2588  2589 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:52.752  2588  2589 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:52.803   557   576 D AutofillManagerService: Close system dialogs
+12-17 18:01:52.804   557   577 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.android.launcher3/.uioverrides.QuickstepLauncher (has extras)} from uid 0
+12-17 18:01:52.807   796   796 V ShadeControllerImpl: NotificationShadeWindow: com.android.systemui.shade.NotificationShadeWindowView{2a42778 I.E...... ......ID 0,0-320,640} canPanelBeCollapsed(): false
+12-17 18:01:52.810  1164  1164 D TaplTarget: Launcher.onNewIntent: Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10400100 cmp=com.android.launcher3/.uioverrides.QuickstepLauncher (has extras) }
+12-17 18:01:52.811   557   577 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10126; state: ENABLED
+12-17 18:01:52.813  2465  2465 D AAudio  : AAudioStream_requestStop(s#1) called
+12-17 18:01:52.814  2465  2465 D AAudioStream: setState(s#1) from 4 to 9
+12-17 18:01:52.814  2465  2465 D AudioTrack: stop(16): called with 1506240 frames delivered
+12-17 18:01:52.815  2465  2465 D AAudio  : AAudioStream_close(s#1) called ---------------
+12-17 18:01:52.815  2465  2465 D AAudioStream: setState(s#1) from 9 to 11
+12-17 18:01:52.816  2465  2465 D AAudioStream: setState(s#1) from 11 to 12
+12-17 18:01:52.816  2465  2465 D AAudioStream: ~AudioStream(s#1) mPlayerBase strongCount = 2
+12-17 18:01:52.816  2465  2465 D AAudio  : AAudioStream_close(s#1) returned 0 ---------
+12-17 18:01:52.818   557   579 D OomAdjuster: Not killing cached processes
+12-17 18:01:52.819   557   576 D AutofillManagerService: Close system dialogs
+12-17 18:01:52.822   796   796 V ShadeControllerImpl: NotificationShadeWindow: com.android.systemui.shade.NotificationShadeWindowView{2a42778 I.E...... ......ID 0,0-320,640} canPanelBeCollapsed(): false
+12-17 18:01:52.828   422   422 I BpBinder: onLastStrongRef automatically unlinking death recipients: <uncached descriptor>
+12-17 18:01:52.839   422   455 D PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=1000 => granted (329 us)
+12-17 18:01:52.853   557   579 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h640dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mMaxBounds=Rect(0, 0 - 320, 640) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.168 fontWeightAdjustment=0}
+12-17 18:01:52.854   557   579 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.168 fontWeightAdjustment=0} unchanged for IME proc com.android.inputmethod.latin
+12-17 18:01:52.854   557   579 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h640dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mMaxBounds=Rect(0, 0 - 320, 640) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.168 fontWeightAdjustment=0} for displayId=0
+12-17 18:01:52.855   557   579 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h640dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mMaxBounds=Rect(0, 0 - 320, 640) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.211 fontWeightAdjustment=0}
+12-17 18:01:52.856   557   579 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10126; state: DISABLED
+12-17 18:01:52.856   557   579 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10126; state: DISABLED
+12-17 18:01:52.856   557   579 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10126; state: DISABLED
+12-17 18:01:52.856   557   579 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10126; state: DISABLED
+12-17 18:01:52.856   557   579 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10126; state: DISABLED
+12-17 18:01:52.858   557   579 I InputManager-JNI: Viewport [0] to add: local:4619827259835644672, isActive: true
+12-17 18:01:52.858   557   651 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.858   557   651 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: No service published for: ethernet
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$137.createService(SystemServiceRegistry.java:1825)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1924)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1601)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1550)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2509)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2483)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:504)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1141)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-17 18:01:52.875   916   958 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-17 18:01:52.877   796   796 D CentralSurfaces: Received new disable state: enaihbcrso.qingr (unchanged)
+12-17 18:01:52.885   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a51d0
+12-17 18:01:52.885   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a35b0
+12-17 18:01:52.886   557  2601 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:52.887   557  2601 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 18:01:52.888   557  2601 D EGL_emulation: eglCreateContext: 0x73a8b003c610: maj 3 min 0 rcv 3
+12-17 18:01:52.889   557  2601 D EGL_emulation: eglMakeCurrent: 0x73a8b003c610: ver 3 0 (tinfo 0x73aab6800100) (first time)
+12-17 18:01:52.894   796   796 V WindowManagerShell: Display changed: 0
+12-17 18:01:53.048   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a7f90
+12-17 18:01:53.049   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a7f90
+12-17 18:01:54.849   557   627 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10126; state: ENABLED
+12-17 18:01:54.849   557   627 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.jbpraise.layerskeys/.MainActivity} from uid 2000
+12-17 18:01:54.850   557   627 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10126; state: ENABLED
+12-17 18:01:54.856  2465  2465 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-17 18:01:54.856  2465  2465 I AudioStreamBuilder: rate   =      0, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-17 18:01:54.856  2465  2465 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 12, callback: ON with frames = 0
+12-17 18:01:54.856  2465  2465 I AudioStreamBuilder: usage  =      0, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-17 18:01:54.856  2465  2465 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-17 18:01:54.858   557  1020 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10126; state: DISABLED
+12-17 18:01:54.865   557   579 I ActivityTaskManager: Config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.214 fontWeightAdjustment=0}
+12-17 18:01:54.866   557   579 W ActivityTaskManager: Current config: {1.0 310mcc260mnc [en_US] ldltr sw320dp w320dp h640dp 160dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 320, 640) mAppBounds=Rect(0, 0 - 320, 640) mMaxBounds=Rect(0, 0 - 320, 640) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.214 fontWeightAdjustment=0} unchanged for IME proc com.android.inputmethod.latin
+12-17 18:01:54.866   557   579 I WindowManager: Override config changes=20000480 {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.214 fontWeightAdjustment=0} for displayId=0
+12-17 18:01:54.866   557   579 V ActivityTaskManager: Sending to IME proc com.android.inputmethod.latin new config {1.0 310mcc260mnc [en_US] ldltr sw320dp w640dp h320dp 160dpi nrml long land finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 640, 320) mAppBounds=Rect(0, 0 - 640, 320) mMaxBounds=Rect(0, 0 - 640, 320) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.2 s.257 fontWeightAdjustment=0}
+12-17 18:01:54.868   557   579 I InputManager-JNI: Viewport [0] to add: local:4619827259835644672, isActive: true
+12-17 18:01:54.869  2465  2465 D aise.layerskeys: PlayerBase::PlayerBase()
+12-17 18:01:54.869  2465  2465 D AudioStreamTrack: open(), request notificationFrames = -8, frameCount = 0
+12-17 18:01:54.871   557   651 I InputReader: Reconfiguring input devices, changes=DISPLAY_INFO | 
+12-17 18:01:54.872   557   651 I InputReader: Touch device 'virtio_input_multi_touch_8' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.874   557   651 I InputReader: Touch device 'virtio_input_multi_touch_5' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_6' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   417   756 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000104) and output flags (00000002)
+12-17 18:01:54.875   417   756 D AudioFlinger: Client defaulted notificationFrames to 960 for frameCount 2116
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_7' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_11' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_9' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_3' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_4' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_10' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.875   557   651 I InputReader: Touch device 'virtio_input_multi_touch_2' could not query the properties of its associated display.  The device will be inoperable until the display size becomes available.
+12-17 18:01:54.876   417   756 D AF::TrackHandle: OpPlayAudio: track:57 usage:1 not muted
+12-17 18:01:54.878  2465  2465 D AudioStreamTrack: open() flags changed from 0x00000104 to 0x00000000
+12-17 18:01:54.878   422   422 I BpBinder: onLastStrongRef automatically unlinking death recipients: <uncached descriptor>
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: No service published for: ethernet
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.ServiceManager.getServiceOrThrow(ServiceManager.java:166)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$137.createService(SystemServiceRegistry.java:1825)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:1924)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:1601)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.ContextImpl.getSystemService(ContextImpl.java:2120)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.content.ContextWrapper.getSystemService(ContextWrapper.java:900)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.isEthernetSupported(Tethering.java:1550)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.makeSupportedDownstreams(Tethering.java:2509)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateSupportedDownstreams(Tethering.java:2483)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.updateConfiguration(Tethering.java:504)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering.-$$Nest$mupdateConfiguration(Unknown Source:0)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at com.android.networkstack.tethering.Tethering$StateReceiver.onReceive(Tethering.java:1141)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0$android-app-LoadedApk$ReceiverDispatcher$Args(LoadedApk.java:1790)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.Looper.loop(Looper.java:288)
+12-17 18:01:54.881   916   958 E SystemServiceRegistry: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-17 18:01:54.882  2465  2465 D AudioStreamTrack: open() perfMode changed from 12 to 10
+12-17 18:01:54.882  2465  2465 D AAudioStream: setState(s#2) from 0 to 2
+12-17 18:01:54.884  2465  2465 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#2 ----------------
+12-17 18:01:54.884  2465  2465 D AAudio  : AAudioStream_requestStart(s#2) called --------------
+12-17 18:01:54.884  2465  2465 D AAudioStream: setState(s#2) from 2 to 3
+12-17 18:01:54.884  2465  2465 D AAudio  : AAudioStream_requestStart(s#2) returned 0 ---------
+12-17 18:01:54.884  2465  2465 I LayersKeys: audio ouvert : 48000 Hz, rafale 960, tampon 2116
+12-17 18:01:54.884  1164  1493 D EGL_emulation: app_time_stats: avg=682.07ms min=15.62ms max=1999.79ms count=3
+12-17 18:01:54.887   796   796 V WindowManagerShell: Display changed: 0
+12-17 18:01:54.891  2465  2476 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-17 18:01:54.894   796   796 D CentralSurfaces: Received new disable state: enaihbcrso.qingr (unchanged)
+12-17 18:01:54.901  2465  2608 D AAudioStream: setState(s#2) from 3 to 4
+12-17 18:01:54.926   796   796 W View    : requestLayout() improperly called by com.android.keyguard.AlphaOptimizedLinearLayout{b486d45 V.E...... ......ID 3,0-18,22 #7f0a0742 app:id/wifi_group} during layout: running second layout pass
+12-17 18:01:54.932   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a95b0
+12-17 18:01:54.933   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a8fb0
+12-17 18:01:54.949   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a8ad0
+12-17 18:01:55.035   557   627 W InputManager-JNI: Input channel object 'ab6f6a SnapshotStartingWindow for taskId=10 (client)' was disposed without first being removed with the input manager!
+12-17 18:01:55.061   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a8a10
+12-17 18:01:55.062   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a6250
+12-17 18:01:55.062   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a73f0
+12-17 18:01:55.062   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a73f0
+12-17 18:01:55.062   422   462 W TransactionTracing: Could not find layer handle 0x7c32838a73f0
+12-17 18:01:56.359  1274  1960 I Dialer  : OmtpVvmCarrierCfgHlpr - OmtpEvent:CONFIG_STATUS_SMS_TIME_OUT
+12-17 18:01:56.359  1274  1274 I Dialer  : RetryPolicy - discarding deferred status: configuration_state=4
+12-17 18:01:56.360  1274  1274 I Dialer  : VvmTaskExecutor - no more tasks, stopping service if no task are added in 5000 millis
+12-17 18:01:56.360  1274  1274 I Dialer  : VvmTaskReceiver - task received
+12-17 18:01:56.361  1274  1274 I Dialer  : VvmTaskReceiver - TaskExecutor already running
+12-17 18:01:56.361  1274  1274 I Dialer  : Task.createTask - create task:com.android.voicemail.impl.ActivationTask
+12-17 18:01:56.361  1274  1274 I Dialer  : RetryPolicy - retry #1 for com.android.voicemail.impl.ActivationTask@1606809 queued, executing in 5000
+12-17 18:01:56.361  1274  1274 I Dialer  : VvmTaskExecutor - com.android.voicemail.impl.ActivationTask@1606809 added
+12-17 18:01:56.361  1274  1274 I Dialer  : VvmTaskExecutor - minimal wait time:5000
+12-17 18:01:56.361  1274  1274 I Dialer  : VvmTaskExecutor - sleep for 5000 millis
+12-17 18:01:56.728  2465  2465 I LayersKeys: état audio=3532 frames=1597060 midi=0 notes=29 images=143
+12-17 18:01:57.856   557  1824 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-17 18:01:58.919  2614  2614 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 18:01:58.922   208   208 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 18:01:58.922  2614  2615 I Gralloc4: mapper 4.x is not supported
+12-17 18:01:58.934  2614  2615 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_multi_configs ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-17 18:01:59.728  2465  2465 I LayersKeys: état audio=3851 frames=1740676 midi=0 notes=29 images=143
+12-17 18:02:00.017   796  1146 D EGL_emulation: app_time_stats: avg=2547.76ms min=17.50ms max=5078.03ms count=2
+12-17 18:02:01.361  1274  1960 I Dialer  : VvmTaskExecutor - executing task com.android.voicemail.impl.ActivationTask@1606809
+12-17 18:02:01.361  1274  1960 I Dialer  : PreOMigrationHandler - ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} already migrated
+12-17 18:02:01.365   557   730 D OomAdjuster: Not killing cached processes
+12-17 18:02:01.369  1389  1861 I VoicemailNotifier: receivers for android.intent.action.PROVIDER_CHANGED :[]
+12-17 18:02:01.370  1274  1960 I Dialer  : VvmActivationTask - VVM content provider configured - vvm_type_cvvm
+12-17 18:02:01.370  1274  1960 I Dialer  : OmtpVvmCarrierCfgHlpr - OmtpEvent:CONFIG_ACTIVATING
+12-17 18:02:01.371  1389  1861 I VoicemailNotifier: receivers for android.intent.action.PROVIDER_CHANGED :[]
+12-17 18:02:01.374   987  1262 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-17 18:02:01.375   987  1262 D SmsNumberUtils: destAddr is not formatted.
+12-17 18:02:01.375   987  1262 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-17 18:02:01.377   557   587 W BroadcastQueue: Permission Denial: broadcasting Intent { act=com.android.voicemailomtp.sms.REQUEST_SENT flg=0x10 pkg=com.android.dialer } from com.android.dialer (pid=-1, uid=10086) requires com.android.dialer.permission.DIALER_ORIGIN due to registered receiver BroadcastFilter{ebe361e 10086/u0 ReceiverList{8de8a59 1274 com.android.dialer/10086/u0 remote:d94eea0}}
+12-17 18:02:02.756     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2617 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-17 18:02:02.769     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2620 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
