@@ -48,6 +48,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<juce::AudioParameterInt>(PID{ids::loopChoice, 1}, "Loop", 0, AfricanLoopsProcessor::kMaxProjectLoops, 0));
     p.push_back(std::make_unique<APC>(PID{ids::switchQ, 1}, "Passage", juce::StringArray{"Mesure", "Temps", "Direct"}, 1));
     p.push_back(std::make_unique<APB>(PID{ids::metronome, 1}, "Metronome", false));
+    p.push_back(std::make_unique<APF>(PID{ids::metroVol, 1}, "Metronome Volume", juce::NormalisableRange<float>(0.f, 1.5f), 1.f));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
     p.push_back(std::make_unique<APB>(PID{ids::autoMeter, 1}, "Auto Signature", true));
     p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"STANDARD", "DOUBLE", "HALF"}, 0));
@@ -127,7 +128,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
         jassert(p != nullptr);
         return p;
     };
-    raw.master = r(ids::master); raw.masterPan = r(ids::masterPan); raw.masterMute = r(ids::masterMute);
+    raw.master = r(ids::master); raw.masterPan = r(ids::masterPan); raw.masterMute = r(ids::masterMute); raw.metroVol = r(ids::metroVol);
     raw.lp = r(ids::lp); raw.hp = r(ids::hp); raw.warmth = r(ids::warmth);
     raw.bpm = r(ids::bpm); raw.presetBpm = r(ids::presetBpm); raw.syncHost = r(ids::syncHost); raw.link = r(ids::link);
     raw.masterFx = r(ids::masterFx); raw.sendFx = r(ids::sendFx); raw.modFx = r(ids::modFx); raw.fade = r(ids::fade);
@@ -342,7 +343,8 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const double bpb = barBeats();  // temps par mesure de ce qu'on entend (la tranche choisie)
     s.metronome = raw.metronome->load() > 0.5f;
     s.master = raw.master->load();
-    s.masterPan = raw.masterPan->load();
+    s.masterPan = 0;  // plus de pan général sur la façade (la place est au volume du métronome)
+    s.metronomeGain = raw.metroVol->load();
     s.masterMute = raw.masterMute->load() > 0.5f;
     for (int i = 0; i < kNumTracks; ++i) {
         auto& t = s.tracks[(size_t)i];

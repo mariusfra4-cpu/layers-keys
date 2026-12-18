@@ -236,7 +236,7 @@ private:
         linkButton{"LINK", ui::HwButton::Style::Plain};
     juce::Slider lp, hp, warmth;
     ui::HwButton masterFx{"MASTER FX"}, sendFx{"SEND FX"}, modFx{"MOD FX"}, fade{"FADE"};
-    juce::Slider master, masterPan;
+    juce::Slider master, metroVol;
     ui::HwButton metronome{"METRO", ui::HwButton::Style::Amber}, masterMute{"M", ui::HwButton::Style::Mute},
         mono{"MONO", ui::HwButton::Style::Plain};
     SignatureTable signature;

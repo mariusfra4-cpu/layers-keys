@@ -275,6 +275,7 @@ struct MixSettings {
     bool presetBPM = false;
     double feel = 1;          // 1, 2 (Double), 0.5 (Half)
     bool metronome = false;
+    float metronomeGain = 1;  // volume du métronome
     Meter meter = Meter::M44;
     bool playing = false;
     // Horloge externe (Ableton Link ou logiciel hôte) : position en temps au
@@ -432,6 +433,7 @@ private:
     long long startHoldLeft = 0;
     double global = 120, feel = 1;
     bool preset = false, playing = false, metronome = false;
+    float clickGain = 1;
     Meter meter = Meter::M44;
     double clock = 0;   // horloge musicale, en temps
     long long tick = 0; // échantillons joués (pour la lecture par petits morceaux)

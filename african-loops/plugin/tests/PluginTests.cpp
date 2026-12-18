@@ -82,6 +82,11 @@ int main(int argc, char** argv) {
     }
     Licence::get().forceForTests(true);  // les tests du son tournent comme avec une licence
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
+    {  // on part d'une machine neuve : pas de dernière session (un nouveau projet la reprendrait)
+        const auto app = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops");
+        app.getChildFile("derniere_session.xml").deleteFile();
+        app.getChildFile("dernier_dossier.txt").deleteFile();
+    }
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-plugin-test-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));
     writeLoop(dir.getChildFile("Worship/Praise Drums.wav"), 72, 4, 1);
     writeLoop(dir.getChildFile("Worship/Adoration Groove.wav"), 88, 2, 2);

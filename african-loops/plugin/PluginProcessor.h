@@ -14,7 +14,7 @@
 #include <mutex>
 
 namespace ids {
-inline const juce::String master{"master"}, masterPan{"masterPan"}, masterMute{"masterMute"};
+inline const juce::String master{"master"}, masterPan{"masterPan"}, masterMute{"masterMute"}, metroVol{"metroVol"};
 inline const juce::String lp{"lp"}, hp{"hp"}, warmth{"warmth"};
 inline const juce::String bpm{"bpm"}, presetBpm{"presetBpm"}, syncHost{"syncHost"}, link{"link"};
 inline const juce::String masterFx{"masterFx"}, sendFx{"sendFx"}, modFx{"modFx"}, fade{"fade"};
@@ -224,7 +224,7 @@ private:
 
     // Accès direct aux réglages depuis le fil audio (aucun texte créé, aucune recherche).
     struct Raw {
-        std::atomic<float>*master, *masterPan, *masterMute, *lp, *hp, *warmth, *bpm, *presetBpm, *syncHost, *link, *masterFx,
+        std::atomic<float>*master, *masterPan, *masterMute, *metroVol, *lp, *hp, *warmth, *bpm, *presetBpm, *syncHost, *link, *masterFx,
             *sendFx, *modFx, *fade, *metronome, *signature, *feel, *mono;
         std::array<std::atomic<float>*, africanloops::kNumTracks> gain, pan, mute, solo, send, tLow, tMid, tHigh;
         std::atomic<float>*switchQ, *eqLow, *eqLowFreq, *eqLowMid, *eqHighMid, *eqHigh, *compThr, *compRatio, *compAtk, *compRel,

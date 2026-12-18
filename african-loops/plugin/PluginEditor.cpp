@@ -773,7 +773,7 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
             noise.setPixelAt(x, y, juce::Colours::white.withAlpha((float)rnd.nextInt(24) / 255.f));
 
     for (auto* c : std::initializer_list<juce::Component*>{&browser, &bpm, &presetBpm, &hostSync, &linkButton, &lp, &hp, &warmth, &masterFx,
-                                                            &sendFx, &modFx, &fade, &master, &masterPan, &metronome, &setupSave, &setupList, &settings, &rec,
+                                                            &sendFx, &modFx, &fade, &master, &metroVol, &metronome, &setupSave, &setupList, &settings, &rec,
                                                             &masterMute, &mono, &signature, &stop, &play})
         face.addAndMakeVisible(c);
     for (int i = 0; i < kNumTracks; ++i) {
@@ -799,13 +799,13 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     warmth.setDoubleClickReturnValue(true, 0.0);
     styleKnob(master);
     master.setDoubleClickReturnValue(true, 1.0);
-    styleKnob(masterPan, true);
-    masterPan.setDoubleClickReturnValue(true, 0.0);
+    styleKnob(metroVol);
+    metroVol.setDoubleClickReturnValue(true, 1.0);
     sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::lp, lp));
     sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::hp, hp));
     sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::warmth, warmth));
     sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::master, master));
-    sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::masterPan, masterPan));
+    sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::metroVol, metroVol));
 
     for (auto [b, id] : {std::pair<ui::HwButton*, juce::String>{&presetBpm, ids::presetBpm}, {&hostSync, ids::syncHost}, {&linkButton, ids::link},
 
@@ -953,7 +953,7 @@ void AfricanLoopsEditor::layout() {
     for (int i = 0; i < kNumTracks; ++i) strips[(size_t)i]->setBounds(X0 + 66 + i * 90, 388, 79, 318);
     master.setBounds(X0 + 826, 410, 150, 150);
     metronome.setBounds(X0 + 1026, 408, 60, 24);
-    masterPan.setBounds(X0 + 1034, 446, 44, 44);
+    metroVol.setBounds(X0 + 1034, 446, 44, 44);
     masterMute.setBounds(X0 + 1039, 506, 34, 22);
     mono.setBounds(X0 + 796, 574, 92, 18);
     signature.setBounds(X0 + 796, 596, 322, 72);
@@ -1397,7 +1397,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     label("METERS", X0 + 830, 72, 300);
     label("MASTER", X0 + 826, 392, 150);
     label("METRONOME", X0 + 1006, 392, 100);
-    label("PAN", X0 + 1006, 492, 100, 8);
+    label("VOLUME", X0 + 1006, 492, 100, 8);
     label("MUTE", X0 + 1006, 530, 100, 8);
     ui::drawEngraved(g, "SIGNATURE", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
     for (auto [t, y] : {std::pair<const char*, int>{"LOOP", 402}, {"PAN", 450}, {"M/S", 496}, {"LEVEL", 588}})

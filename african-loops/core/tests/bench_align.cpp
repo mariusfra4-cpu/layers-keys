@@ -237,6 +237,8 @@ struct Case {
     int bars = 0, meter = 0;
     double barSec = 0;
     Buf groove;  // la boucle seule (N mesures, la queue repliée), pour comparer la lecture
+    double tail = 0;
+    bool verb = false;
 };
 
 Case make(Rng& r, const std::vector<Style>& all, int idx) {
@@ -284,7 +286,7 @@ Case make(Rng& r, const std::vector<Style>& all, int idx) {
             }
         }
     }
-    if (r.p(0.3)) reverb(g, r.u(0.3, 1.2), r.u(0.1, 0.35));
+    if (r.p(0.3)) { reverb(g, r.u(0.3, 1.2), r.u(0.1, 0.35)); c.verb = true; }
     // la boucle seule : ce qui dépasse est replié sur le début
     const size_t L = (size_t)std::llround(loopSec * kRate);
     c.groove.assign(g.begin(), g.begin() + (long)L);
@@ -295,6 +297,7 @@ Case make(Rng& r, const std::vector<Style>& all, int idx) {
     if (tailKind < 0.45) tail = 0;
     else if (tailKind < 0.75) tail = r.u(0.2, 1.5);
     else tail = r.u(0.005, 0.05);
+    c.tail = tail;
     Buf groove(g.begin(), g.begin() + (long)std::min(g.size(), L + (size_t)(tail * kRate)));
     if (tail == 0)  // vraie boucle : la queue revient sur le début
         groove = c.groove;
@@ -458,9 +461,9 @@ int main(int argc, char** argv) {
         add(byStyle[c.style]);
         add(tot);
         if (verbose && (!edit || !play))
-            std::printf("#%d %-12s %-26s %6.2f BPM %d mes. | décompte %.3f %s | éditeur : début %.3f/%.3f %.2f BPM %d mes. %s | lecture : %.3f/%.3f s décalage %d ms %s\n",
+            std::printf("#%d %-12s %-26s %6.2f BPM %d mes. | décompte %.3f %s | éditeur : début %.3f/%.3f %.2f BPM %d mes. %s | lecture : %.3f/%.3f s décalage %d ms %s | fin %.3f s%s\n",
                         i, c.style.c_str(), c.lead.c_str(), c.bpm, c.bars, cut, count ? "ok" : "RATÉ", g.start, c.start, g.bpm, g.bars, edit ? "ok" : "RATÉ",
-                        played, want, lag, play ? "ok" : "RATÉ");
+                        played, want, lag, play ? "ok" : "RATÉ", c.tail, c.verb ? " réverb" : "");
     }
     auto line = [](const std::string& k, const Stat& s) {
         std::printf("  %-28s %4d   décompte %5.1f %%   éditeur %5.1f %%   lecture %5.1f %%\n", k.c_str(), s.n, 100.0 * s.count / s.n, 100.0 * s.edit / s.n, 100.0 * s.play / s.n);

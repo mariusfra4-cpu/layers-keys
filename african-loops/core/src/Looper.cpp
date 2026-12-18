@@ -534,6 +534,7 @@ void Looper::apply(const MixSettings& s) {
     }
     master = s.master; masterPan = s.masterPan; masterMute = s.masterMute;
     metronome = s.metronome;
+    clickGain = std::clamp(s.metronomeGain, 0.f, 2.f);
     meter = s.meter;
     crossfadeSec = std::clamp(s.crossfade, 0.0, 10.0);
     switchQuant = std::clamp(s.switchQuantize, 0, 2);
@@ -695,7 +696,7 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
             }
             if (clickPos >= 0) {
                 const double t = clickPos / rate;
-                const float c = (float)((clickAccent ? 0.35 : 0.22) *
+                const float c = clickGain * (float)((clickAccent ? 0.35 : 0.22) *
                                         std::sin(2 * 3.14159265358979 * (clickAccent ? 1500 : 1000) * t) * std::exp(-t / 0.008));
                 if (split) {
                     if (click.L) { click.L[i] += c; click.R[i] += c; }
