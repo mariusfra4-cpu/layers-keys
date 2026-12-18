@@ -587,6 +587,7 @@ int main(int argc, char** argv) {
             waitFor([] { return false; }, 1500);
             CHECK(proc->trackPeak(0) > 0.005f && proc->trackPeak(1) > 0.005f, "les deux tranches doivent sonner : %.4f %.4f",
                   proc->trackPeak(0), proc->trackPeak(1));
+            snapshot(*ed, shots.getChildFile("20_deux_loops_ensemble.png"));
             auto mixed = proc->bounceToFile(-1);
             CHECK(mixed.existsAsFile(), "mélange des tranches non exporté");
             proc->launchLoopOnTrack(fb, false);  // re-clic sur la case qui joue : elle s'arrête
