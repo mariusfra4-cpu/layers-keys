@@ -64,30 +64,51 @@ juce::Font font(float size, bool bold) {
     return juce::Font(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain));
 }
 
+juce::Path cut(juce::Rectangle<float> r, float c) {
+    c = std::min(c, std::min(r.getWidth(), r.getHeight()) * 0.5f);
+    juce::Path p;
+    p.startNewSubPath(r.getX() + c, r.getY());
+    p.lineTo(r.getRight() - c, r.getY());
+    p.lineTo(r.getRight(), r.getY() + c);
+    p.lineTo(r.getRight(), r.getBottom() - c);
+    p.lineTo(r.getRight() - c, r.getBottom());
+    p.lineTo(r.getX() + c, r.getBottom());
+    p.lineTo(r.getX(), r.getBottom() - c);
+    p.lineTo(r.getX(), r.getY() + c);
+    p.closeSubPath();
+    return p;
+}
+
 void drawRecess(juce::Graphics& g, juce::Rectangle<float> r, float radius) {
+    const float c = radius * 1.4f;
     g.setColour(juce::Colour(0xff3d3b38));
-    g.drawRoundedRectangle(r.translated(0, 1), radius, 1.f);  // reflet du bord bas
+    g.strokePath(cut(r.translated(0, 1), c), juce::PathStrokeType(1.f));  // reflet du bord bas
     g.setColour(col::recess);
-    g.fillRoundedRectangle(r, radius);
+    g.fillPath(cut(r, c));
     juce::ColourGradient shade(juce::Colours::black.withAlpha(0.7f), r.getX(), r.getY(),
                                juce::Colours::transparentBlack, r.getX(), r.getY() + 8, false);
     g.setGradientFill(shade);
-    g.fillRoundedRectangle(r, radius);
+    g.fillPath(cut(r, c));
 }
 
 void drawLcd(juce::Graphics& g, juce::Rectangle<float> r, float radius) {
+    const float c = radius * 1.6f;
     juce::ColourGradient bg(juce::Colour(0xff1b150d), r.getCentreX(), r.getY(), col::lcd, r.getCentreX(),
                             r.getY() + r.getHeight() * 0.7f, true);
     g.setGradientFill(bg);
-    g.fillRoundedRectangle(r, radius);
+    g.fillPath(cut(r, c));
     // fines lignes horizontales de l'écran
     g.setColour(juce::Colours::white.withAlpha(0.015f));
-    for (float y = r.getY(); y < r.getBottom(); y += 3) g.fillRect(r.getX(), y, r.getWidth(), 1.f);
+    {
+        juce::Graphics::ScopedSaveState ss(g);
+        g.reduceClipRegion(cut(r, c));
+        for (float y = r.getY(); y < r.getBottom(); y += 3) g.fillRect(r.getX(), y, r.getWidth(), 1.f);
+    }
     // reflet de la vitre
     juce::ColourGradient glass(juce::Colours::white.withAlpha(0.06f), r.getX(), r.getY(),
                                juce::Colours::transparentWhite, r.getX() + r.getWidth() * 0.35f, r.getY() + r.getHeight() * 0.5f, false);
     g.setGradientFill(glass);
-    g.fillRoundedRectangle(r, radius);
+    g.fillPath(cut(r, c));
 }
 
 void drawEngraved(juce::Graphics& g, const juce::String& french, juce::Rectangle<int> r, float size,
@@ -277,20 +298,21 @@ void HwButton::paintButton(juce::Graphics& g, bool over, bool down) {
         }
         if (style != Style::Plain) {
             g.setColour(bottom.withAlpha(0.35f));
-            g.fillRoundedRectangle(face.expanded(3), 6);
+            g.fillPath(cut(face.expanded(3), 7));
         }
     }
     if (down) std::swap(top, bottom);
     g.setColour(juce::Colours::black.withAlpha(0.8f));
-    g.fillRoundedRectangle(face.translated(0, 2), 4);
+    const float cc = std::min(6.f, face.getHeight() * 0.3f);
+    g.fillPath(cut(face.translated(0, 2), cc));
     juce::ColourGradient grad(top, 0, face.getY(), bottom, 0, face.getBottom(), false);
     g.setGradientFill(grad);
-    g.fillRoundedRectangle(face, 4);
+    g.fillPath(cut(face, cc));
     g.setColour(juce::Colours::white.withAlpha(on ? 0.4f : 0.12f));
-    g.drawLine(face.getX() + 3, face.getY() + 0.5f, face.getRight() - 3, face.getY() + 0.5f, 1);
+    g.drawLine(face.getX() + cc, face.getY() + 0.5f, face.getRight() - cc, face.getY() + 0.5f, 1);
     if (over && !on) {
         g.setColour(juce::Colours::white.withAlpha(0.04f));
-        g.fillRoundedRectangle(face, 4);
+        g.fillPath(cut(face, cc));
     }
     const auto t = lang::tr(getButtonText());
     if (style == Style::Play && t.isEmpty()) {  // triangle Play

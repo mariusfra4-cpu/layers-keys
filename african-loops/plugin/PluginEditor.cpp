@@ -648,9 +648,9 @@ void ChannelStrip::paint(juce::Graphics& g) {
     auto b = getLocalBounds().toFloat();
     const bool empty = name.isEmpty();
     g.setColour(juce::Colours::white.withAlpha(0.025f));
-    g.fillRoundedRectangle(b, 5);
+    g.fillPath(ui::cut(b, 9));
     g.setColour(juce::Colours::black.withAlpha(0.5f));
-    g.drawRoundedRectangle(b.reduced(0.5f), 5, 1);
+    g.strokePath(ui::cut(b.reduced(0.5f), 9), juce::PathStrokeType(1.f));
     // (chaque partie n'est dessinée que si elle est dans la zone à redessiner : le vumètre change 30 fois par
     //  seconde, le reste presque jamais)
     // nom de la piste
@@ -661,7 +661,7 @@ void ChannelStrip::paint(juce::Graphics& g) {
         ui::drawLcd(g, nr.reduced(2));
         if (chosen || dropHover) {  // tranche choisie : c'est elle qui reçoit la loop cliquée dans la bibliothèque
             g.setColour(col::amber.withAlpha(dropHover ? 0.9f : 0.7f));
-            g.drawRoundedRectangle(nr.expanded(1.5f), 4, dropHover ? 2.f : 1.4f);
+            g.strokePath(ui::cut(nr.expanded(1.5f), 5), juce::PathStrokeType(dropHover ? 2.f : 1.4f));
         }
         g.setFont(ui::font(empty ? 9.f : 9.5f, true));
         g.setColour(empty ? col::lcdDim : col::amber);
@@ -823,7 +823,7 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         b->setClickingTogglesState(true);
         buttonAtts.push_back(std::make_unique<ButtonAtt>(p.params, id, *b));
     }
-    presetBpm.setLed(true);
+    presetBpm.setLed(false);
     presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : chaque loop joue à son propre tempo (LINK allumé : le tempo du DAW)")
                                          : juce::String::fromUTF8("Allumé : la loop joue à son tempo d'origine"));
     hostSync.setTooltip(juce::String::fromUTF8("Allumé : suit le tempo et la lecture de votre logiciel de musique"));
@@ -956,10 +956,10 @@ void AfricanLoopsEditor::layout() {
     setupSave.setBounds(kW - X0 - 330, 17, 150, 26);
     setupList.setBounds(kW - X0 - 172, 17, 110, 26);
     settings.setBounds(kW - X0 - 56, 17, 32, 26);
-    masterFx.setBounds(X0 + 724, 186, 88, 28);
-    sendFx.setBounds(X0 + 724, 226, 88, 28);
-    modFx.setBounds(X0 + 724, 266, 88, 28);
-    fade.setBounds(X0 + 710, 306, 102, 28);
+    masterFx.setBounds(X0 + 712, 200, 54, 44);
+    sendFx.setBounds(X0 + 770, 200, 54, 44);
+    modFx.setBounds(X0 + 712, 250, 54, 44);
+    fade.setBounds(X0 + 770, 250, 54, 44);
     for (int i = 0; i < kNumTracks; ++i) strips[(size_t)i]->setBounds(X0 + 66 + i * 90, 388, 79, 318);
     master.setBounds(X0 + 826, 410, 150, 150);
     metronome.setBounds(X0 + 1026, 408, 60, 24);
@@ -1318,6 +1318,25 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
             float y = rnd.nextFloat() * H;
             g.fillRect(x0, y, (float)X0, 1.f + rnd.nextFloat() * 2);
         }
+        // motif africain gravé dans le bois : losanges et chevrons, de haut en bas
+        const float cx = x0 + X0 * 0.5f, hw = X0 * 0.3f;
+        for (float y = 30; y < H - 20; y += 46) {
+            juce::Path p;
+            p.addQuadrilateral(cx, y - hw, cx + hw, y, cx, y + hw, cx - hw, y);
+            p.addQuadrilateral(cx, y - hw * 0.45f, cx + hw * 0.45f, y, cx, y + hw * 0.45f, cx - hw * 0.45f, y);
+            juce::Path ch;  // chevrons entre deux losanges
+            for (float k : {0.f, 7.f}) {
+                ch.startNewSubPath(cx - hw, y + hw + 6 + k);
+                ch.lineTo(cx, y + hw + 12 + k);
+                ch.lineTo(cx + hw, y + hw + 6 + k);
+            }
+            for (auto* path : {&p, &ch}) {
+                g.setColour(juce::Colour(0xffd8a060).withAlpha(0.16f));
+                g.strokePath(*path, juce::PathStrokeType(1.2f), juce::AffineTransform::translation(0, 1));
+                g.setColour(juce::Colours::black.withAlpha(0.45f));
+                g.strokePath(*path, juce::PathStrokeType(1.4f));
+            }
+        }
     }
     // façade en métal sombre
     auto panel = juce::Rectangle<float>((float)X0, 0, W - 2 * X0, H);
@@ -1329,6 +1348,16 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     g.fillRect(panel);
     g.setColour(juce::Colour(0xff555555));
     g.drawLine(panel.getX(), 0.5f, panel.getRight(), 0.5f);
+    // grands modules : TEMPO / TONE / EFFECTS, le mixer, la sortie et le rythme
+    for (auto m : {juce::Rectangle<float>(X0 + 592.f, 64, 236, 312), juce::Rectangle<float>(X0 + 56.f, 383, 730, 330),
+                   juce::Rectangle<float>(X0 + 790.f, 383, 338, 330)}) {
+        g.setColour(juce::Colours::white.withAlpha(0.018f));
+        g.fillPath(ui::cut(m, 16));
+        g.setColour(juce::Colours::black.withAlpha(0.65f));
+        g.strokePath(ui::cut(m, 16), juce::PathStrokeType(1.4f));
+        g.setColour(col::amber.withAlpha(0.16f));
+        g.strokePath(ui::cut(m.reduced(3), 14), juce::PathStrokeType(1.f));
+    }
     // vis
     for (auto pt : {juce::Point<float>(X0 + 14, 14), {W - X0 - 14, 14}, {X0 + 14, H - 14}, {W - X0 - 14, H - 14}}) {
         juce::ColourGradient s(juce::Colour(0xffdddddd), pt.x - 2, pt.y - 2, juce::Colour(0xff333333), pt.x + 5, pt.y + 5, true);
@@ -1372,9 +1401,8 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
         g.fillPath(path);
         auto pro = juce::Rectangle<float>(pb.getRight() + 14, pb.getCentreY() - 11, proW, 22);
         g.setColour(col::amber);
-        g.drawRoundedRectangle(pro, 3, 1.5f);
-        g.setFont(ui::fixedFont(13.6f, true).withExtraKerningFactor(0.12f));
-        ui::fitText(g, "PRO", pro, juce::Justification::centred);
+        g.setFont(ui::fixedFont(12.f, true).withExtraKerningFactor(0.3f));
+        ui::fitText(g, "PRO", pro.withTrimmedBottom(8), juce::Justification::centredLeft);  // en exposant, sans cadre
         // signature
         {
             auto fBy = ui::fixedFont(9.6f).italicised().withExtraKerningFactor(0.18f);
@@ -1412,8 +1440,6 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     label("VOLUME", X0 + 1006, 492, 100, 8);
     label("MUTE", X0 + 1006, 530, 100, 8);
     ui::drawEngraved(g, "RHYTHM", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
-    for (auto [t, y] : {std::pair<const char*, int>{"TRACK", 402}, {"PAN", 450}, {"M/S", 496}, {"VOLUME", 588}})
-        ui::drawEngraved(g, t, {X0 + 10, y, 50, 14}, 8.5f, juce::Justification::centredLeft);
     // séparation haut / bas
     g.setColour(juce::Colour(0xff0a0a0a));
     g.drawLine(X0 + 16, 378, W - X0 - 16, 378);

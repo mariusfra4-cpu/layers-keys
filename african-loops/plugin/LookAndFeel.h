@@ -30,6 +30,8 @@ inline void fitText(juce::Graphics& g, const juce::String& t, int x, int y, int 
 }
 
 // Écran LCD ambré, encastré dans la façade.
+// forme maison : rectangle aux coins coupés en biais (motif géométrique, pas d'arrondis)
+juce::Path cut(juce::Rectangle<float> r, float c);
 void drawRecess(juce::Graphics& g, juce::Rectangle<float> r, float radius = 6.f);
 void drawLcd(juce::Graphics& g, juce::Rectangle<float> r, float radius = 3.f);
 // Texte gravé sur la façade.
