@@ -1022,15 +1022,31 @@ int main(int argc, char** argv) {
         }
     }
 
-    {  // nouveau projet vide : le dernier dossier de loops choisi est repris tout seul
+    {  // on ferme (logiciel seul ou plugin) : un nouveau projet s'ouvre avec toute la session
+        const auto f1 = dir.getChildFile("Worship/Praise Drums.wav"), f3 = dir.getChildFile("Afrobeats/Lagos Street.wav");
+        {
+            auto a = std::make_unique<AfricanLoopsProcessor>();
+            a->prepareToPlay(44100, 512);
+            a->scanFolderAsync(dir);
+            a->loadLoopAsync(f1, 0);
+            CHECK(waitFor([&] { return !a->isLoading() && a->currentOf(0); }, 20000), "session : chargement trop long");
+            a->loadLoopAsync(f3, 2);
+            CHECK(waitFor([&] { return !a->isLoading() && a->currentOf(2); }, 20000), "session : chargement trop long");
+            a->setTargetTrack(2);
+            waitFor([&] { return !a->isScanning(); }, 20000);
+            a->releaseResources();
+        }  // fermeture
         auto fresh = std::make_unique<AfricanLoopsProcessor>();
-        CHECK(fresh->libraryFolder() == juce::File(), "un nouveau plugin ne doit pas chercher avant de s'ouvrir");
+        CHECK(fresh->libraryFolder() == juce::File() && !fresh->currentOf(0), "un nouveau plugin ne doit rien faire avant de s'ouvrir");
+        fresh->prepareToPlay(44100, 512);
         std::unique_ptr<juce::AudioProcessorEditor> ed(fresh->createEditor());
-        CHECK(fresh->libraryFolder() == dir, "nouveau projet : dossier %s au lieu du dernier choisi", fresh->libraryFolder().getFullPathName().toRawUTF8());
-        for (int i = 0; i < 300 && !(fresh->library() && !fresh->library()->entries.empty()); ++i) juce::Thread::sleep(20);
-        CHECK(fresh->library() && !fresh->library()->entries.empty(), "nouveau projet : les loops du dernier dossier n'apparaissent pas");
+        CHECK(fresh->libraryFolder() == dir, "nouveau projet : dossier %s au lieu du dernier", fresh->libraryFolder().getFullPathName().toRawUTF8());
+        CHECK(waitFor([&] { return fresh->currentOf(0) && fresh->currentOf(2) && !fresh->isLoading(); }, 20000), "nouveau projet : les loops des tranches ne reviennent pas");
+        CHECK(fresh->currentOf(0) && fresh->currentOf(0)->file == f1 && fresh->currentOf(2) && fresh->currentOf(2)->file == f3 && fresh->trackOf(f3) == 2,
+              "nouveau projet : mauvaises loops sur les tranches");
+        CHECK(waitFor([&] { return fresh->library() && !fresh->library()->entries.empty(); }, 6000), "nouveau projet : les loops du dossier n'apparaissent pas");
         ed.reset();
-        std::printf("nouveau projet : le dernier dossier de loops est repris\n");
+        std::printf("fermeture puis nouveau projet : dossier, loops des tranches et réglages repris\n");
     }
 
     dir.deleteRecursively();

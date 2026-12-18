@@ -147,6 +147,8 @@ public:
     void scanFolderAsync(const juce::File& folder, bool force = false);
     void openFolder(const juce::File& dir);  // lit l'index déjà fait, puis cherche les nouveautés
     void useLastFolderIfNone();              // nouveau projet : reprend le dernier dossier choisi
+    void useLastSessionIfNew();              // nouveau projet : reprend toute la dernière session
+    void saveLastSession();
     bool isScanning() const { return scanning.load(); }
     void scanProgress(int& done, int& total) const { done = scanDone.load(); total = scanTotal.load(); }
     std::shared_ptr<const africanloops::Library> library() const;
@@ -189,6 +191,8 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     juce::ValueTree fullState();
+    std::atomic<bool> stateApplied{false};
+    juce::String lastSessionText;
     void applyState(const juce::ValueTree& state);
     void editLibrary(const std::function<bool(africanloops::Library&)>& change);
     void publishLoad(std::shared_ptr<Current> c, int track, int ticket);

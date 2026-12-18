@@ -239,6 +239,7 @@ void AfricanLoopsProcessor::timerCallback() {
 }
 
 AfricanLoopsProcessor::~AfricanLoopsProcessor() {
+    saveLastSession();
     stopRecording();
     recThread.stopThread(2000);
     params.removeParameterListener(ids::liveSlot, this);
@@ -873,6 +874,32 @@ void AfricanLoopsProcessor::openFolder(const juce::File& dir) {
     }
 }
 
+// toute la dernière session (loops des 8 tranches, mixer, tempo, effets, dossier) : un nouveau projet,
+// le plugin comme le logiciel seul, s'ouvre avec ce que tu avais en fermant
+static juce::File lastSessionFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+        .getChildFile("African Loops").getChildFile("derniere_session.xml");
+}
+
+void AfricanLoopsProcessor::saveLastSession() {
+    bool any = false;
+    for (int i = 0; i < kNumTracks; ++i) any = any || currentOf(i) != nullptr;
+    if (!any) return;  // un plugin vide ne remplace pas la dernière vraie session
+    if (auto xml = fullState().createXml()) {
+        const auto text = xml->toString();
+        if (text == lastSessionText) return;  // rien n'a changé (certains logiciels demandent l'état très souvent)
+        lastSessionFile().getParentDirectory().createDirectory();
+        const auto tmp = lastSessionFile().getSiblingFile("derniere_session.tmp");
+        if (tmp.replaceWithText(text) && tmp.moveFileTo(lastSessionFile())) lastSessionText = text;
+    }
+}
+
+void AfricanLoopsProcessor::useLastSessionIfNew() {
+    if (stateApplied.load()) return;  // projet rouvert : il garde ce qui a été enregistré avec lui
+    if (auto xml = juce::XmlDocument::parse(lastSessionFile()))
+        if (xml->hasTagName(params.state.getType())) applyState(juce::ValueTree::fromXml(*xml));
+}
+
 void AfricanLoopsProcessor::useLastFolderIfNone() {
     if (libraryFolder() != juce::File()) return;
     const juce::File dir(lastFolderFile().loadFileAsString().trim());
@@ -1095,6 +1122,7 @@ juce::ValueTree AfricanLoopsProcessor::fullState() {
 }
 
 void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
+    stateApplied.store(true);
     {
         std::lock_guard<std::mutex> lk(tableMu);
         if (auto t = state.getChildWithName("LOOPTABLE"); t.isValid()) {
@@ -1137,6 +1165,7 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
 
 void AfricanLoopsProcessor::getStateInformation(juce::MemoryBlock& dest) {
     if (auto xml = fullState().createXml()) copyXmlToBinary(*xml, dest);
+    saveLastSession();
 }
 
 void AfricanLoopsProcessor::setStateInformation(const void* data, int size) {
@@ -1203,6 +1232,7 @@ juce::Array<AfricanLoopsProcessor::SetupInfo> AfricanLoopsProcessor::setups() co
 }
 
 juce::AudioProcessorEditor* AfricanLoopsProcessor::createEditor() {
+    useLastSessionIfNew();
     useLastFolderIfNone();
     return new AfricanLoopsEditor(*this);
 }
