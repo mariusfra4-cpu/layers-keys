@@ -27,7 +27,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     auto db = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
         return v <= 0.0001f ? juce::String("-inf dB") : juce::String(juce::Decibels::gainToDecibels(v), 1) + " dB";
     });
-    p.push_back(std::make_unique<APF>(PID{ids::master, 1}, "Master", juce::NormalisableRange<float>(0.f, 1.5f), 1.f, pct));
+    p.push_back(std::make_unique<APF>(PID{ids::master, 1}, "Master", juce::NormalisableRange<float>(0.f, 1.f), 1.f, pct));
     p.push_back(std::make_unique<APF>(PID{ids::masterPan, 1}, "Master Pan", juce::NormalisableRange<float>(-1.f, 1.f), 0.f));
     p.push_back(std::make_unique<APB>(PID{ids::masterMute, 1}, "Master Mute", false));
     p.push_back(std::make_unique<APF>(PID{ids::lp, 1}, "LP Filter", juce::NormalisableRange<float>(0.f, 1.f), 1.f,

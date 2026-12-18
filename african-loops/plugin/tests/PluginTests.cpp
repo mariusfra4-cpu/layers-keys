@@ -214,8 +214,8 @@ int main(int argc, char** argv) {
             waitFor([] { return false; }, 150);
         }
         CHECK(audio->bad == 0, "%d échantillons invalides", audio->bad.load());
-        // tout à fond : volume master 150 %, pistes à +3 dB, effets, chaleur → jamais au-dessus de 0 dB
-        setParam(*proc, ids::master, 1.5f);
+        // tout à fond : volume master 100 % (le maximum), pistes à +3 dB, effets, chaleur → jamais au-dessus de 0 dB
+        setParam(*proc, ids::master, 1.0f);
         for (int i = 0; i < kNumTracks; ++i) setParam(*proc, ids::gain(i), 1.5f);
         setParam(*proc, ids::lp, 1);
         setParam(*proc, ids::hp, 0);
