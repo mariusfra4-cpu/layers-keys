@@ -570,7 +570,7 @@ BpmDisplay::BpmDisplay(AfricanLoopsProcessor& p) : proc(p) {
     setMouseDragSensitivity(400);
     setVelocityBasedMode(false);
     setTooltip(juce::String::fromUTF8("Tempo : glissez vers le haut ou le bas, double-cliquez pour le taper. "
-                                      "PRESET allumé : la loop joue à son propre tempo."));
+                                      "ORIGINAL allumé : la loop joue à son propre tempo."));
     // on règle le tempo alors que la loop joue à son propre tempo : on part de
     // celui-ci et on passe en tempo global
     onDragStart = [this] { leavePreset(); };
@@ -722,38 +722,48 @@ void ChannelStrip::mouseDrag(const juce::MouseEvent& e) {
 
 // ====================================================================== signature
 
+// deux rangées de touches : en haut la mesure, en bas la vitesse
+namespace {
+constexpr float kSigLabelW = 62.f;
+}
+
 void SignatureTable::paint(juce::Graphics& g) {
     auto b = getLocalBounds().toFloat();
     ui::drawRecess(g, b, 6);
     auto lcd = b.reduced(4);
     ui::drawLcd(g, lcd);
     const int feel = (int)paramValue(proc, ids::feel), sig = (int)paramValue(proc, ids::signature);
-    const char* feels[] = {"STANDARD", "DOUBLE", "HALF"};
-    const char* sigs[] = {"4/4", "3/4", "6/8"};
-    const float rh = lcd.getHeight() / 3, cw = lcd.getWidth() / 2;
-    for (int i = 0; i < 3; ++i) {
-        auto l = juce::Rectangle<float>(lcd.getX(), lcd.getY() + i * rh, cw, rh);
-        auto r = l.translated(cw, 0);
-        if (i == feel) {
-            g.setColour(col::amber.withAlpha(0.22f));
-            g.fillRect(l);
-            g.setColour(col::amber);
-            g.fillRect(l.withWidth(3));
+    const char* rows[2][3] = {{"4/4", "3/4", "6/8"}, {"NORMAL", "FAST", "SLOW"}};
+    const char* names[2] = {"METER", "SPEED"};
+    const int chosen[2] = {sig, feel};
+    const float rh = lcd.getHeight() / 2;
+    for (int r = 0; r < 2; ++r) {
+        auto row = juce::Rectangle<float>(lcd.getX(), lcd.getY() + r * rh, lcd.getWidth(), rh);
+        g.setColour(col::lcdDim);
+        g.setFont(ui::font(8.5f, true));
+        ui::fitText(g, names[r], row.withWidth(kSigLabelW).reduced(8, 0), juce::Justification::centredLeft);
+        auto keys = row.withTrimmedLeft(kSigLabelW).reduced(3, 4);
+        const float kw = keys.getWidth() / 3;
+        for (int k = 0; k < 3; ++k) {
+            auto key = juce::Rectangle<float>(keys.getX() + k * kw, keys.getY(), kw, keys.getHeight()).reduced(2, 0);
+            const bool on = k == chosen[r];
+            g.setColour(on ? col::amber.withAlpha(0.28f) : juce::Colours::white.withAlpha(0.03f));
+            g.fillRoundedRectangle(key, 4);
+            g.setColour(on ? col::amber : juce::Colours::white.withAlpha(0.08f));
+            g.drawRoundedRectangle(key.reduced(0.5f), 4, on ? 1.2f : 1.f);
+            ui::drawGlowText(g, juce::String(juce::CharPointer_UTF8(rows[r][k])), key, ui::font(9.5f, true),
+                             on ? juce::Colours::white : col::lcdDim);
         }
-        if (i == sig) {
-            g.setColour(col::amber.withAlpha(0.22f));
-            g.fillRect(r);
-        }
-        ui::drawGlowText(g, feels[i], l, ui::font(10.f, true), i == feel ? juce::Colours::white : col::lcdDim);
-        ui::drawGlowText(g, sigs[i], r, ui::font(10.f, true), i == sig ? juce::Colours::white : col::lcdDim);
     }
 }
 
 void SignatureTable::mouseDown(const juce::MouseEvent& e) {
     auto lcd = getLocalBounds().toFloat().reduced(4);
-    int row = juce::jlimit(0, 2, (int)((e.position.y - lcd.getY()) / (lcd.getHeight() / 3)));
-    if (e.position.x < lcd.getCentreX()) setParam(proc, ids::feel, (float)row);
-    else setParam(proc, ids::signature, (float)row);
+    if (e.position.x < lcd.getX() + kSigLabelW) return;
+    const int row = e.position.y < lcd.getCentreY() ? 0 : 1;
+    const float kw = (lcd.getWidth() - kSigLabelW) / 3;
+    const int k = juce::jlimit(0, 2, (int)((e.position.x - lcd.getX() - kSigLabelW) / kw));
+    setParam(proc, row == 0 ? ids::signature : ids::feel, (float)k);
     repaint();
 }
 
@@ -882,8 +892,8 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     lp.setTooltip(juce::String::fromUTF8("Filtre passe-bas : enlève les aigus"));
     hp.setTooltip(juce::String::fromUTF8("Filtre passe-haut : enlève les graves"));
     warmth.setTooltip(juce::String::fromUTF8("Chaleur : saturation douce"));
-    signature.setTooltip(juce::String::fromUTF8("Gauche : vitesse (Double, Half). Droite : mesure — 3/4 rejoue chaque "
-                                                "mesure en valse, 6/8 lui donne un balancement ternaire"));
+    signature.setTooltip(juce::String::fromUTF8("En haut : la mesure — 3/4 rejoue chaque mesure en valse, 6/8 lui donne un "
+                                                "balancement ternaire. En bas : la vitesse (normale, deux fois plus vite, deux fois plus lent)"));
 
     play.setClickingTogglesState(false);
     play.onClick = [this] { proc.setPlaying(true); };
@@ -1388,21 +1398,21 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     auto label = [&](const char* t, int x, int y, int w, float size = 9.5f) {
         ui::drawEngraved(g, juce::String::fromUTF8(t), {x, y, w, 14}, size);
     };
-    label("PRESETS / BIBLIOTHÈQUE", X0 + 24, 72, 560);
-    label("GLOBAL BPM", X0 + 600, 72, 100);
-    label("PRESET BPM", X0 + 710, 72, 102);
-    label("GLOBAL FILTERS", X0 + 594, 164, 110);
-    label("PRO RACK FX", X0 + 712, 164, 112);
+    label("BIBLIOTHÈQUE DE LOOPS", X0 + 24, 72, 560);
+    label("TEMPO", X0 + 600, 72, 100);
+    label("LOOP TEMPO", X0 + 710, 72, 102);
+    label("TONE", X0 + 594, 164, 110);
+    label("EFFECTS", X0 + 712, 164, 112);
     label("LP", X0 + 624, 232, 50, 8);
     label("HP", X0 + 624, 296, 50, 8);
     label("WARMTH", X0 + 614, 360, 70, 8);
-    label("METERS", X0 + 830, 72, 300);
-    label("MASTER", X0 + 826, 392, 150);
-    label("METRONOME", X0 + 1006, 392, 100);
+    label("LEVELS", X0 + 830, 72, 300);
+    label("OUTPUT", X0 + 826, 392, 150);
+    label("CLICK", X0 + 1006, 392, 100);
     label("VOLUME", X0 + 1006, 492, 100, 8);
     label("MUTE", X0 + 1006, 530, 100, 8);
-    ui::drawEngraved(g, "SIGNATURE", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
-    for (auto [t, y] : {std::pair<const char*, int>{"LOOP", 402}, {"PAN", 450}, {"M/S", 496}, {"LEVEL", 588}})
+    ui::drawEngraved(g, "TIME FEEL", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
+    for (auto [t, y] : {std::pair<const char*, int>{"TRACK", 402}, {"PAN", 450}, {"M/S", 496}, {"VOLUME", 588}})
         ui::drawEngraved(g, t, {X0 + 10, y, 50, 14}, 8.5f, juce::Justification::centredLeft);
     // séparation haut / bas
     g.setColour(juce::Colour(0xff0a0a0a));

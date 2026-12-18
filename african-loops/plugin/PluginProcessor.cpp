@@ -52,7 +52,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APF>(PID{ids::metroVol, 1}, "Metronome Volume", juce::NormalisableRange<float>(0.f, 1.5f), 1.f));
     p.push_back(std::make_unique<APC>(PID{ids::signature, 1}, "Signature", juce::StringArray{"4/4", "3/4", "6/8"}, 0));
     p.push_back(std::make_unique<APB>(PID{ids::autoMeter, 1}, "Auto Signature", true));
-    p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"STANDARD", "DOUBLE", "HALF"}, 0));
+    p.push_back(std::make_unique<APC>(PID{ids::feel, 1}, "Feel", juce::StringArray{"NORMAL", "FAST", "SLOW"}, 0));
     p.push_back(std::make_unique<APB>(PID{ids::mono, 1}, "Mono", false));
     auto dbs = [](float v, int) { return (v > 0 ? "+" : "") + juce::String(v, 1) + " dB"; };
     auto hz = [](float v, int) { return v >= 1000 ? juce::String(v / 1000, 1) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };

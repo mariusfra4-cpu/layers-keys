@@ -177,7 +177,7 @@ private:
     juce::Rectangle<int> handle;
 };
 
-// Tableau Signature : STANDARD / DOUBLE / HALF et 4/4, 3/4, 6/8.
+// Time feel : la mesure (4/4, 3/4, 6/8) et la vitesse (normale, ×2, ÷2).
 class SignatureTable : public juce::Component, public juce::SettableTooltipClient {
 public:
     explicit SignatureTable(AfricanLoopsProcessor& p) : proc(p) {}
@@ -232,12 +232,12 @@ private:
 
     BrowserPanel browser;
     BpmDisplay bpm;
-    ui::HwButton presetBpm{"PRESET", ui::HwButton::Style::Amber}, hostSync{"HOST", ui::HwButton::Style::Plain},
+    ui::HwButton presetBpm{"ORIGINAL", ui::HwButton::Style::Amber}, hostSync{"HOST", ui::HwButton::Style::Plain},
         linkButton{"LINK", ui::HwButton::Style::Plain};
     juce::Slider lp, hp, warmth;
-    ui::HwButton masterFx{"MASTER FX"}, sendFx{"SEND FX"}, modFx{"MOD FX"}, fade{"FADE"};
+    ui::HwButton masterFx{"MIX BUS"}, sendFx{"REVERB"}, modFx{"MOTION"}, fade{"FADES"};
     juce::Slider master, metroVol;
-    ui::HwButton metronome{"METRO", ui::HwButton::Style::Amber}, masterMute{"M", ui::HwButton::Style::Mute},
+    ui::HwButton metronome{"ON", ui::HwButton::Style::Amber}, masterMute{"M", ui::HwButton::Style::Mute},
         mono{"MONO", ui::HwButton::Style::Plain};
     SignatureTable signature;
     ui::HwButton stop{"STOP", ui::HwButton::Style::Plain}, play{"", ui::HwButton::Style::Play};

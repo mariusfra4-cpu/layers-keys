@@ -797,7 +797,7 @@ SettingsPage::SettingsPage(AfricanLoopsProcessor& p) : proc(p) {
     };
     add(0, TR("Taille des écritures"), TR("Agrandit les écritures de tout le logiciel. S'il manque de place, le texte rapetisse un peu."), sizeSeg);
     // 1. lecture & tempo
-    add(1, TR("Tempo de chaque loop (PRESET)"),
+    add(1, TR("Tempo de chaque loop (ORIGINAL)"),
         TR("Chaque loop joue à son propre BPM, aussi à l'enregistrement et à l'export. Éteint : le tempo du projet."), toggle(ids::presetBpm));
     auto* passage = new ChoiceRow(proc, ids::switchQ, {"MESURE", "TEMPS", "DIRECT"});
     owned.add(passage);

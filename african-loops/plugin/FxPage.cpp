@@ -91,7 +91,7 @@ void ChoiceRow::mouseDown(const juce::MouseEvent& e) {
 
 FxPage::FxPage(AfricanLoopsProcessor& p) : proc(p) {
     setOpaque(true);
-    const char* names[] = {"MASTER FX", "SEND FX  ·  RÉVERB", "MOD FX  ·  ÉCHO", "EQ PAR PISTE", "FADE"};
+    const char* names[] = {"MIX BUS", "RÉVERB", "MOTION  ·  ÉCHO", "EQ PAR PISTE", "FADES"};
     for (int i = 0; i < 5; ++i) {
         auto b = std::make_unique<ui::HwButton>(juce::String::fromUTF8(names[i]), ui::HwButton::Style::Amber);
         b->onClick = [this, i] { show((Tab)i); };

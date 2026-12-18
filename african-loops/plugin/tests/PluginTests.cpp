@@ -342,7 +342,7 @@ int main(int argc, char** argv) {
             const auto before = lang::current();
             CHECK(lang::missing().isEmpty(), "traductions manquantes : %s", lang::missing().joinIntoString(", ").toRawUTF8());
             lang::set(lang::En);
-            CHECK(TR("Annuler") == "Cancel" && TR("PRESETS / BIBLIOTHÈQUE") == "PRESETS / LIBRARY", "anglais : %s", TR("Annuler").toRawUTF8());
+            CHECK(TR("Annuler") == "Cancel" && TR("BIBLIOTHÈQUE DE LOOPS") == "LOOP LIBRARY", "anglais : %s", TR("Annuler").toRawUTF8());
             CHECK(TR("Texte inconnu") == "Texte inconnu", "un texte inconnu doit rester tel quel");
             lang::set(lang::Es);
             CHECK(TR("Annuler") == "Cancelar", "espagnol");
