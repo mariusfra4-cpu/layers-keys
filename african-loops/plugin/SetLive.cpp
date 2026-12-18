@@ -205,8 +205,9 @@ void SetLivePage::launch(int row, int pad) {
     const auto path = current.rows[(size_t)row].pads[(size_t)pad];
     juce::File f(path);
     if (path.isEmpty() || !f.existsAsFile()) return;
+    const bool stopping = proc.trackOf(f) >= 0 && proc.isPlaying();  // re-clic : elle s'arrête
     proc.requestLiveSlot(row, pad);  // enregistré par Ableton (automation « Set Live »)
-    queued = path;
+    queued = stopping ? juce::String() : path;
     repaint();
 }
 
@@ -242,8 +243,8 @@ void SetLivePage::timerCallback() {
         repaint();
     }
     if (queued.isNotEmpty()) {
-        auto c = proc.current();
-        if (c && c->file == juce::File(queued) && !proc.switchPending() && !proc.isLoading()) queued.clear();  // elle joue
+        const int t = proc.trackOf(juce::File(queued));
+        if (t >= 0 && !proc.switchPending() && !proc.isLoading()) queued.clear();  // elle joue
     }
 }
 
@@ -279,7 +280,11 @@ void SetLivePage::paint(juce::Graphics& g) {
     const int bpb = juce::jlimit(1, 8, (int)std::lround(proc.barBeats()));  // 4/4, 3/4, 6/8 : la mesure de la loop
     const double beats = c && c->info.tempo.beats > 0 ? c->info.tempo.beats : 4;
     const int beat = (int)std::floor(std::fmod(proc.playheadPosition() * beats, (double)bpb));
-    juce::String now = c ? c->file.getFileNameWithoutExtension() : TR("Cliquez sur une case pour lancer une loop");
+    // les loops qui jouent ensemble (une par tranche)
+    juce::StringArray playingNames;
+    for (int i = 0; i < africanloops::kNumTracks; ++i)
+        if (auto ci = proc.currentOf(i)) playingNames.add(ci->file.getFileNameWithoutExtension());
+    juce::String now = playingNames.isEmpty() ? TR("Cliquez sur une case pour lancer une loop") : playingNames.joinIntoString("  +  ");
     ui::drawGlowText(g, now, info.withTrimmedLeft(14).withTrimmedRight(260), ui::font(16.f, true), juce::Colours::white,
                      juce::Justification::centredLeft);
     ui::drawGlowText(g, bpmShort(bpm) + " BPM", info.withTrimmedLeft(info.getWidth() - 250).withWidth(100), ui::font(18.f, true), col::amber);
@@ -300,17 +305,15 @@ void SetLivePage::paint(juce::Graphics& g) {
     paintGrid(g);
     g.setColour(juce::Colour(0xff8a8073));
     g.setFont(ui::font(10.5f));
-    ui::fitText(g, TR("Clic : la loop part au moment choisi (PASSAGE : mesure, temps ou direct), calée sur le tempo. Clic droit : options."),
+    ui::fitText(g, TR("Clic : la loop part avec les autres, calée sur le temps. Re-clic : elle s'arrête. Clic droit : options."),
                getLocalBounds().withTop(getHeight() - 22).reduced(14, 0), juce::Justification::centredLeft, true);
 }
 
 void SetLivePage::paintGrid(juce::Graphics& g) {
-    auto c = proc.current();
     // grille
     g.saveState();
     g.reduceClipRegion(gridArea());
-    const auto playingFile = c ? c->file : juce::File();
-    const bool pending = proc.switchPending() || proc.isLoading();
+    const bool pending = proc.isLoading();
     for (int r = scroll; r < (int)current.rows.size(); ++r) {
         auto hb = rowHeaderBounds(r);
         if (hb.getY() > gridArea().getBottom()) break;
@@ -339,7 +342,8 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
                 continue;
             }
             const juce::File f(path);
-            const bool isCur = f == playingFile;
+            const int onTrack = proc.trackOf(f);
+            const bool isCur = onTrack >= 0;
             const bool waiting = path == queued && (pending || !isCur);
             const bool playing = isCur && proc.isPlaying() && !waiting;
             juce::Colour base = playing ? col::green.darker(0.25f) : juce::Colour(0xff2b2722);
@@ -352,6 +356,14 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
                 g.setColour(juce::Colours::white.withAlpha(0.08f));
                 g.fillRoundedRectangle(pb, 6);
             }
+            if (playing) {  // numéro de la tranche qui la joue
+                auto nb = juce::Rectangle<float>(pb.getRight() - 20, pb.getY() + 8, 14, 14);
+                g.setColour(juce::Colour(0xff0b1a0d));
+                g.fillEllipse(nb);
+                g.setColour(col::green.brighter(0.4f));
+                g.setFont(ui::font(9.f, true));
+                ui::fitText(g, juce::String(onTrack + 1), nb.toNearestInt(), juce::Justification::centred);
+            }
             if (playing) {  // avancée dans la boucle
                 g.setColour(juce::Colours::black.withAlpha(0.35f));
                 g.fillRect(pb.getX() + 6, pb.getBottom() - 8, pb.getWidth() - 12, 3.f);
@@ -362,7 +374,8 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
             g.setColour(dark ? juce::Colour(0xff0b1a0d) : juce::Colour(0xfff3e7d3));
             if (waiting && blink) g.setColour(juce::Colour(0xff2a1600));
             g.setFont(ui::font(11.5f, true));
-            g.drawFittedText(padTitle(path), pb.toNearestInt().reduced(8, 8).withTrimmedBottom(16), juce::Justification::topLeft, 2);
+            g.drawFittedText(padTitle(path), pb.toNearestInt().reduced(8, 8).withTrimmedBottom(16).withTrimmedRight(playing ? 14 : 0),
+                             juce::Justification::topLeft, 2);
             g.setFont(ui::font(10.f, true));
             g.setColour(dark ? juce::Colour(0xff0b1a0d) : col::amber);
             if (waiting && blink) g.setColour(juce::Colour(0xff2a1600));

@@ -89,8 +89,8 @@ public:
     bool isTempoPushActive() const { return linkPush.load(); }
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
-    double playheadPosition() const { return looper ? looper->position() : 0; }
-    double barBeats() const { return looper ? looper->barBeats() : 4; }  // temps par mesure de ce qu'on entend
+    double playheadPosition() const { auto* l = lane(target.load()); return l ? l->position() : 0; }
+    double barBeats() const { auto* l = lane(target.load()); return l ? l->barBeats() : 4; }  // temps par mesure de ce qu'on entend
     // Loop choisie par le musicien (bibliothèque, flèches, fichier, SET LIVE) : jouée ET notée dans
     // l'automation « Loop » pour qu'Ableton / Logic enregistrent le changement (fil de l'interface).
     void chooseLoop(const juce::File& f);
@@ -112,16 +112,25 @@ public:
     LiveSet& liveSet() { return live; }
     // clic sur une case : passe par le réglage « liveSlot » pour qu'Ableton l'enregistre (automation)
     void requestLiveSlot(int row, int pad);
-    void launchLiveSlot(int slot);  // 1.. : lance la loop de cette case (à la mesure suivante en lecture)
+    void launchLiveSlot(int slot);
+    void launchLoopOnTrack(const juce::File& f, bool viaAutomation);  // 1.. : lance la loop de cette case (à la mesure suivante en lecture)
     static constexpr int kLiveSlots = 128;
     static constexpr int kFirstNote = 36;  // do 1 (C1) = rangée 1, case 1 ; les notes suivantes : cases suivantes
 
     // loop choisie qui attend la mesure suivante pour partir (lu sans verrou)
-    bool switchPending() const { return looper && looper->hasPendingLoop(); }
+    bool switchPending() const { auto* l = lane(target.load()); return l && l->hasPendingLoop(); }
+
+    // --- les 8 tranches : une loop par tranche, toutes jouées ensemble, au même tempo, sur les mêmes mesures
+    // Tranche « choisie » (allumée) : c'est elle qui reçoit la loop cliquée dans la bibliothèque.
+    int targetTrack() const { return target.load(); }
+    void setTargetTrack(int track);
+    void clearTrack(int track);                       // vide la tranche (court fondu)
+    int trackOf(const juce::File& f) const;           // tranche qui joue ce fichier (-1 : aucune)
+    int firstFreeTrack() const;                       // première tranche vide (-1 : toutes prises)
 
     // --- loops
     // Charge une loop (WAV / MP3) en arrière-plan : analyse, séparation, lecture.
-    void loadLoopAsync(const juce::File& file);
+    void loadLoopAsync(const juce::File& file, int track = -1);  // -1 : la tranche choisie
     bool isLoading() const { return loading.load(); }
     juce::String loadError() const;
     struct Current {
@@ -130,7 +139,8 @@ public:
         std::vector<africanloops::Stem> stems;
         std::vector<float> overview;  // forme d'onde réduite pour l'affichage
     };
-    std::shared_ptr<const Current> current() const;
+    std::shared_ptr<const Current> current() const;       // la loop de la tranche choisie
+    std::shared_ptr<const Current> currentOf(int track) const;
     int loadCounter() const { return loads.load(); }
 
     // --- bibliothèque
@@ -179,9 +189,8 @@ private:
     juce::ValueTree fullState();
     void applyState(const juce::ValueTree& state);
     void editLibrary(const std::function<bool(africanloops::Library&)>& change);
-    void publishLoad(std::shared_ptr<Current> c);
-    void publishStems(std::shared_ptr<Current> c);
-    void loadLoopNow(const juce::File& file, int ticket);  // le travail du chargement (fil de chargement, ou export)  // même loop, pistes séparées : sans couper la lecture
+    void publishLoad(std::shared_ptr<Current> c, int track, int ticket);
+    void loadLoopNow(const juce::File& file, int ticket, int track);  // le travail du chargement (fil de chargement, ou export)  // même loop, pistes séparées : sans couper la lecture
     // dernières loops jouées, prêtes (pistes séparées) : les rejouer est immédiat
     struct Cached {
         juce::File file;
@@ -196,7 +205,13 @@ private:
     std::shared_ptr<Current> fromCache(const juce::File& f);
     void addToCache(const std::shared_ptr<Current>& c);
 
-    std::unique_ptr<africanloops::Looper> looper;
+    std::array<std::unique_ptr<africanloops::Looper>, africanloops::kNumTracks> lanes;  // un lecteur par tranche
+    africanloops::Looper* lane(int i) const { return i >= 0 && i < africanloops::kNumTracks ? lanes[(size_t)i].get() : nullptr; }
+    void makeLanes(int sampleRate);
+    std::atomic<int> target{0};
+    std::array<std::atomic<int>, africanloops::kNumTracks> trackTicket{};
+    std::atomic<bool> closing{false};
+    int startWait = 0;  // départ : attente (échantillons) que les loops soient prêtes au tempo joué
     double rate = 44100;
     int maxBlock = 512;
     juce::AudioBuffer<float> work;
@@ -258,7 +273,7 @@ private:
     juce::uint32 lastScanMs = 0;
     juce::File lastScanDir;
     mutable std::mutex stateMu;  // protège cur, lib, error, folder
-    std::shared_ptr<Current> cur;
+    std::array<std::shared_ptr<Current>, africanloops::kNumTracks> curs;  // la loop de chaque tranche
     std::shared_ptr<africanloops::Library> lib;
     juce::String error;
     juce::File folder;

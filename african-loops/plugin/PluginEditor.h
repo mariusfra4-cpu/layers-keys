@@ -146,15 +146,23 @@ private:
 };
 
 // Une tranche du mixer.
-class ChannelStrip : public juce::Component, public juce::SettableTooltipClient {
+// Une tranche = une loop. On y glisse une loop de la bibliothèque ; toutes les tranches jouent ensemble.
+class ChannelStrip : public juce::Component, public juce::SettableTooltipClient, public juce::DragAndDropTarget {
 public:
     ChannelStrip(AfricanLoopsProcessor& p, int index);
     void paint(juce::Graphics&) override;
     void resized() override;
+    void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override { dragStarted = false; }
-    void setName(const juce::String& n) { name = n; repaint(); }
+    void setName(const juce::String& n) { if (n != name) { name = n; repaint(); } }
+    void setChosen(bool on) { if (on != chosen) { chosen = on; repaint(); } }
     void updateMeter();
+    bool isInterestedInDragSource(const SourceDetails& d) override { return d.description.toString().startsWith("loop:"); }
+    void itemDragEnter(const SourceDetails&) override { dropHover = true; repaint(); }
+    void itemDragExit(const SourceDetails&) override { dropHover = false; repaint(); }
+    void itemDropped(const SourceDetails& d) override;
+    std::function<void(int track, const juce::String& path)> onLoopDropped;  // chemin dans la bibliothèque
 
 private:
     AfricanLoopsProcessor& proc;
@@ -165,7 +173,7 @@ private:
     std::unique_ptr<SliderAtt> panAtt, faderAtt;
     std::unique_ptr<ButtonAtt> muteAtt, soloAtt;
     float level = 0;
-    bool dragStarted = false;
+    bool dragStarted = false, chosen = false, dropHover = false;
     juce::Rectangle<int> handle;
 };
 

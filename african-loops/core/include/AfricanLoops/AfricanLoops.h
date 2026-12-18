@@ -343,7 +343,10 @@ public:
     // Fabrique la boucle telle qu'on l'entend (tempo, mesure, volumes, mutes…)
     // pour la glisser dans le logiciel de musique. track = -1 : toutes les
     // pistes ; sinon cette piste seule. Le tempo joué est renvoyé dans bpm.
-    std::shared_ptr<Audio> bounce(int track, int passes, double& bpm) const;
+    // frames > 0 : exactement cette longueur (la boucle se répète), pour mélanger plusieurs loops
+    std::shared_ptr<Audio> bounce(int track, int passes, double& bpm, int frames = 0) const;
+    // Vide le lecteur (court fondu en lecture). L'horloge continue : une prochaine loop part sur le temps.
+    void unload();
 
     // Tempo changé (BPM, Ableton, Link…) : prépare la loop étirée au nouveau tempo, hors du fil audio.
     // À appeler depuis un fil de travail ; vrai s'il y avait quelque chose à faire (rappeler alors).

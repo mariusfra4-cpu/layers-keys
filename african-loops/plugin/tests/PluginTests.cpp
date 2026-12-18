@@ -147,10 +147,9 @@ int main(int argc, char** argv) {
         // 2. charger une loop et la jouer
         proc->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
         CHECK(waitFor([&] { return !proc->isLoading() && proc->current(); }, 20000), "chargement trop long");
-        // la loop part tout de suite avec son complet, les pistes séparées arrivent juste après
-        CHECK(waitFor([&] { return proc->current() && proc->current()->stems.size() >= 3; }, 10000), "pistes séparées jamais arrivées");
+        // la loop entière, telle quelle, sur la tranche choisie (pas de découpage en percussions)
         auto cur = proc->current();
-        CHECK(cur && cur->stems.size() >= 3, "%d pistes", cur ? (int)cur->stems.size() : -1);
+        CHECK(cur && cur->stems.size() == 1 && proc->currentOf(0) == cur, "%d pistes", cur ? (int)cur->stems.size() : -1);
         CHECK(proc->params.getRawParameterValue(ids::presetBpm)->load() > 0.5f, "PRESET doit être allumé par défaut");
 
         // 2 bis. signature automatique : une loop en 6/8 met la signature en 6/8, une loop en 4/4 la remet en 4/4
@@ -573,9 +572,34 @@ int main(int argc, char** argv) {
         CHECK(f.existsAsFile() && loadWAV(f.getFullPathName().toStdString(), back, err), "fichier glissé absent : %s", err.c_str());
         CHECK(back.metaBPM == 120 && std::abs(back.seconds() - 16 * 0.5) < 0.01, "fichier glissé : %.2f BPM, %.3f s", back.metaBPM, back.seconds());
         CHECK(f.getFileName().contains("120 BPM"), "nom : %s", f.getFileName().toRawUTF8());
-        waitFor([&] { auto c = proc->current(); return c && c->stems.size() > 1; }, 10000);  // pistes séparées arrivées
-        auto one = proc->bounceToFile(0);
-        CHECK(one.existsAsFile() && one.getFileName().contains("KICK"), "piste seule : %s", one.getFileName().toRawUTF8());
+        auto one = proc->bounceToFile(proc->targetTrack());
+        CHECK(one.existsAsFile() && one.getFileName().contains("LOOP"), "tranche seule : %s", one.getFileName().toRawUTF8());
+
+        // 6 bis. une loop par tranche : deux loops jouent ensemble, sur le temps ; re-clic dans SET LIVE : elle s'arrête
+        {
+            const auto fa = dir.getChildFile("Worship/Praise Drums.wav"), fb = dir.getChildFile("Afrobeats/Lagos Street.wav");
+            proc->setTargetTrack(0);
+            proc->loadLoopAsync(fa, 0);
+            proc->loadLoopAsync(fb, 1);
+            CHECK(waitFor([&] { return !proc->isLoading() && proc->trackOf(fa) == 0 && proc->trackOf(fb) == 1; }, 20000),
+                  "deux loops sur deux tranches : %d %d", proc->trackOf(fa), proc->trackOf(fb));
+            proc->setPlaying(true);
+            waitFor([] { return false; }, 1500);
+            CHECK(proc->trackPeak(0) > 0.005f && proc->trackPeak(1) > 0.005f, "les deux tranches doivent sonner : %.4f %.4f",
+                  proc->trackPeak(0), proc->trackPeak(1));
+            auto mixed = proc->bounceToFile(-1);
+            CHECK(mixed.existsAsFile(), "mélange des tranches non exporté");
+            proc->launchLoopOnTrack(fb, false);  // re-clic sur la case qui joue : elle s'arrête
+            CHECK(waitFor([&] { return proc->trackOf(fb) < 0; }, 3000), "la loop ne s'arrête pas au re-clic");
+            waitFor([] { return false; }, 600);
+            CHECK(proc->trackPeak(1) < 0.005f, "tranche vidée mais encore du son : %.4f", proc->trackPeak(1));
+            CHECK(proc->trackPeak(0) > 0.005f, "l'autre tranche doit continuer");
+            proc->launchLoopOnTrack(fb, false);  // re-clic : elle repart, sur une tranche libre
+            CHECK(waitFor([&] { return !proc->isLoading() && proc->trackOf(fb) >= 0; }, 10000), "la loop ne repart pas");
+            proc->clearTrack(proc->trackOf(fb));
+            proc->setTargetTrack(0);
+            CHECK(audio->bad == 0, "%d échantillons invalides", audio->bad.load());
+        }
         proc->setPlaying(true);
 
         // 7. son très court : rejoué en boucle sur la grille

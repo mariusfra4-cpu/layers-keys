@@ -624,7 +624,8 @@ ChannelStrip::ChannelStrip(AfricanLoopsProcessor& p, int index) : proc(p), idx(i
     faderAtt = std::make_unique<SliderAtt>(p.params, ids::gain(idx), fader);
     muteAtt = std::make_unique<ButtonAtt>(p.params, ids::mute(idx), mute);
     soloAtt = std::make_unique<ButtonAtt>(p.params, ids::solo(idx), solo);
-    setTooltip(juce::String::fromUTF8("Attrapez le numéro de la piste pour la déposer seule dans votre logiciel"));
+    setTooltip(juce::String::fromUTF8("Glissez une loop ici depuis la bibliothèque. Clic sur le nom : cette tranche reçoit la loop cliquée. "
+                                      "Clic droit : vider. Attrapez le numéro pour déposer la loop dans votre logiciel."));
 }
 
 void ChannelStrip::resized() {
@@ -653,13 +654,18 @@ void ChannelStrip::paint(juce::Graphics& g) {
     // (chaque partie n'est dessinée que si elle est dans la zone à redessiner : le vumètre change 30 fois par
     //  seconde, le reste presque jamais)
     // nom de la piste
+    // nom de la loop de la tranche (« + LOOP » : vide, on y glisse une loop)
     auto nr = juce::Rectangle<float>(6, 8, b.getWidth() - 12, 22);
-    if (g.clipRegionIntersects(nr.toNearestInt().expanded(2))) {
+    if (g.clipRegionIntersects(nr.toNearestInt().expanded(3))) {
         ui::drawRecess(g, nr, 3);
         ui::drawLcd(g, nr.reduced(2));
-        juce::String shown = name == perc::Hat ? "HI-HAT" : name == perc::Hand ? "DJEMBE" : name == perc::Talking ? "TALKING" : name;
-        ui::drawGlowText(g, empty ? TR("—") : shown, nr.reduced(4, 0), ui::font(9.5f, true),
-                         empty ? col::lcdDim : col::amber, juce::Justification::centred);
+        if (chosen || dropHover) {  // tranche choisie : c'est elle qui reçoit la loop cliquée dans la bibliothèque
+            g.setColour(col::amber.withAlpha(dropHover ? 0.9f : 0.7f));
+            g.drawRoundedRectangle(nr.expanded(1.5f), 4, dropHover ? 2.f : 1.4f);
+        }
+        g.setFont(ui::font(empty ? 9.f : 9.5f, true));
+        g.setColour(empty ? col::lcdDim : col::amber);
+        ui::fitText(g, empty ? TR("+ LOOP") : name, nr.reduced(4, 0).toNearestInt(), juce::Justification::centred);
     }
     // graduations du fader
     if (g.clipRegionIntersects({0, fader.getY(), 14, fader.getHeight()})) {
@@ -680,10 +686,31 @@ void ChannelStrip::paint(juce::Graphics& g) {
         g.setFont(ui::font(12.f, true));
         ui::fitText(g, TR("☰ ") + juce::String(idx + 1), handle, juce::Justification::centred);
     }
-    if (empty) {
+    if (empty) {  // tranche vide : un peu éteinte (sauf son nom, pour qu'on voie où déposer)
         g.setColour(juce::Colour(0xff171615).withAlpha(0.45f));
-        g.fillRoundedRectangle(b, 5);
+        g.fillRoundedRectangle(b.withTrimmedTop(34), 5);
     }
+}
+
+void ChannelStrip::mouseDown(const juce::MouseEvent& e) {
+    if (e.y > 34) return;  // le nom en haut : choisir la tranche, ou (clic droit) la vider
+    if (e.mods.isPopupMenu()) {
+        if (name.isEmpty()) return;
+        juce::PopupMenu m;
+        m.addItem(1, TR("Vider la tranche"));
+        juce::Component::SafePointer<ChannelStrip> safe(this);
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [safe](int r) {
+            if (safe && r == 1) safe->proc.clearTrack(safe->idx);
+        });
+        return;
+    }
+    proc.setTargetTrack(idx);
+}
+
+void ChannelStrip::itemDropped(const SourceDetails& d) {
+    dropHover = false;
+    repaint();
+    if (onLoopDropped) onLoopDropped(idx, d.description.toString().fromFirstOccurrenceOf("loop:", false, false));
 }
 
 void ChannelStrip::mouseDrag(const juce::MouseEvent& e) {
@@ -752,6 +779,15 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     for (int i = 0; i < kNumTracks; ++i) {
         strips.push_back(std::make_unique<ChannelStrip>(p, i));
         face.addAndMakeVisible(*strips.back());
+        strips.back()->onLoopDropped = [this](int track, const juce::String& rel) {
+            juce::File f;
+            if (auto lib = proc.library()) f = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(rel);
+            if (!f.existsAsFile() && juce::File::isAbsolutePath(rel)) f = juce::File(rel);
+            if (!f.existsAsFile()) return;
+            proc.setTargetTrack(track);
+            if (auto c = proc.currentOf(track); c && c->file == f) return;
+            proc.chooseLoop(f);  // sur cette tranche ; enregistrée par Ableton / Logic (automation « Loop »)
+        };
     }
 
     sliderAtts.push_back(std::make_unique<SliderAtt>(p.params, ids::bpm, bpm));
@@ -927,12 +963,14 @@ void AfricanLoopsEditor::layout() {
 }
 
 void AfricanLoopsEditor::syncChannelNames() {
-    auto c = proc.current();
     juce::StringArray names;
+    const int t = proc.targetTrack();
     for (int i = 0; i < kNumTracks; ++i) {
-        const auto n = c && i < (int)c->stems.size() ? juce::String::fromUTF8(c->stems[(size_t)i].kind.c_str()) : juce::String();
+        auto c = proc.currentOf(i);
+        const auto n = c ? c->file.getFileNameWithoutExtension() : juce::String();
         strips[(size_t)i]->setName(n);
-        names.add(n == perc::Hat ? "HI-HAT" : n == perc::Hand ? "DJEMBE" : n == perc::Talking ? "TALKING" : n);
+        strips[(size_t)i]->setChosen(i == t);
+        names.add(n);
     }
     fxPage.setTrackNames(names);
 }

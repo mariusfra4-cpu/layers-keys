@@ -121,8 +121,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
 AfricanLoopsProcessor::AfricanLoopsProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       params(*this, nullptr, "AfricanLoops", layout()) {
-    looper = std::make_unique<Looper>(44100);
-    looper->setHoldStartForStretch(true);
+    makeLanes(44100);
     auto r = [this](const juce::String& id) {
         auto* p = params.getRawParameterValue(id);
         jassert(p != nullptr);
@@ -168,11 +167,24 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     startTimerHz(5);
 }
 
+void AfricanLoopsProcessor::makeLanes(int sampleRate) {
+    for (auto& l : lanes) l = std::make_unique<Looper>(sampleRate);
+}
+
 void AfricanLoopsProcessor::kickStretch() {
-    if (!looper || stretchBusy.exchange(true)) return;
-    if (!looper->stretchPending()) { stretchBusy.store(false); return; }
+    if (stretchBusy.exchange(true)) return;
+    bool any = false;
+    for (auto& l : lanes) any = any || (l && l->stretchPending());
+    if (!any) { stretchBusy.store(false); return; }
     stretchPool.addJob([this] {
-        while (!scanStop.load() && looper && looper->updateStretch()) {}
+        // chaque tranche préparée au tempo joué (la tranche choisie d'abord)
+        for (bool again = true; again && !closing.load();) {
+            again = false;
+            const int t = target.load();
+            if (auto* l = lane(t)) again = l->updateStretch() || again;
+            for (int i = 0; i < kNumTracks && !closing.load(); ++i)
+                if (i != t) again = lanes[(size_t)i]->updateStretch() || again;
+        }
         stretchBusy.store(false);
     });
 }
@@ -234,6 +246,7 @@ AfricanLoopsProcessor::~AfricanLoopsProcessor() {
     cancelPendingUpdate();
     stopTimer();
     ++loadTicket;  // les chargements en attente s'arrêtent tout de suite
+    closing.store(true);
     scanStop.store(true);  // l'analyse s'arrête après la loop en cours (ce qui est fait est gardé)
     stretchPool.removeAllJobs(false, 10000);
     loadPool.removeAllJobs(true, 10000);
@@ -246,14 +259,12 @@ bool AfricanLoopsProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 }
 
 void AfricanLoopsProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    if (!looper || std::abs(rate - sampleRate) > 0.5) stretchPool.removeAllJobs(false, 5000);  // le lecteur va être remplacé
-    {
+    if (std::abs(rate - sampleRate) > 0.5) {
+        stretchPool.removeAllJobs(false, 5000);  // les lecteurs vont être remplacés
         std::lock_guard<std::mutex> lk(stateMu);
-        if (!looper || std::abs(rate - sampleRate) > 0.5) {
-            looper = std::make_unique<Looper>((int)sampleRate);
-            looper->setHoldStartForStretch(true);
-            if (cur) looper->load(cur->info, cur->stems, false);  // au tempo joué juste après (minuterie)
-        }
+        makeLanes((int)sampleRate);
+        for (int i = 0; i < kNumTracks; ++i)
+            if (auto& c = curs[(size_t)i]) lanes[(size_t)i]->load(c->info, c->stems, false);  // au tempo joué juste après
     }
     rate = sampleRate;
     maxBlock = std::max(1, samplesPerBlock);
@@ -288,7 +299,7 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     midi.clear();
     const int n = buffer.getNumSamples();
     buffer.clear();
-    if (n == 0 || !looper) return;
+    if (n == 0 || !lanes[0]) return;
     if (!Licence::get().canPlay()) return;  // ni licence ni démo en cours : silence
     if (n > work.getNumSamples()) work.setSize(2, n, false, false, true);  // hôte qui dépasse la taille annoncée
 
@@ -314,6 +325,11 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     // PRESET : chaque loop joue à SON tempo, même dans Ableton (en direct, à la relecture et à l'export) ;
     // le Play / Stop d'Ableton décide toujours du départ et de l'arrêt
     s.presetBPM = raw.presetBpm->load() > 0.5f;
+    // PRESET : le tempo de la loop de la tranche choisie, pour TOUTES les tranches (elles restent ensemble)
+    if (s.presetBPM && !sync && loopBpm.load() > 0) {
+        s.globalBPM = loopBpm.load();
+        s.presetBPM = false;
+    }
     const int feelIdx = (int)raw.feel->load();
     s.feel = feelIdx == 1 ? 2.0 : feelIdx == 2 ? 0.5 : 1.0;
     const int sig = (int)raw.signature->load();
@@ -322,7 +338,7 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const bool autoSig = params.getRawParameterValue(ids::autoMeter)->load() > 0.5f;
     const bool fromLoop = autoSig && (meterStale.load() || sig == autoMeterValue.load());
     s.meter = fromLoop ? Meter::M44 : sig == 1 ? Meter::M34 : sig == 2 ? Meter::M68 : Meter::M44;
-    const double bpb = looper ? looper->barBeats() : 4.0;  // temps par mesure de ce qu'on entend
+    const double bpb = barBeats();  // temps par mesure de ce qu'on entend (la tranche choisie)
     s.metronome = raw.metronome->load() > 0.5f;
     s.master = raw.master->load();
     s.masterPan = raw.masterPan->load();
@@ -365,7 +381,17 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const bool fade = raw.fade->load() > 0.5f;
     // durée des fondus : en mesures, au tempo joué
     const double barSec = bpb * 60.0 / std::max(20.0, (s.presetBPM && orig > 0 ? orig : s.globalBPM) * s.feel);
-    if (want && !looperPlaying) {
+    // départ (hors horloge d'Ableton / Link) : on attend que les loops soient prêtes au tempo joué
+    // (quelques centaines de millisecondes au plus) plutôt que de partir avec un son accéléré ou ralenti
+    bool waitStretch = false;
+    if (want && !looperPlaying && !useLink && !hostDrives) {
+        bool pending = false;
+        for (auto& l : lanes) pending = pending || l->stretchPending();
+        if (pending && startWait < (int)(1.5 * rate)) { startWait += n; waitStretch = true; }
+    }
+    if (!want || looperPlaying) startWait = 0;
+    if (want && !looperPlaying && !waitStretch) {
+        startWait = 0;
         looperPlaying = true;
         stopAfterFade = false;
         const double secs = raw.fadeIn->load() * barSec;
@@ -418,7 +444,20 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         buses[i] = africanloops::Bus{trackBuf[2 * i].data(), trackBuf[2 * i + 1].data()};
         active[i] = true;
     }
-    looper->processTracks(s, buses, africanloops::Bus{clickL.data(), clickR.data()}, n);
+    // chaque tranche joue sa loop dans son tampon ; solo : les autres tranches se taisent
+    bool anySolo = false;
+    for (const auto& t : s.tracks) anySolo = anySolo || t.solo;
+    for (int i = 0; i < kNumTracks; ++i) {
+        MixSettings si = s;
+        si.tracks = {};
+        si.tracks[0] = s.tracks[(size_t)i];
+        si.tracks[0].solo = false;
+        si.tracks[0].mute = s.tracks[(size_t)i].mute || (anySolo && !s.tracks[(size_t)i].solo);
+        si.metronome = i == 0 && s.metronome;  // un seul métronome
+        std::array<africanloops::Bus, kNumTracks> one{};
+        one[0] = buses[(size_t)i];
+        lanes[(size_t)i]->processTracks(si, one, i == 0 ? africanloops::Bus{clickL.data(), clickR.data()} : africanloops::Bus{}, n);
+    }
 
     // effets : égaliseur de chaque piste, réverbération, master
     FxChain::Settings fs;
@@ -630,83 +669,63 @@ bool AfricanLoopsProcessor::loadAudio(const juce::File& f, Audio& out, juce::Str
     return out.frames() > 0;
 }
 
-void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file) {
-    const int ticket = ++loadTicket;
+void AfricanLoopsProcessor::loadLoopAsync(const juce::File& file, int track) {
+    if (track < 0 || track >= kNumTracks) track = target.load();
+    const int ticket = ++trackTicket[(size_t)track];
     loading.store(true);
-    loadPool.addJob([this, file, ticket] { loadLoopNow(file, ticket); });
+    loadPool.addJob([this, file, ticket, track] { loadLoopNow(file, ticket, track); });
 }
 
-void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket) {
-    {
-        if (ticket != loadTicket.load()) return;  // une autre loop a déjà été choisie : rien à faire
-        // déjà jouée il y a peu : tout est prêt, elle part tout de suite
-        if (auto hit = fromCache(file)) {
-            publishLoad(hit);
-            return;
-        }
-        auto c = std::make_shared<Current>();
-        c->file = file;
-        // loop déjà analysée avec le dossier : on réutilise tout (tempo, coups, calage), rien à recalculer
-        std::shared_ptr<const Library> lib0 = library();
-        const Entry* known = nullptr;
-        if (lib0)
-            if (const Entry* e = lib0->find(toUtf8(file)); e && lib0->upToDate(*e)) known = e;
-        Audio a;
-        juce::String err;
-        bool loaded;
-        if (known) {
-            africanloops::AlignHint hint(known->info.alignShift, known->info.alignLen);
-            loaded = loadAudio(file, a, err);
-        } else {
-            loaded = loadAudio(file, a, err);
-        }
-        if (!loaded) {
-            if (ticket == loadTicket.load()) {
-                std::lock_guard<std::mutex> lk(stateMu);
-                error = file.getFileName() + " : " + lang::tr(err);
-                loading.store(false);
-                ++loads;
-            }
-            return;
-        }
-        if (ticket != loadTicket.load()) return;  // une autre loop a été choisie entre-temps
-        if (known) c->info = known->info;
-        else c->info = analyse(a, toUtf8(file));
-        if (ticket != loadTicket.load()) return;
-        // forme d'onde réduite (affichage)
-        const int points = 1200, frames = a.frames();
-        c->overview.assign(points, 0.f);
-        for (int i = 0; i < frames; ++i) {
-            auto p = (size_t)((juce::int64)i * points / std::max(1, frames));
-            auto j = (size_t)i;
-            c->overview[p] = std::max(c->overview[p], 0.5f * std::abs(a.L[j] + a.R[j]));
-        }
-        if (ticket != loadTicket.load()) return;
-        // 1. elle part TOUT DE SUITE avec son complet (une seule piste)...
-        auto quick = std::make_shared<Current>(*c);
-        quick->stems = {Stem{"LOOP", std::make_shared<Audio>(a)}};
-        publishLoad(quick);
-        // 2. ...puis les percussions séparées remplacent ce son, sans coupure (leur somme est le même son)
-        c->stems = separateWith(a, c->info);
-        if (ticket != loadTicket.load()) return;
-        publishStems(c);
-        addToCache(c);
+void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket, int track) {
+    auto stale = [&] { return closing.load() || ticket != trackTicket[(size_t)track].load(); };
+    if (stale()) return;  // une autre loop a déjà été choisie pour cette tranche : rien à faire
+    // déjà jouée il y a peu : tout est prêt, elle part tout de suite
+    if (auto hit = fromCache(file)) {
+        publishLoad(hit, track, ticket);
+        return;
     }
-}
-
-void AfricanLoopsProcessor::publishStems(std::shared_ptr<Current> c) {
-    {
-        std::lock_guard<std::mutex> lk(stateMu);
-        if (!cur || cur->file != c->file) return;  // une autre loop a été choisie entre-temps
+    auto c = std::make_shared<Current>();
+    c->file = file;
+    // loop déjà analysée avec le dossier : on réutilise tout (tempo, coups, calage), rien à recalculer
+    std::shared_ptr<const Library> lib0 = library();
+    const Entry* known = nullptr;
+    if (lib0)
+        if (const Entry* e = lib0->find(toUtf8(file)); e && lib0->upToDate(*e)) known = e;
+    Audio a;
+    juce::String err;
+    bool loaded;
+    if (known) {
+        africanloops::AlignHint hint(known->info.alignShift, known->info.alignLen);
+        loaded = loadAudio(file, a, err);
+    } else {
+        loaded = loadAudio(file, a, err);
     }
-    // pistes séparées préparées au tempo joué avant de remplacer le son complet (hors verrou : l'interface continue)
-    if (looper && !looper->replaceStems(c->info, c->stems, true)) return;
-    {
-        std::lock_guard<std::mutex> lk(stateMu);
-        if (!cur || cur->file != c->file) return;
-        cur = std::move(c);
+    if (!loaded) {
+        if (!stale()) {
+            std::lock_guard<std::mutex> lk(stateMu);
+            error = file.getFileName() + " : " + lang::tr(err);
+            loading.store(false);
+            ++loads;
+        }
+        return;
     }
-    ++loads;  // l'interface affiche les pistes
+    if (stale()) return;
+    if (known) c->info = known->info;
+    else c->info = analyse(a, toUtf8(file));
+    if (stale()) return;
+    // forme d'onde réduite (affichage)
+    const int points = 1200, frames = a.frames();
+    c->overview.assign(points, 0.f);
+    for (int i = 0; i < frames; ++i) {
+        auto p = (size_t)((juce::int64)i * points / std::max(1, frames));
+        auto j = (size_t)i;
+        c->overview[p] = std::max(c->overview[p], 0.5f * std::abs(a.L[j] + a.R[j]));
+    }
+    // la loop entière, telle quelle, sur sa tranche (pas de découpage en percussions)
+    c->stems = {Stem{"LOOP", std::make_shared<Audio>(std::move(a))}};
+    if (stale()) return;
+    publishLoad(c, track, ticket);
+    addToCache(c);
 }
 
 std::shared_ptr<AfricanLoopsProcessor::Current> AfricanLoopsProcessor::fromCache(const juce::File& f) {
@@ -745,28 +764,75 @@ void AfricanLoopsProcessor::addToCache(const std::shared_ptr<Current>& c) {
     }
 }
 
-void AfricanLoopsProcessor::publishLoad(std::shared_ptr<Current> c) {
-    // préparation de la lecture d'abord, sans bloquer l'interface (elle lit « cur » pendant ce temps)
-    if (params.getRawParameterValue(ids::autoMeter)->load() > 0.5f) {  // la signature suit la loop
+void AfricanLoopsProcessor::publishLoad(std::shared_ptr<Current> c, int track, int ticket) {
+    const bool chosen = track == target.load();
+    // préparation de la lecture d'abord, sans bloquer l'interface (elle lit « curs » pendant ce temps)
+    if (chosen && params.getRawParameterValue(ids::autoMeter)->load() > 0.5f) {  // la signature suit la loop
         autoMeterValue.store(juce::jlimit(0, 2, c->info.meter));
         meterStale.store(true);
     }
-    if (looper) looper->load(c->info, c->stems, false);  // tout de suite ; au tempo joué juste après (kickStretch)
-    kickStretch();
+    if (ticket != trackTicket[(size_t)track].load()) return;
+    // en lecture : elle entre sur le temps (à la mesure, au temps ou en direct, au choix), calée sur les autres
+    lanes[(size_t)track]->load(c->info, c->stems, false);
+    kickStretch();  // puis préparée au tempo joué, en arrière-plan
     {
         std::lock_guard<std::mutex> lk(stateMu);
-        cur = std::move(c);
-        loopBpm.store(cur->info.tempo.bpm);
-        if (linkOn.load() && cur->info.tempo.bpm > 0) link.setTempo(cur->info.tempo.bpm);  // tout le monde prend le tempo de la loop
+        curs[(size_t)track] = std::move(c);
+        if (chosen) {
+            loopBpm.store(curs[(size_t)track]->info.tempo.bpm);
+            if (linkOn.load() && curs[(size_t)track]->info.tempo.bpm > 0)
+                link.setTempo(curs[(size_t)track]->info.tempo.bpm);  // tout le monde prend le tempo de la loop
+        }
         error.clear();
     }
     loading.store(false);
     ++loads;
 }
 
-std::shared_ptr<const AfricanLoopsProcessor::Current> AfricanLoopsProcessor::current() const {
+std::shared_ptr<const AfricanLoopsProcessor::Current> AfricanLoopsProcessor::current() const { return currentOf(target.load()); }
+
+std::shared_ptr<const AfricanLoopsProcessor::Current> AfricanLoopsProcessor::currentOf(int track) const {
+    if (track < 0 || track >= kNumTracks) return nullptr;
     std::lock_guard<std::mutex> lk(stateMu);
-    return cur;
+    return curs[(size_t)track];
+}
+
+void AfricanLoopsProcessor::setTargetTrack(int track) {
+    if (track < 0 || track >= kNumTracks) return;
+    target.store(track);
+    if (auto c = currentOf(track)) {
+        loopBpm.store(c->info.tempo.bpm);
+        if (params.getRawParameterValue(ids::autoMeter)->load() > 0.5f) {
+            autoMeterValue.store(juce::jlimit(0, 2, c->info.meter));
+            meterStale.store(true);
+        }
+    }
+    ++loads;
+}
+
+void AfricanLoopsProcessor::clearTrack(int track) {
+    if (track < 0 || track >= kNumTracks) return;
+    ++trackTicket[(size_t)track];  // un chargement en cours pour cette tranche est abandonné
+    lanes[(size_t)track]->unload();
+    {
+        std::lock_guard<std::mutex> lk(stateMu);
+        curs[(size_t)track].reset();
+    }
+    ++loads;
+}
+
+int AfricanLoopsProcessor::trackOf(const juce::File& f) const {
+    std::lock_guard<std::mutex> lk(stateMu);
+    for (int i = 0; i < kNumTracks; ++i)
+        if (curs[(size_t)i] && curs[(size_t)i]->file == f) return i;
+    return -1;
+}
+
+int AfricanLoopsProcessor::firstFreeTrack() const {
+    std::lock_guard<std::mutex> lk(stateMu);
+    for (int i = 0; i < kNumTracks; ++i)
+        if (!curs[(size_t)i]) return i;
+    return -1;
 }
 
 juce::String AfricanLoopsProcessor::loadError() const {
@@ -908,8 +974,8 @@ void AfricanLoopsProcessor::removeCategory(const juce::String& name) {
 }
 
 float AfricanLoopsProcessor::trackPeak(int i) const {
-    std::lock_guard<std::mutex> lk(stateMu);
-    return looper ? looper->trackPeak(i) : 0.f;
+    auto* l = lane(i);
+    return l ? l->trackPeak(0) : 0.f;
 }
 
 // ------------------------------------------------------------------ glisser-déposer
@@ -920,9 +986,31 @@ juce::File AfricanLoopsProcessor::bounceToFile(int trackIndex) {
     std::shared_ptr<Current> c;
     {
         std::lock_guard<std::mutex> lk(stateMu);
-        if (!looper || !cur) return {};
-        c = cur;
-        a = looper->bounce(trackIndex, 1, bpm);
+        if (trackIndex >= 0) {  // une tranche seule
+            if (trackIndex >= kNumTracks || !curs[(size_t)trackIndex]) return {};
+            c = curs[(size_t)trackIndex];
+            a = lanes[(size_t)trackIndex]->bounce(0, 1, bpm);
+        } else {  // tout le mélange : la boucle la plus longue, les autres loops se répètent dessus
+            const bool anySolo = std::any_of(raw.solo.begin(), raw.solo.end(), [](auto* v) { return v->load() > 0.5f; });
+            double len = 0;
+            for (int i = 0; i < kNumTracks; ++i)
+                if (curs[(size_t)i]) {
+                    len = std::max(len, lanes[(size_t)i]->loopLength());
+                    if (!c || i == target.load()) c = curs[(size_t)i];
+                }
+            if (!c || len <= 0) return {};
+            const int frames = (int)std::lround(len);
+            for (int i = 0; i < kNumTracks; ++i) {
+                if (!curs[(size_t)i]) continue;
+                if (raw.mute[(size_t)i]->load() > 0.5f || (anySolo && raw.solo[(size_t)i]->load() <= 0.5f)) continue;
+                double b = 0;
+                auto one = lanes[(size_t)i]->bounce(-1, 1, b, frames);
+                if (!one) continue;
+                bpm = b;
+                if (!a) { a = one; continue; }
+                for (size_t k = 0; k < a->L.size() && k < one->L.size(); ++k) { a->L[k] += one->L[k]; a->R[k] += one->R[k]; }
+            }
+        }
     }
     if (!a || a->frames() == 0) return {};
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("African Loops");
@@ -930,8 +1018,7 @@ juce::File AfricanLoopsProcessor::bounceToFile(int trackIndex) {
     // ménage : fichiers de plus d'un jour
     for (const auto& old : dir.findChildFiles(juce::File::findFiles, false, "*.wav"))
         if (old.getLastModificationTime() < juce::Time::getCurrentTime() - juce::RelativeTime::days(1)) old.deleteFile();
-    juce::String part = "Mix";
-    if (trackIndex >= 0 && trackIndex < (int)c->stems.size()) part = juce::String(c->stems[(size_t)trackIndex].kind).replace("/", "-");
+    juce::String part = trackIndex >= 0 ? "LOOP" : "Mix";
     juce::String bpmText = std::abs(bpm - std::round(bpm)) < 0.01 ? juce::String((int)std::lround(bpm)) : juce::String(bpm, 2);
     auto name = juce::File::createLegalFileName(c->file.getFileNameWithoutExtension() + " " + part + " " + bpmText + " BPM.wav");
     auto f = dir.getChildFile(name);
@@ -946,6 +1033,12 @@ juce::File AfricanLoopsProcessor::bounceToFile(int trackIndex) {
 juce::ValueTree AfricanLoopsProcessor::fullState() {
     auto state = params.copyState();
     if (auto c = current()) state.setProperty("loop", c->file.getFullPathName(), nullptr);
+    // la loop de chaque tranche, et la tranche choisie
+    for (int i = 0; i < kNumTracks; ++i) {
+        auto c = currentOf(i);
+        state.setProperty("loop" + juce::String(i + 1), c ? c->file.getFullPathName() : juce::String(), nullptr);
+    }
+    state.setProperty("track", target.load(), nullptr);
     {
         // la liste des loops du projet (pour relire l'automation « Loop »)
         juce::ValueTree t("LOOPTABLE");
@@ -999,6 +1092,20 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
     } else if (dir.isDirectory()) {
         scanFolderAsync(dir);
     }
+    if (state.hasProperty("loop1")) {  // une loop par tranche
+        target.store(juce::jlimit(0, kNumTracks - 1, (int)state.getProperty("track", 0)));
+        for (int i = 0; i < kNumTracks; ++i) {
+            juce::File f(state.getProperty("loop" + juce::String(i + 1)).toString());
+            auto c = currentOf(i);
+            if (f.existsAsFile()) {
+                if (!c || c->file != f) loadLoopAsync(f, i);  // en lecture : entre sur le temps
+            } else if (c) {
+                clearTrack(i);
+            }
+        }
+        return;
+    }
+    // ancien projet / setup : une seule loop, sur la première tranche
     juce::File loop(state.getProperty("loop").toString());
     auto c = current();
     if (loop.existsAsFile() && (!c || c->file != loop)) loadLoopAsync(loop);  // en lecture : entre à la mesure suivante
@@ -1083,8 +1190,22 @@ void AfricanLoopsProcessor::requestLiveSlot(int row, int pad) {
     const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
     if (!f.existsAsFile()) return;
     launchedSlot = row * LiveSet::kPads + pad + 1;
-    auto c = current();
-    if (!(c && c->file == f)) chooseLoop(f);
+    launchLoopOnTrack(f, true);
+}
+
+void AfricanLoopsProcessor::launchLoopOnTrack(const juce::File& f, bool viaAutomation) {
+    // SET LIVE : une case qui joue déjà → elle s'arrête ; sinon elle part avec les autres, sur une tranche libre
+    if (const int t = trackOf(f); t >= 0 && isPlaying()) {
+        clearTrack(t);
+        return;
+    }
+    if (trackOf(f) < 0) {
+        int t = firstFreeTrack();
+        if (t < 0) t = target.load();  // toutes les tranches prises : la tranche choisie
+        target.store(t);
+        if (viaAutomation) chooseLoop(f);
+        else loadLoopAsync(f, t);
+    }
     if (!isPlaying() && !isHostSynced()) setPlaying(true);  // dans Ableton, c'est son Play qui décide
 }
 
@@ -1105,7 +1226,8 @@ void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
             if (path.isNotEmpty() && f.existsAsFile() && !(c && c->file == f)) {
                 lastChosen = path;
                 loading.store(true);
-                loadLoopNow(f, ++loadTicket);
+                const int t = target.load();
+                loadLoopNow(f, ++trackTicket[(size_t)t], t);
             }
             return;
         }
@@ -1176,9 +1298,7 @@ void AfricanLoopsProcessor::launchLiveSlot(int slot) {
     const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
     if (!f.existsAsFile()) return;
     launchedSlot = slot;
-    auto c = current();
-    if (!(c && c->file == f)) loadLoopAsync(f);  // en lecture : part à la mesure suivante
-    if (!isPlaying() && !isHostSynced()) setPlaying(true);  // dans Ableton, c'est son Play qui décide
+    launchLoopOnTrack(f, false);
 }
 
 // ====================================================================== REC

@@ -271,6 +271,21 @@ void Looper::prestretch(Loop& l) {
     installStretch(l, sp, std::move(st), frames, 0);
 }
 
+void Looper::unload() {
+    Loop old;  // libérée après le verrou
+    std::lock_guard<std::mutex> lk(mu);
+    if (hasNext) { old = std::move(next); hasNext = false; }
+    if (cur.srcFrames == 0) return;
+    if (playing) {  // court fondu : jamais de clic
+        prev = std::move(cur);
+        prevAnchor = anchor;
+        xfadeLen = xfadeLeft = std::max(1LL, (long long)std::llround(0.03 * rate));
+    } else {
+        old = std::move(cur);
+    }
+    cur = Loop{};
+}
+
 bool Looper::hasPendingLoop() const { return hasNext.load(); }
 
 double Looper::playBPM(const Loop& l) const {
@@ -513,7 +528,9 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
         if (!needsStretch(cur, speed(cur)) || startHoldLeft <= 0 || hostClock) startHold = false;
         else { publish(); return; }
     }
-    if (!playing || cur.srcFrames == 0) {
+    // piste vide en lecture : son horloge avance quand même (et le métronome bat), pour qu'une loop posée
+    // dessus parte sur le temps
+    if (!playing) {
         peakL *= 0.9f; peakR *= 0.9f;
         for (auto& t : cur.tracks) t.peak *= 0.9f;
         publish();
@@ -622,7 +639,7 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
     publish();
 }
 
-std::shared_ptr<Audio> Looper::bounce(int trackOnly, int passes, double& bpm) const {
+std::shared_ptr<Audio> Looper::bounce(int trackOnly, int passes, double& bpm, int frames) const {
     // copie rapide de l'état, puis rendu sans bloquer la lecture
     Looper tmp(rate);
     {
@@ -651,7 +668,7 @@ std::shared_ptr<Audio> Looper::bounce(int trackOnly, int passes, double& bpm) co
     out->rate = rate;
     const double len = tmp.loopLen();
     if (len <= 0) return out;
-    const int n = (int)std::lround(len * std::max(1, passes));
+    const int n = frames > 0 ? frames : (int)std::lround(len * std::max(1, passes));
     out->L.resize((size_t)n);
     out->R.resize((size_t)n);
     tmp.playing = true;
