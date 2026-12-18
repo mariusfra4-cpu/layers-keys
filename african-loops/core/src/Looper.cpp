@@ -121,26 +121,101 @@ void Looper::installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio
     l.stFade = fadeLen > 0 ? l.stFadeLen : 0;  // fondu de l'ancienne version vers la nouvelle
 }
 
-float Looper::readTrack(const Loop& l, int k, double grid, int c) {
-    auto read = [&](const std::array<std::shared_ptr<Audio>, kNumTracks>& set, int frames) -> float {
+namespace {
+float sampleAt(const std::vector<float>& v, int len, double pos) {
+    pos = std::fmod(pos, (double)len);
+    if (pos < 0) pos += len;
+    size_t j = (size_t)pos;
+    if (j >= v.size()) return 0.f;
+    const float f = (float)(pos - (double)j);
+    // fin de la boucle : on enchaîne sur son début (jamais de trou)
+    const size_t j1 = j + 1 < (size_t)len && j + 1 < v.size() ? j + 1 : 0;
+    return v[j] + (v[j1] - v[j]) * f;
+}
+// ressemblance du son à deux endroits (gauche + droite), pour raccorder deux morceaux sans couture
+double likeness(const Audio& a, int len, double p, double q, int m, int stride) {
+    double s = 0;
+    for (int i = 0; i < m; i += stride) {
+        s += sampleAt(a.L, len, p + i) * sampleAt(a.L, len, q + i);
+        s += sampleAt(a.R, len, p + i) * sampleAt(a.R, len, q + i);
+    }
+    return s;
+}
+}  // namespace
+
+float Looper::readTrack(Loop& l, int k, double grid, int c, double gstep, double natural, long long tick, int grain) {
+    auto read = [&](const std::array<std::shared_ptr<Audio>, kNumTracks>& set, int frames, bool main) -> float {
         const Audio* a = frames > 0 ? set[(size_t)k].get() : l.tracks[(size_t)k].audio.get();
         if (!a) return 0.f;
         const int len = frames > 0 ? frames : l.srcFrames;
         const auto& v = c == 0 ? a->L : a->R;
         if (len <= 0 || v.empty()) return 0.f;
-        double pos = frames > 0 ? grid * (double)frames / l.srcFrames : grid;
-        if (pos < 0) pos = 0;
-        size_t j = (size_t)pos;
-        const float f = (float)(pos - (double)j);
-        if (j >= v.size()) return 0.f;
-        // fin de la boucle : on enchaîne sur son début (jamais de trou)
-        size_t j1 = j + 1 < (size_t)len && j + 1 < v.size() ? j + 1 : (frames > 0 ? 0 : j);
-        return v[j] + (v[j1] - v[j]) * f;
+        const double scale = frames > 0 ? (double)frames / l.srcFrames : 1.0;
+        const double pos = std::max(0.0, grid * scale);
+        // vitesse de lecture qu'il faudrait pour suivre le tempo, comparée à la vitesse naturelle du son
+        const double follow = gstep * scale;
+        auto& gs = l.grains[(size_t)k];
+        if (grain <= 1 || natural <= 0 || std::abs(follow / natural - 1) < 0.002) {
+            if (main) gs.ts[0] = gs.ts[1] = LLONG_MIN;
+            return sampleAt(v, len, pos);
+        }
+        // Cette version n'est pas (encore) au tempo joué : lue par petits morceaux qui se fondent l'un dans
+        // l'autre, chacun à la vitesse naturelle du son → la hauteur ne bouge jamais. Chaque morceau est centré
+        // sur le temps (les coups restent calés) et raccordé au précédent là où le son se ressemble le plus
+        // (aucune couture). La version exacte au nouveau tempo prend le relais dès qu'elle est prête.
+        const int hop = grain / 2;
+        const long long t0 = tick - (((tick % hop) + hop) % hop);
+        const int slot = (int)(((t0 / hop) % 2 + 2) % 2);
+        if (!main) {  // ancienne version pendant le fondu de 30 ms : morceaux simples
+            float out = 0.f;
+            for (int g = 0; g < 2; ++g) {
+                const double into = (double)(tick - (t0 - (long long)g * hop));
+                const float w = std::sin((float)(into / grain) * 3.14159265f);
+                out += w * w * sampleAt(v, len, pos + (into - 0.5 * grain) * (natural - follow));
+            }
+            return out;
+        }
+        if (gs.src != a || gs.len != len) { gs.src = a; gs.len = len; gs.ts[0] = gs.ts[1] = LLONG_MIN; }
+        if (gs.ts[slot] != t0) {  // un nouveau morceau commence
+            double want = pos + hop * (follow - natural);
+            const int other = 1 - slot;
+            if (gs.ts[other] == t0 - hop) {
+                const double cont = gs.start[other] + hop * natural;  // là où en est le morceau précédent
+                double d = std::fmod(cont - want, (double)len);
+                if (d > len / 2.0) d -= len;
+                if (d < -len / 2.0) d += len;
+                const int D = std::max(8, (int)(0.008 * l.srcRate)), M = std::max(16, (int)(0.01 * l.srcRate));
+                if (std::abs(d) < 3.0 * grain) {
+                    int best = 0;
+                    double bestS = -1e300;
+                    for (int o = -D; o <= D; o += 4) {
+                        const double sc = likeness(*a, len, want + o, cont, M, 2);
+                        if (sc > bestS) { bestS = sc; best = o; }
+                    }
+                    const int coarse = best;
+                    for (int o = coarse - 3; o <= coarse + 3; ++o) {
+                        const double sc = likeness(*a, len, want + o, cont, M, 1);
+                        if (sc > bestS) { bestS = sc; best = o; }
+                    }
+                    want += best;
+                }
+            }
+            gs.ts[slot] = t0;
+            gs.start[slot] = want;
+        }
+        float out = 0.f;
+        for (int g = 0; g < 2; ++g) {
+            if (gs.ts[g] == LLONG_MIN || tick - gs.ts[g] >= grain) continue;
+            const double into = (double)(tick - gs.ts[g]);
+            const float w = std::sin((float)(into / grain) * 3.14159265f);
+            out += w * w * sampleAt(v, len, gs.start[g] + into * natural);
+        }
+        return out;
     };
-    const float x = read(l.st, l.stFrames);
+    const float x = read(l.st, l.stFrames, true);
     if (l.stFade <= 0) return x;
     const float w = (float)l.stFade / (float)l.stFadeLen;  // 1 → 0
-    return x * std::sin((1 - w) * kHalfPi) + read(l.stOld, l.stOldFrames) * std::sin(w * kHalfPi);
+    return x * std::sin((1 - w) * kHalfPi) + read(l.stOld, l.stOldFrames, false) * std::sin(w * kHalfPi);
 }
 
 bool Looper::stretchPending() const {
@@ -541,6 +616,7 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
     const double bl = beatLen(), step = 1.0 / bl;
     const int bpb = (int)std::lround(beatsPerBar());
     const double clickLen = 0.03 * rate;
+    const int grain = std::max(64, (int)(0.04 * rate)) & ~1;  // morceaux de 40 ms (pendant un changement de tempo)
     float pl = peakL * 0.9f, pr = peakR * 0.9f;
 
     struct Live { Track* t; int index; float gl, gr, peak; };
@@ -562,12 +638,14 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
     if (xfadeLeft > 0) build(prev, livePrev, np);
 
     // ajoute le son d'une loop à l'instant i, avec un gain
-    auto mixLoop = [&](const Loop& l, double tau, Live* lv, int count, float extra, int i) {
+    auto mixLoop = [&](Loop& l, double tau, Live* lv, int count, float extra, int i) {
         double grid, g1;
         if (!gridAt(l, tau, grid, g1)) return;
         const float g = (float)g1 * extra;
+        const double gstep = step * srcBeatFrames(l), natural = (double)l.srcRate / rate;
         for (int k = 0; k < count; ++k) {
-            const float sl = readTrack(l, lv[k].index, grid, 0), sr = readTrack(l, lv[k].index, grid, 1);
+            const float sl = readTrack(l, lv[k].index, grid, 0, gstep, natural, tick, grain),
+                        sr = readTrack(l, lv[k].index, grid, 1, gstep, natural, tick, grain);
             const float vl = sl * g * lv[k].gl, vr = sr * g * lv[k].gr;
             lv[k].peak = std::max(lv[k].peak, std::max(std::abs(vl), std::abs(vr)));
             if (split) {
@@ -633,6 +711,7 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
             pr = std::max(pr, std::abs(outR[i]));
         }
         clock += step;
+        ++tick;
     }
     for (int k = 0; k < nl; ++k) live[k].t->peak = std::max(live[k].t->peak * 0.9f, live[k].peak);
     if (!split) { peakL = pl; peakR = pr; }

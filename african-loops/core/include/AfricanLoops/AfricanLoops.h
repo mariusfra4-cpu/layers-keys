@@ -381,6 +381,13 @@ private:
         double stSpeed = 1, stOldSpeed = 1;
         int stFrames = 0, stOldFrames = 0;
         int stFade = 0, stFadeLen = 1;
+        struct Grains {  // lecture par petits morceaux pendant un changement de tempo (voir readTrack)
+            const Audio* src = nullptr;
+            int len = 0;
+            long long ts[2] = {LLONG_MIN, LLONG_MIN};
+            double start[2] = {0, 0};
+        };
+        std::array<Grains, kNumTracks> grains{};
     };
     static Loop prepare(const LoopInfo& info, const std::vector<Stem>& stems, int rate);
     // étire toutes les pistes ensemble (mêmes coups au même endroit) à la vitesse sp, en boucle sans couture
@@ -390,7 +397,9 @@ private:
     void snapToOriginal();     // verrou pris
     static void installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>&& st, int frames, int fadeLen);
     // lit une piste à une position musicale (échantillons de la loop d'origine), dans la version étirée
-    static float readTrack(const Loop& l, int track, double grid, int channel);
+    // gstep : avance de la position par échantillon joué ; natural : vitesse naturelle du son ;
+    // tick/grain : lecture par petits morceaux quand la version n'est pas encore au tempo joué
+    static float readTrack(Loop& l, int track, double grid, int channel, double gstep, double natural, long long tick, int grain);
     void commit(Loop&& l, double anchorBeat);
 
     // tout ce qui suit : appelé verrou pris
@@ -425,6 +434,7 @@ private:
     bool preset = false, playing = false, metronome = false;
     Meter meter = Meter::M44;
     double clock = 0;   // horloge musicale, en temps
+    long long tick = 0; // échantillons joués (pour la lecture par petits morceaux)
     double anchor = 0;  // temps où la loop en cours a commencé (barre de mesure)
     double clickPos = -1;
     bool clickAccent = false;

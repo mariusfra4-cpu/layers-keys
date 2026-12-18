@@ -476,6 +476,7 @@ static void testLooper() {
     l.setGlobalBPM(120);
     l.stop();
     l.play();
+    while (l.updateStretch()) {}  // préparée en arrière-plan dans le logiciel
     double want = (double)n * 96 / 120;
     CHECK(std::abs(l.loopLength() - want) < 1, "longueur %.0f au lieu de %.0f", l.loopLength(), want);
     int m = (int)want;
@@ -569,6 +570,42 @@ static void testContinuousLoop() {
 
 // Tempo baissé ou monté : la loop est étirée en entier (pas de découpage) : aucun trou dans le son,
 // et la jonction de la boucle est sans couture.
+// fréquence moyenne par passages à zéro (montants)
+static double zeroCrossFreq(const std::vector<float>& v, int a, int b) {
+    int first = -1, last = -1, count = 0;
+    for (int i = a + 1; i < b; ++i)
+        if (v[(size_t)i - 1] < 0 && v[(size_t)i] >= 0) { if (first < 0) first = i; last = i; ++count; }
+    return count > 1 ? (count - 1) * (double)kRate / (last - first) : 0;
+}
+
+static void testNoDetune() {
+    current = "changement de tempo : la hauteur ne bouge jamais (même avant la version préparée)";
+    Audio a;
+    a.rate = kRate;
+    a.L.resize((size_t)kRate * 2);
+    for (size_t i = 0; i < a.L.size(); ++i) a.L[i] = 0.5f * (float)std::sin(2 * 3.14159265358979 * 440.0 * (double)i / kRate);
+    a.R = a.L;
+    LoopInfo info;
+    info.tempo.bpm = 120;
+    info.tempo.beats = 4;
+    Looper l(kRate);
+    l.load(info, {{"LOOP", std::make_shared<Audio>(a)}});
+    l.setGlobalBPM(120);
+    l.play();
+    std::vector<float> o((size_t)kRate), o2(o.size());
+    l.render(o.data(), o2.data(), 4096);
+    for (double bpm : {100.0, 84.0, 140.0}) {
+        l.setGlobalBPM(bpm);  // la version exacte n'est pas encore là (préparée en arrière-plan dans le logiciel)
+        l.render(o.data(), o2.data(), kRate / 2);
+        const double f = zeroCrossFreq(o, 2000, kRate / 2);
+        CHECK(std::abs(f / 440 - 1) < 0.01, "à %.0f BPM, avant la version préparée : %.1f Hz au lieu de 440 (son désaccordé)", bpm, f);
+        while (l.updateStretch()) {}
+        l.render(o.data(), o2.data(), kRate / 2);
+        const double f2 = zeroCrossFreq(o, 2000, kRate / 2);
+        CHECK(std::abs(f2 / 440 - 1) < 0.01, "à %.0f BPM, version préparée : %.1f Hz au lieu de 440", bpm, f2);
+    }
+}
+
 static void testStretch() {
     current = "tempo changé : sans découpage";
     Audio a = synthLoop(96, 1, 0);
@@ -871,12 +908,16 @@ static void testHostClock() {
     CHECK(d < 1e-3, "la loop ne part pas pile au temps 0 de Link (écart %g)", d);
     // Double : nos temps vont deux fois plus vite que ceux de Link, toujours calés
     s.feel = 2;
+    s.hostBeats = 0.5;
+    l.process(s, o.data(), o2.data(), 16);
+    while (l.updateStretch()) {}  // la version au tempo joué (préparée en arrière-plan dans le logiciel)
+    l.process(s, o.data(), o2.data(), 4096);  // puis son fondu de 30 ms
     s.hostBeats = 1.0;  // temps 1 de Link = notre temps 2
     l.process(s, o.data(), o2.data(), 1000);
     const int at = (int)std::lround(2 * 60.0 / 96 * kRate);
     double e1 = 0, e2 = 0;
     for (int i = 0; i < 300; ++i) { e1 += o[(size_t)i] * o[(size_t)i]; e2 += a.L[(size_t)(at + i)] * a.L[(size_t)(at + i)]; }
-    CHECK(e1 > 0.3 * e2 && e2 > 0, "en Double, pas calé sur Link");
+    CHECK(e1 > 0.3 * e2 && e2 > 0, "en Double, pas calé sur Link (%.3f / %.3f)", e1, e2);
 }
 
 static std::vector<uint8_t> withSmpl(std::vector<uint8_t> wav, int start, int end) {
@@ -1193,6 +1234,7 @@ int main() {
     testBadFiles();
     testContinuousLoop();
     testStretch();
+    testNoDetune();
     testBounceAndMetronome();
     testProcess();
     testTracksAndCrossfade();
