@@ -53,9 +53,9 @@ UTILISATION
   Attrapez le numéro « ☰ 1 », « ☰ 2 »... sous un fader : cette piste seule.
 - TEMPO : glissez vers le haut / bas, ou double-cliquez pour taper.
   LOOP TEMPO > ORIGINAL allumé : la loop joue à son tempo d'origine.
-- TIME FEEL > SPEED : NORMAL, FAST (deux fois plus vite), SLOW (deux fois
-  plus lent).
-- TIME FEEL > METER : 4/4 joue la loop telle quelle ; 3/4 rejoue chaque mesure
+- RHYTHM > FEEL : NORMAL, DOUBLE TIME (deux fois plus vite), HALF TIME (deux
+  fois plus lent).
+- RHYTHM > TIME SIG. (signature rythmique) : 4/4 joue la loop telle quelle ; 3/4 rejoue chaque mesure
   en valse (temps 1, 2, 3) ; 6/8 lui donne un balancement ternaire.
 - CLICK : le métronome (ON) et son volume.
 - En pleine lecture, la loop choisie entre à la PROCHAINE MESURE, sur le

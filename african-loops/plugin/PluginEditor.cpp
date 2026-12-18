@@ -724,7 +724,7 @@ void ChannelStrip::mouseDrag(const juce::MouseEvent& e) {
 
 // deux rangées de touches : en haut la mesure, en bas la vitesse
 namespace {
-constexpr float kSigLabelW = 62.f;
+constexpr float kSigLabelW = 66.f;
 }
 
 void SignatureTable::paint(juce::Graphics& g) {
@@ -733,8 +733,8 @@ void SignatureTable::paint(juce::Graphics& g) {
     auto lcd = b.reduced(4);
     ui::drawLcd(g, lcd);
     const int feel = (int)paramValue(proc, ids::feel), sig = (int)paramValue(proc, ids::signature);
-    const char* rows[2][3] = {{"4/4", "3/4", "6/8"}, {"NORMAL", "FAST", "SLOW"}};
-    const char* names[2] = {"METER", "SPEED"};
+    const char* rows[2][3] = {{"4/4", "3/4", "6/8"}, {"NORMAL", "DOUBLE TIME", "HALF TIME"}};
+    const char* names[2] = {"TIME SIG.", "FEEL"};
     const int chosen[2] = {sig, feel};
     const float rh = lcd.getHeight() / 2;
     for (int r = 0; r < 2; ++r) {
@@ -751,7 +751,7 @@ void SignatureTable::paint(juce::Graphics& g) {
             g.fillRoundedRectangle(key, 4);
             g.setColour(on ? col::amber : juce::Colours::white.withAlpha(0.08f));
             g.drawRoundedRectangle(key.reduced(0.5f), 4, on ? 1.2f : 1.f);
-            ui::drawGlowText(g, juce::String(juce::CharPointer_UTF8(rows[r][k])), key, ui::font(9.5f, true),
+            ui::drawGlowText(g, juce::String(juce::CharPointer_UTF8(rows[r][k])), key, ui::font(r == 0 ? 10.5f : 8.5f, true),
                              on ? juce::Colours::white : col::lcdDim);
         }
     }
@@ -1411,7 +1411,7 @@ void AfricanLoopsEditor::Face::paintStatic(juce::Graphics& g) {
     label("CLICK", X0 + 1006, 392, 100);
     label("VOLUME", X0 + 1006, 492, 100, 8);
     label("MUTE", X0 + 1006, 530, 100, 8);
-    ui::drawEngraved(g, "TIME FEEL", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
+    ui::drawEngraved(g, "RHYTHM", {X0 + 1000, 576, 118, 14}, 8.f, juce::Justification::centredRight);
     for (auto [t, y] : {std::pair<const char*, int>{"TRACK", 402}, {"PAN", 450}, {"M/S", 496}, {"VOLUME", 588}})
         ui::drawEngraved(g, t, {X0 + 10, y, 50, 14}, 8.5f, juce::Justification::centredLeft);
     // séparation haut / bas
