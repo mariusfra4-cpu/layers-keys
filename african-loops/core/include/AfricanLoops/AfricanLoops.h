@@ -353,6 +353,7 @@ public:
     // À appeler depuis un fil de travail ; vrai s'il y avait quelque chose à faire (rappeler alors).
     bool updateStretch();
     bool stretchPending() const;  // une loop attend sa version au tempo joué
+    bool stretchWork() const { return filling.load() || stretchPending(); }  // il reste du travail (updateStretch)
     // Plugin : au départ de la lecture (hors horloge externe), attendre la version au tempo joué (1,5 s au plus)
     // plutôt que de partir avec un son accéléré ou ralenti.
     void setHoldStartForStretch(bool on) { std::lock_guard<std::mutex> lk(mu); holdStartEnabled = on; }
@@ -368,6 +369,14 @@ public:
     void processTracks(const MixSettings& s, const std::array<Bus, kNumTracks>& tracks, Bus click, int n);
 
 private:
+    // Version étirée qui se remplit petit à petit, toujours en avance sur la lecture : elle part au bout de
+    // quelques millisecondes, même pour une loop de plusieurs minutes.
+    struct StretchFill {
+        int start = 0, frames = 0;
+        std::atomic<int> ready{0};  // échantillons prêts à partir de start (frames = toute la boucle)
+        bool has(double pos) const;
+    };
+    struct FillJob;  // remplissage en cours (fil de travail seulement)
     struct Loop {  // une loop prête à jouer
         std::array<Track, kNumTracks> tracks{};
         int srcRate = 44100, srcFrames = 0;
@@ -388,7 +397,11 @@ private:
             long long ts[2] = {LLONG_MIN, LLONG_MIN};
             double start[2] = {0, 0};
         };
-        std::array<Grains, kNumTracks> grains{};
+        std::array<Grains, kNumTracks> grains{}, grainsOld{};
+        std::shared_ptr<const StretchFill> stFill, stOldFill;  // nul : version entière
+        // petit décalage (±3 ms au plus) de la nouvelle version pour qu'elle soit en phase avec l'ancienne au fondu
+        double stShift = 0, stOldShift = 0;
+        bool stAlign = false;
     };
     static Loop prepare(const LoopInfo& info, const std::vector<Stem>& stems, int rate);
     // étire toutes les pistes ensemble (mêmes coups au même endroit) à la vitesse sp, en boucle sans couture
@@ -396,11 +409,13 @@ private:
     static bool needsStretch(const Loop& l, double sp);
     void prestretch(Loop& l);  // hors verrou
     void snapToOriginal();     // verrou pris
-    static void installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>&& st, int frames, int fadeLen);
+    static void installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>&& st, int frames, int fadeLen,
+                               std::shared_ptr<const StretchFill> fill = nullptr);
     // lit une piste à une position musicale (échantillons de la loop d'origine), dans la version étirée
     // gstep : avance de la position par échantillon joué ; natural : vitesse naturelle du son ;
     // tick/grain : lecture par petits morceaux quand la version n'est pas encore au tempo joué
     static float readTrack(Loop& l, int track, double grid, int channel, double gstep, double natural, long long tick, int grain);
+    static void alignStretch(Loop& l, double grid, double gstep, double natural, long long tick);
     void commit(Loop&& l, double anchorBeat);
 
     // tout ce qui suit : appelé verrou pris
@@ -420,6 +435,8 @@ private:
 
     mutable std::mutex mu;
     int rate;
+    std::shared_ptr<FillJob> job;     // fil de travail seulement
+    std::atomic<bool> filling{false};
     Loop cur, next, prev;      // prev : l'ancienne loop pendant le fondu enchaîné
     std::atomic<bool> hasNext{false};  // lu sans verrou par l'interface (loop en attente de la mesure suivante)
     double prevAnchor = 0;
@@ -437,6 +454,8 @@ private:
     Meter meter = Meter::M44;
     double clock = 0;   // horloge musicale, en temps
     long long tick = 0; // échantillons joués (pour la lecture par petits morceaux)
+    long long tempoTick = LLONG_MIN / 2, prevTempoTick = LLONG_MIN / 2;  // derniers changements de tempo entendus
+    double lastPlayBpm = 0;
     double anchor = 0;  // temps où la loop en cours a commencé (barre de mesure)
     double clickPos = -1;
     bool clickAccent = false;

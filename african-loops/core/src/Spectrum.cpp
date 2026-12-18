@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 
 namespace africanloops::detail {
 
@@ -133,25 +134,47 @@ Analysis analyseSpectrum(const Audio& a) {
     an.bflux.assign(T, BandArray{});
     an.flux.assign(T, 0.0);
     const auto& w = sqrtHann();
-    std::vector<std::complex<double>> buf(kFFT);
-    std::vector<float> prev(kBins, 0.f);
-    for (int t = 0; t < T; ++t) {
+    // une tranche : son spectre (amplitudes) ; la tranche d'avant sert à mesurer la montée d'énergie
+    auto spectrum = [&](int t, std::vector<std::complex<double>>& buf, std::vector<float>& m) {
         const int start = t * kHop + kFrameStart;
         for (int i = 0; i < kFFT; ++i) {
             int j = start + i;
             buf[i] = {(j >= 0 && j < n) ? an.mono[j] * w[i] : 0.0, 0};
         }
         fft(buf);
-        auto& m = an.mag[t];
-        for (int k = 0; k < kBins; ++k) {
-            m[k] = (float)std::abs(buf[k]);
-            const int b = an.bandOfBin[k];
-            an.bands[t][b] += (double)m[k] * m[k];
-            // montée d'énergie en échelle logarithmique (comme l'oreille)
-            double d = std::log1p(100.0 * m[k]) - std::log1p(100.0 * prev[k]);
-            if (d > 0) an.bflux[t][b] += d;
+        for (int k = 0; k < kBins; ++k) m[k] = (float)std::abs(buf[k]);
+    };
+    auto range = [&](int t0, int t1) {
+        std::vector<std::complex<double>> buf(kFFT);
+        std::vector<float> prev(kBins, 0.f);
+        std::vector<double> lp(kBins, 0.0);
+        if (t0 > 0) spectrum(t0 - 1, buf, prev);
+        for (int k = 0; k < kBins; ++k) lp[k] = std::log1p(100.0 * prev[k]);
+        for (int t = t0; t < t1; ++t) {
+            auto& m = an.mag[t];
+            spectrum(t, buf, m);
+            for (int k = 0; k < kBins; ++k) {
+                const int b = an.bandOfBin[k];
+                an.bands[t][b] += (double)m[k] * m[k];
+                // montée d'énergie en échelle logarithmique (comme l'oreille)
+                const double l = std::log1p(100.0 * m[k]);
+                if (l > lp[k]) an.bflux[t][b] += l - lp[k];
+                lp[k] = l;
+            }
         }
-        prev = m;
+    };
+    // longue loop : le calcul est partagé entre plusieurs cœurs (même résultat, plusieurs fois plus vite)
+    const int cores = (int)std::max(1u, std::min(4u, std::thread::hardware_concurrency()));
+    const int parts = T >= 2000 ? cores : 1;
+    if (parts <= 1) {
+        range(0, T);
+    } else {
+        std::vector<std::thread> th;
+        for (int p = 0; p < parts; ++p) {
+            const int t0 = (int)((long long)T * p / parts), t1 = (int)((long long)T * (p + 1) / parts);
+            th.emplace_back(range, t0, t1);
+        }
+        for (auto& x : th) x.join();
     }
     // chaque bande compte autant : sinon les centaines de cases des aigus
     // (souffle, bruit) noient les notes graves des tambours

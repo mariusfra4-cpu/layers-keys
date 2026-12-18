@@ -166,7 +166,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     }
     africanloops::setTrimCountIn(countInTrimSaved());
     Licence::get();  // lit la licence dès le chargement
-    startTimerHz(5);
+    startTimerHz(25);  // tempo changé : la préparation part sans attendre
 }
 
 void AfricanLoopsProcessor::makeLanes(int sampleRate) {
@@ -176,7 +176,7 @@ void AfricanLoopsProcessor::makeLanes(int sampleRate) {
 void AfricanLoopsProcessor::kickStretch() {
     if (stretchBusy.exchange(true)) return;
     bool any = false;
-    for (auto& l : lanes) any = any || (l && l->stretchPending());
+    for (auto& l : lanes) any = any || (l && l->stretchWork());
     if (!any) { stretchBusy.store(false); return; }
     stretchPool.addJob([this] {
         // chaque tranche préparée au tempo joué (la tranche choisie d'abord)
@@ -193,7 +193,7 @@ void AfricanLoopsProcessor::kickStretch() {
 
 void AfricanLoopsProcessor::timerCallback() {
     // licence / démo : relue toutes les 10 secondes (la fin de la démo coupe le son)
-    if (++licenceTicks >= 50) {
+    if (++licenceTicks >= 250) {
         licenceTicks = 0;
         Licence::get().status();
     }

@@ -132,6 +132,97 @@ static bool silentAfter(const Audio& a, long long from) {
     return rmsEnd < 0.1 * rmsAll;
 }
 
+// Queue à la fin du fichier (réverbération, cymbale qui sonne) : le temps à partir duquel le son ne fait plus que
+// s'éteindre, sans nouveau coup. -1 : pas de queue. Une loop bien faite = des mesures entières ; ce qui dépasse
+// après la dernière mesure ne doit jamais entrer dans la boucle (sinon elle repart au milieu d'une mesure).
+static double tailStartBeat(const Audio& a, const std::vector<Hit>& hits, double bpm) {
+    const double beatSec = 60.0 / bpm, dur = a.seconds();
+    const int nb = (int)std::floor(dur / beatSec + 1e-6);
+    if (nb < 8 || a.rate <= 0) return -1;
+    const double span = dur - std::max(4.5, 8 * beatSec);  // une queue dure au plus 2 mesures (ou 4,5 s)
+    std::vector<double> rms((size_t)nb + 1, 0.0);
+    for (int k = 0; k <= nb; ++k) {
+        const long long i0 = (long long)std::llround(k * beatSec * a.rate);
+        const long long i1 = std::min<long long>(a.frames(), (long long)std::llround((k + 1) * beatSec * a.rate));
+        double e = 0;
+        for (long long i = i0; i < i1; ++i) {
+            const double v = 0.5 * ((double)a.L[(size_t)i] + a.R[(size_t)i]);
+            e += v * v;
+        }
+        rms[(size_t)k] = i1 > i0 ? std::sqrt(e / (double)(i1 - i0)) : 0;
+    }
+    std::vector<double> body(rms.begin(), rms.begin() + nb);
+    std::nth_element(body.begin(), body.begin() + nb / 2, body.end());
+    const double med = body[(size_t)nb / 2];
+    double maxF = 0;
+    for (const auto& h : hits) maxF = std::max(maxF, h.force);
+    if (med <= 0 || maxF <= 0) return -1;
+    auto strongIn = [&](int k, double minForce) {
+        for (const auto& h : hits)
+            if (h.time >= k * beatSec - 0.03 && h.time < (k + 1) * beatSec - 0.03 && h.force >= minForce * maxF) return true;
+        return false;
+    };
+    // le dernier temps (même incomplet) doit déjà être presque éteint
+    const int last = rms[(size_t)nb] > 0 && dur - nb * beatSec > 0.25 * beatSec ? nb : nb - 1;
+    if (rms[(size_t)last] > 0.25 * med) return -1;
+    int T = last + 1;
+    for (int k = last; k >= 0 && k * beatSec >= span; --k) {
+        const bool quiet = rms[(size_t)k] < 0.6 * med && !strongIn(k, 0.35);
+        const bool fading = k == last || rms[(size_t)k] >= 0.8 * rms[(size_t)k + 1];
+        if (quiet && fading) T = k;
+        else break;
+    }
+    if (T > last) return -1;
+    // début de la queue sur la barre de mesure juste avant, si entre les deux le son ne fait que s'éteindre
+    // (aucun vrai coup) ; sinon la mesure commencée est jouée jusqu'au bout
+    const int down = T / 4 * 4;
+    bool onlyFading = down >= 4;
+    auto finalHit = [&](int k) {  // le coup final, pile sur le « 1 » qui suit la dernière mesure
+        for (const auto& h : hits)
+            if (h.time >= k * beatSec - 0.03 && h.time < (k + 1) * beatSec - 0.03 && h.force >= 0.35 * maxF &&
+                std::abs(h.time - k * beatSec) > 0.04)
+                return false;
+        return true;
+    };
+    for (int k = down; k < T && onlyFading; ++k)
+        onlyFading = (k == down ? finalHit(k) : !strongIn(k, 0.35)) && rms[(size_t)k] >= 0.8 * rms[(size_t)k + 1] &&
+                     (k == down || rms[(size_t)k] <= 1.1 * rms[(size_t)k - 1]);
+    if (onlyFading) T = down;
+    // le coup final (cymbale sur le « 1 » après la dernière mesure) suivi de sa queue : il n'entre pas dans la boucle
+    if (T >= 1 && (T - 1) * beatSec >= span && strongIn(T - 1, 0.2) && rms[(size_t)T - 1] >= rms[(size_t)T]) {
+        bool onOne = false;
+        for (const auto& h : hits)
+            if (std::abs(h.time - (T - 1) * beatSec) < 0.04 && h.force >= 0.2 * maxF) onOne = true;
+        if (onOne && (T - 1) % 4 == 0) T -= 1;
+    }
+    return T;
+}
+
+// La fin du fichier s'éteint (réverbération, cymbale qui sonne), sans plus aucun vrai coup : il y a une queue,
+// quel que soit le tempo.
+static bool endsWithTail(const Audio& a, const std::vector<Hit>& hits) {
+    const int w = std::max(1, a.rate / 4), nw = a.frames() / w;
+    if (nw < 16) return false;
+    std::vector<double> rms((size_t)nw);
+    for (int k = 0; k < nw; ++k) {
+        double e = 0;
+        for (int i = k * w; i < (k + 1) * w; ++i) {
+            const double v = 0.5 * ((double)a.L[(size_t)i] + a.R[(size_t)i]);
+            e += v * v;
+        }
+        rms[(size_t)k] = std::sqrt(e / w);
+    }
+    std::vector<double> m = rms;
+    std::nth_element(m.begin(), m.begin() + nw / 2, m.end());
+    const double med = m[(size_t)nw / 2];
+    double maxF = 0;
+    for (const auto& h : hits) maxF = std::max(maxF, h.force);
+    const double end = a.seconds() - 0.25;
+    for (const auto& h : hits)
+        if (h.time >= end && h.force >= 0.35 * maxF) return false;
+    return med > 0 && rms[(size_t)nw - 1] < 0.2 * med && rms[(size_t)nw - 1] <= rms[(size_t)nw - 2] * 1.1;
+}
+
 // Part des coups qui tombent sur une grille de doubles croches à ce tempo (le meilleur calage possible).
 static double hitsFit(const std::vector<Hit>& hits, double bpm) {
     if (hits.size() < 4 || bpm <= 0) return 0;
@@ -171,7 +262,18 @@ static bool soundsToTheEnd(const Audio& a) {
 
 Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hits, const std::string& filename) {
     const double dur = a.seconds();
+    const bool hasTail = endsWithTail(a, hits);
     auto finish = [&](Tempo t) {
+        // une queue à la fin fausse la mesure par la durée : le tempo rond voisin sur lequel les coups tombent le
+        // mieux (la queue sera coupée ensuite)
+        if (hasTail && t.bpm > 0 && (t.source == tempo_source::Length || t.source == tempo_source::Analysis)) {
+            double best = t.bpm, bestFit = hitsFit(hits, t.bpm) - 0.005;
+            for (double R = std::ceil(t.bpm * 0.97); R <= t.bpm * 1.03 + 1e-9; R += 1) {
+                const double f = hitsFit(hits, R);
+                if (f > bestFit + 1e-9) { bestFit = f; best = R; }
+            }
+            if (best != t.bpm) { t.bpm = best; t.beats = 0; }
+        }
         if (t.source == tempo_source::Length || t.source == tempo_source::Analysis) {
             if (backbeatTooFast(t.bpm, hits)) {
                 t.bpm /= 2;
@@ -181,23 +283,34 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
         // Longueur musicale de la boucle (nombre entier de temps) : elle est
         // toujours fixée quand le tempo est connu, pour que la boucle tourne sans
         // trou ni décalage, même si le fichier dure un peu plus ou un peu moins.
+        bool tail = false;
         if (dur > 0 && t.bpm > 0 && t.beats == 0) {
             const double b = dur * t.bpm / 60, rb = std::round(b);
-            if (rb >= 1 && std::abs(b - rb) < 0.08) {
+            // une queue après des mesures entières : la boucle s'arrête sur la dernière mesure
+            const double T = tailStartBeat(a, hits, t.bpm);
+            const int Tb = T > 0 ? (int)std::ceil(T / 4 - 1e-9) * 4 : 0;
+            // après des mesures entières, plus aucun vrai coup : ce qui dépasse n'est qu'une queue (réverbération
+            // qui s'éteint) → la boucle fait ces mesures-là, pile
+            auto onlyTailAfter = [&](double beatsEnd) {
+                const double at = beatsEnd * 60.0 / t.bpm - 0.03;
+                double maxF = 0, after = 0;
+                for (const auto& h : hits) {
+                    maxF = std::max(maxF, h.force);
+                    if (h.time >= at) after = std::max(after, h.force);
+                }
+                return maxF > 0 && after < 0.3 * maxF;
+            };
+            if (Tb >= 4 && Tb < rb - 0.5) {
+                t.beats = Tb;
+                tail = true;
+            } else if (rb >= 1 && std::abs(b - rb) < 0.08) {
                 t.beats = (int)rb;  // fichier coupé pile (à moins d'un douzième de temps près)
+                // … mais une queue de quelques temps pile après des mesures entières (longue loop + réverbération) :
+                // la boucle s'arrête sur la dernière mesure, sinon elle repartirait au milieu d'une mesure
+                const int whole = (int)rb / 4 * 4;
+                if (rb >= 8 && (int)rb % 4 != 0 && (int)rb % 3 != 0 && whole >= 4 && onlyTailAfter(whole)) t.beats = whole;
             } else if (b >= 3.5) {
                 const double bars = std::round(b / 4) * 4, whole = std::floor(b / 4) * 4;
-                // après des mesures entières, plus aucun vrai coup : ce qui dépasse n'est qu'une queue (réverbération
-                // qui s'éteint) → la boucle fait ces mesures-là, pile
-                auto onlyTailAfter = [&](double beatsEnd) {
-                    const double at = beatsEnd * 60.0 / t.bpm - 0.03;
-                    double maxF = 0, after = 0;
-                    for (const auto& h : hits) {
-                        maxF = std::max(maxF, h.force);
-                        if (h.time >= at) after = std::max(after, h.force);
-                    }
-                    return maxF > 0 && after < 0.3 * maxF;
-                };
                 if (bars >= 4 && std::abs(b - bars) <= 1.0) t.beats = (int)bars;   // presque des mesures entières
                 else if (whole >= 4 && b - whole <= 2.5) t.beats = (int)whole;      // + une fin qui dépasse
                 else if (whole >= 4 && b - whole <= 8 && onlyTailAfter(whole)) t.beats = (int)whole;  // + une longue queue
@@ -214,9 +327,11 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
             const double musical = t.beats * 60.0 / t.bpm;  // secondes
             const double exact = 60.0 * t.beats / dur;
             const double gap = dur - musical;
-            const bool silence = gap > 0 && silentAfter(a, (long long)std::llround(musical * a.rate));
+            const bool silence = gap > 0 && (tail || hasTail || silentAfter(a, (long long)std::llround(musical * a.rate)));
             // (un tempo écrit dans le nom : on ne le bouge que si les coups tombent mieux sur l'autre)
-            const bool ok = t.source != tempo_source::Name || hitsFit(hits, exact) >= hitsFit(hits, t.bpm) - 0.01;
+            // (et jamais quand les coups tombent nettement mieux sur le tempo trouvé : le fichier a une fin qui dépasse)
+            const double fitExact = hitsFit(hits, exact), fitNow = hitsFit(hits, t.bpm);
+            const bool ok = t.source != tempo_source::Name ? fitExact >= fitNow - 0.02 : fitExact >= fitNow - 0.01;
             if (std::abs(gap) * a.rate > 2 && !silence && ok && std::abs(exact - t.bpm) / t.bpm < 0.015)
                 t.bpm = std::round(exact * 1000) / 1000;
         }
@@ -263,7 +378,7 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
     if (dur > 0.5) {
         double candBPM = 0, candS = -1;
         int candBeats = 0;
-        for (int beats : {1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128}) {
+        for (int beats : {1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512}) {
             double b = 60.0 * beats / dur;
             if (b < kMinBPM || b > kMaxBPM) continue;
             double s = ts.score(b) * prior(b);
@@ -289,6 +404,18 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
             // les coups tranchent aussi : à 81,85 coupé pile, ils tombent mieux sur 81,85 que sur 82 (l'écart
             // grandit à chaque mesure) ; avec quelques ms de trop dans un fichier à 82, c'est l'inverse
             const bool hitsSayExact = diffSec > 0.004 && hitsFit(hits, candBPM) > hitsFit(hits, r) + 0.03;
+            // fichier plus long que des mesures entières, avec une queue qui s'éteint à la fin : le vrai tempo est un
+            // peu plus rapide que celui de la durée (la queue sera coupée), jamais un tempo bizarre qui étalerait la
+            // queue sur toute la boucle. Les coups tranchent entre les tempos ronds possibles.
+            if (diffSec > 0.03 && !cut && tailStartBeat(a, hits, candBPM) > 0) {
+                double bestR = 0, bestFit = hitsFit(hits, candBPM) + 0.03;
+                for (double R = std::floor(candBPM); R <= candBPM * 1.05 + 1e-9; R += 1) {
+                    if (R < candBPM - 0.5) continue;
+                    const double f = hitsFit(hits, R);
+                    if (f > bestFit && tailStartBeat(a, hits, R) > 0) { bestFit = f; bestR = R; }
+                }
+                if (bestR > 0) return finish(make(bestR, 0, tempo_source::Length, clamp01(0.6 + 0.4 * conf)));
+            }
             const bool exact = diffSec > 0.004 && (cut || soundsToTheEnd(a) || diffSec > 0.03 || hitsSayExact);
             bpm = exact ? bpm : std::abs(bpm - r) / bpm < 0.006 ? r : std::round(bpm * 100) / 100;
             double c = 0.6 + 0.4 * conf;

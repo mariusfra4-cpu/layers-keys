@@ -1220,6 +1220,117 @@ static void testFitGrid() {
     }
 }
 
+// Longues loops (jusqu'à plusieurs minutes), avec ou sans queue de réverbération à la fin : la boucle fait toujours
+// des mesures entières, au bon tempo (elle commence et finit sur le temps).
+static void testLongLoopsOnTheBar() {
+    current = "longues loops : toujours des mesures entières, la queue n'entre pas dans la boucle";
+    struct Case { double bpm; int bars; double tail; };
+    for (const Case& c : {Case{120, 64, 0}, Case{120, 64, 2.5}, Case{96, 32, 1.2}, Case{128, 48, 3.0}, Case{90, 16, 0.6},
+                          Case{100, 40, 1.8}, Case{84, 24, 4.0}}) {
+        Audio a = synthLoop(c.bpm, c.bars, 0);
+        // queue : un son qui s'éteint doucement (réverbération), sans nouveau coup
+        std::mt19937 rng(7);
+        std::uniform_real_distribution<double> noise(-1, 1);
+        double lp = 0;
+        const int n = (int)(c.tail * kRate);
+        for (int i = 0; i < n; ++i) {
+            lp = 0.9 * lp + 0.1 * noise(rng);
+            const float v = (float)(0.25 * lp * std::exp(-4.0 * i / n) * std::min(1.0, i / (0.01 * kRate) + 0.6));
+            a.L.push_back(v);
+            a.R.push_back(v);
+        }
+        const LoopInfo info = analyse(a, "groove long.wav");
+        CHECK(info.tempo.beats == c.bars * 4 && std::abs(info.tempo.bpm - c.bpm) < 0.05,
+              "%.0f BPM, %d mesures + %.1f s de queue : %.3f BPM, %d temps (attendu %d)", c.bpm, c.bars, c.tail,
+              info.tempo.bpm, info.tempo.beats, c.bars * 4);
+    }
+}
+
+// Changement de tempo et changement de loop en pleine lecture : ni « bourdonnement » (volume qui tremble), ni
+// son désaccordé, même une fraction de seconde. Fenêtres de 20 ms : hauteur à 5 cents près, volume à 5 % près.
+static void testSmoothChanges() {
+    current = "changements en lecture : ni bourdonnement ni désaccord";
+    auto sine = [](double hz, double secs) {
+        auto a = std::make_shared<Audio>();
+        a->rate = kRate;
+        a->L.resize((size_t)(secs * kRate));
+        for (size_t i = 0; i < a->L.size(); ++i) a->L[i] = 0.4f * (float)std::sin(2 * kPi * hz * (double)i / kRate);
+        a->R = a->L;
+        return a;
+    };
+    auto infoFor = [](double secs) {
+        LoopInfo i;
+        i.tempo.bpm = 120;
+        i.tempo.beats = (int)std::lround(secs * 2);
+        i.beatsPerBar = 4;
+        return i;
+    };
+    // fenêtres défectueuses entre deux instants (en échantillons), autour d'une hauteur attendue
+    auto defects = [](const std::vector<float>& o, int from, int to, double hz, double& worstC, double& worstV) {
+        int bad = 0;
+        const int w = 882;
+        for (int t = from; t + w < to; t += w) {
+            std::vector<double> z;
+            double e = 0;
+            for (int i = t + 1; i < t + w; ++i) {
+                e += (double)o[(size_t)i] * o[(size_t)i];
+                if (o[(size_t)i - 1] < 0 && o[(size_t)i] >= 0) z.push_back(i - 1 + o[(size_t)i - 1] / (o[(size_t)i - 1] - o[(size_t)i]));
+            }
+            if (z.size() < 3) { ++bad; continue; }
+            const double f = (z.size() - 1) * (double)kRate / (z.back() - z.front());
+            const double cents = std::abs(1200 * std::log2(f / hz)), vol = std::abs(std::sqrt(e / w) / (0.4 / std::sqrt(2.0)) - 1);
+            worstC = std::max(worstC, cents);
+            worstV = std::max(worstV, vol);
+            if (cents > 5 || vol > 0.05) { ++bad; }
+        }
+        return bad;
+    };
+    const int B = 512;
+    // 1. tempo : un saut (120 → 90), puis le bouton tourné (90 → 130 en une seconde)
+    {
+        Looper l(kRate);
+        l.load(infoFor(20), {{"LOOP", sine(660, 20)}});
+        l.setGlobalBPM(120);
+        l.play();
+        std::vector<float> o, L(B), R(B);
+        const int blocks = 4 * kRate / B;
+        for (int b = 0; b < blocks; ++b) {
+            if (b == kRate / B) l.setGlobalBPM(90);
+            if (b >= 2 * kRate / B && b < 3 * kRate / B) l.setGlobalBPM(90 + 40.0 * (b - 2 * kRate / B + 1) / (kRate / B));
+            l.render(L.data(), R.data(), B);
+            o.insert(o.end(), L.begin(), L.end());
+            l.updateStretch();  // le fil de préparation avance pendant la lecture
+        }
+        double c = 0, v = 0;
+        const int bad = defects(o, kRate / 10, 2 * kRate, 660, c, v);
+        CHECK(bad == 0, "saut de tempo : %d fenêtres de 20 ms défectueuses (hauteur jusqu'à %.0f cents, volume %.0f %%)", bad, c, v * 100);
+        // bouton tourné sans arrêt pendant une seconde : quelques raccords à peine imparfaits au plus
+        double c2 = 0, v2 = 0;
+        const int bad2 = defects(o, 2 * kRate, (int)o.size(), 660, c2, v2);
+        CHECK(bad2 <= 3 && c2 < 80 && v2 < 0.12, "tempo balayé : %d fenêtres défectueuses (hauteur jusqu'à %.0f cents, volume %.0f %%)", bad2, c2, v2 * 100);
+    }
+    // 2. loop changée tout de suite (en direct), à un autre tempo que le sien, longue ou courte
+    for (double secs : {8.0, 90.0}) {
+        Looper l(kRate);
+        l.setSwitchQuantize(2);
+        l.load(infoFor(8), {{"LOOP", sine(440, 8)}});
+        l.setGlobalBPM(100);
+        while (l.updateStretch()) {}
+        l.play();
+        std::vector<float> o, L(B), R(B);
+        const int blocks = 3 * kRate / B, at = kRate / B;
+        for (int b = 0; b < blocks; ++b) {
+            if (b == at) l.load(infoFor(secs), {{"LOOP", sine(660, secs)}}, false);
+            l.render(L.data(), R.data(), B);
+            o.insert(o.end(), L.begin(), L.end());
+            l.updateStretch();
+        }
+        double c = 0, v = 0;
+        const int bad = defects(o, at * B + kRate / 10, (int)o.size(), 660, c, v);
+        CHECK(bad == 0, "loop de %.0f s changée : %d fenêtres défectueuses (hauteur jusqu'à %.0f cents, volume %.0f %%)", secs, bad, c, v * 100);
+    }
+}
+
 int main() {
     testMeterDetection();
     testTempoFromLength();
@@ -1245,6 +1356,8 @@ int main() {
     testSwitchOnNextBar();
     testMeters();
     testHostClock();
+    testLongLoopsOnTheBar();
+    testSmoothChanges();
     if (failures) {
         std::printf("%d test(s) en échec\n", failures);
         return 1;
