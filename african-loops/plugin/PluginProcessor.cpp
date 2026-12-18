@@ -318,7 +318,7 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
         }
     const bool standalone = wrapperType == wrapperType_Standalone;
     // dans un logiciel hôte (Ableton…) : toujours calé sur son Play / Stop, ses mesures et son tempo
-    // (comme Loop Elements) ; le bouton HOST ne sert plus que dans les vieux projets
+    // ; le bouton HOST ne sert plus que dans les vieux projets
     const bool sync = !standalone && hostBpm >= 20;
     hostSynced.store(sync);
 
