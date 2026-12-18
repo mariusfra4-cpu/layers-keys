@@ -305,10 +305,11 @@ public:
 
     // À l'arrêt : la loop est prête tout de suite. En lecture : elle entre à la
     // mesure suivante.
-    void load(const LoopInfo& info, const std::vector<Stem>& stems);
+    // stretchNow = faux : pas de préparation au tempo joué tout de suite (updateStretch() s'en chargera)
+    void load(const LoopInfo& info, const std::vector<Stem>& stems, bool stretchNow = true);
     // Même loop, autres pistes (le son complet d'abord pour partir tout de suite, puis les pistes séparées) :
     // remplacées sans couper ni recaler la lecture. Faux si la loop jouée / attendue n'est plus celle-là.
-    bool replaceStems(const LoopInfo& info, const std::vector<Stem>& stems);
+    bool replaceStems(const LoopInfo& info, const std::vector<Stem>& stems, bool stretchNow = true);
     bool hasPendingLoop() const;
     void setGlobalBPM(double bpm);
     void setPresetBPM(bool on);  // vrai = tempo d'origine de la loop
@@ -344,6 +345,14 @@ public:
     // pistes ; sinon cette piste seule. Le tempo joué est renvoyé dans bpm.
     std::shared_ptr<Audio> bounce(int track, int passes, double& bpm) const;
 
+    // Tempo changé (BPM, Ableton, Link…) : prépare la loop étirée au nouveau tempo, hors du fil audio.
+    // À appeler depuis un fil de travail ; vrai s'il y avait quelque chose à faire (rappeler alors).
+    bool updateStretch();
+    bool stretchPending() const;  // une loop attend sa version au tempo joué
+    // Plugin : au départ de la lecture (hors horloge externe), attendre la version au tempo joué (1,5 s au plus)
+    // plutôt que de partir avec un son accéléré ou ralenti.
+    void setHoldStartForStretch(bool on) { std::lock_guard<std::mutex> lk(mu); holdStartEnabled = on; }
+
     // Appelé par le moteur audio : remplit les deux tampons.
     void render(float* outL, float* outR, int n);
     // Applique les réglages puis rend le bloc, sans jamais attendre : si
@@ -361,9 +370,24 @@ private:
         double origBPM = 0;
         int nativeMeter = 0;     // mesure d'origine (0 = 4/4, 1 = 3/4, 2 = 6/8)
         double nativeBar = 4;    // temps par mesure d'origine
-        std::vector<double> slices{0.0};
+        uint64_t id = 0;         // numéro unique (pour poser la bonne version étirée sur la bonne loop)
+        // Loop étirée en entier au tempo joué (sans découpage, sans changer la hauteur) : stFrames = 0 → le son d'origine.
+        // Pendant qu'une nouvelle version se prépare, l'actuelle suit le tempo en douceur (comme un disque un peu
+        // accéléré), puis la nouvelle prend le relais par un fondu de 30 ms : jamais d'à-coup.
+        std::array<std::shared_ptr<Audio>, kNumTracks> st{}, stOld{};
+        double stSpeed = 1, stOldSpeed = 1;
+        int stFrames = 0, stOldFrames = 0;
+        int stFade = 0, stFadeLen = 1;
     };
     static Loop prepare(const LoopInfo& info, const std::vector<Stem>& stems, int rate);
+    // étire toutes les pistes ensemble (mêmes coups au même endroit) à la vitesse sp, en boucle sans couture
+    static int stretchTracks(const Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>& out);
+    static bool needsStretch(const Loop& l, double sp);
+    void prestretch(Loop& l);  // hors verrou
+    void snapToOriginal();     // verrou pris
+    static void installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>&& st, int frames, int fadeLen);
+    // lit une piste à une position musicale (échantillons de la loop d'origine), dans la version étirée
+    static float readTrack(const Loop& l, int track, double grid, int channel);
     void commit(Loop&& l, double anchorBeat);
 
     // tout ce qui suit : appelé verrou pris
@@ -377,7 +401,6 @@ private:
     double loopBeats() const { return loopBeats(cur); }
     double loopLen() const;
     bool gridAt(const Loop& l, double tau, double& grid, double& gain) const;  // temps joué → position dans la loop
-    bool sourcePos(const Loop& l, double grid, double& src, double& gain) const;
     void apply(const MixSettings& s);
     void renderLocked(float* outL, float* outR, int n, const std::array<Bus, kNumTracks>* tracks = nullptr, Bus click = {});
     void publish();
@@ -393,6 +416,8 @@ private:
     double nextAt = 0;
     double nextAnchor = 0;  // barre de mesure où la loop suivante entre
     bool hostClock = false;
+    bool holdStartEnabled = false, startHold = false;
+    long long startHoldLeft = 0;
     double global = 120, feel = 1;
     bool preset = false, playing = false, metronome = false;
     Meter meter = Meter::M44;

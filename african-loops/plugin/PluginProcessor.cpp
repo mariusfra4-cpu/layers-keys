@@ -122,6 +122,7 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       params(*this, nullptr, "AfricanLoops", layout()) {
     looper = std::make_unique<Looper>(44100);
+    looper->setHoldStartForStretch(true);
     auto r = [this](const juce::String& id) {
         auto* p = params.getRawParameterValue(id);
         jassert(p != nullptr);
@@ -167,6 +168,15 @@ AfricanLoopsProcessor::AfricanLoopsProcessor()
     startTimerHz(5);
 }
 
+void AfricanLoopsProcessor::kickStretch() {
+    if (!looper || stretchBusy.exchange(true)) return;
+    if (!looper->stretchPending()) { stretchBusy.store(false); return; }
+    stretchPool.addJob([this] {
+        while (!scanStop.load() && looper && looper->updateStretch()) {}
+        stretchBusy.store(false);
+    });
+}
+
 void AfricanLoopsProcessor::timerCallback() {
     // licence / démo : relue toutes les 10 secondes (la fin de la démo coupe le son)
     if (++licenceTicks >= 50) {
@@ -181,6 +191,9 @@ void AfricanLoopsProcessor::timerCallback() {
         }
         meterStale.store(false);
     }
+    // tempo changé (BPM, Ableton, Link, Double / Half) : la loop entière est préparée au nouveau tempo, hors du
+    // fil audio ; en attendant, elle suit déjà le tempo en douceur, puis la nouvelle version prend le relais
+    kickStretch();
     const bool full = raw.link->load() > 0.5f;
     // dans Ableton (ou un autre logiciel hôte) avec PRESET : Link sert seulement à donner le tempo
     // de la loop à Ableton ; la lecture, elle, suit le Play et les mesures d'Ableton
@@ -222,6 +235,7 @@ AfricanLoopsProcessor::~AfricanLoopsProcessor() {
     stopTimer();
     ++loadTicket;  // les chargements en attente s'arrêtent tout de suite
     scanStop.store(true);  // l'analyse s'arrête après la loop en cours (ce qui est fait est gardé)
+    stretchPool.removeAllJobs(false, 10000);
     loadPool.removeAllJobs(true, 10000);
     scanPool.removeAllJobs(true, 10000);
 }
@@ -232,11 +246,13 @@ bool AfricanLoopsProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 }
 
 void AfricanLoopsProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    if (!looper || std::abs(rate - sampleRate) > 0.5) stretchPool.removeAllJobs(false, 5000);  // le lecteur va être remplacé
     {
         std::lock_guard<std::mutex> lk(stateMu);
         if (!looper || std::abs(rate - sampleRate) > 0.5) {
             looper = std::make_unique<Looper>((int)sampleRate);
-            if (cur) looper->load(cur->info, cur->stems);
+            looper->setHoldStartForStretch(true);
+            if (cur) looper->load(cur->info, cur->stems, false);  // au tempo joué juste après (minuterie)
         }
     }
     rate = sampleRate;
@@ -682,7 +698,12 @@ void AfricanLoopsProcessor::publishStems(std::shared_ptr<Current> c) {
     {
         std::lock_guard<std::mutex> lk(stateMu);
         if (!cur || cur->file != c->file) return;  // une autre loop a été choisie entre-temps
-        if (looper && !looper->replaceStems(c->info, c->stems)) return;
+    }
+    // pistes séparées préparées au tempo joué avant de remplacer le son complet (hors verrou : l'interface continue)
+    if (looper && !looper->replaceStems(c->info, c->stems, true)) return;
+    {
+        std::lock_guard<std::mutex> lk(stateMu);
+        if (!cur || cur->file != c->file) return;
         cur = std::move(c);
     }
     ++loads;  // l'interface affiche les pistes
@@ -730,7 +751,8 @@ void AfricanLoopsProcessor::publishLoad(std::shared_ptr<Current> c) {
         autoMeterValue.store(juce::jlimit(0, 2, c->info.meter));
         meterStale.store(true);
     }
-    if (looper) looper->load(c->info, c->stems);
+    if (looper) looper->load(c->info, c->stems, false);  // tout de suite ; au tempo joué juste après (kickStretch)
+    kickStretch();
     {
         std::lock_guard<std::mutex> lk(stateMu);
         cur = std::move(c);

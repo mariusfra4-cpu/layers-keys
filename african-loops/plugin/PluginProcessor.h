@@ -220,6 +220,9 @@ private:
     // toujours la main.
     std::atomic<bool> scanStop{false};  // fermeture : l'analyse s'arrête proprement
     juce::ThreadPool loadPool{juce::ThreadPoolOptions{}.withThreadName("AL load").withNumberOfThreads(1)};
+    juce::ThreadPool stretchPool{juce::ThreadPoolOptions{}.withThreadName("AL tempo").withNumberOfThreads(1)};
+    std::atomic<bool> stretchBusy{false};
+    void kickStretch();  // prépare la loop au tempo joué, en arrière-plan
     juce::ThreadPool scanPool{juce::ThreadPoolOptions{}.withThreadName("AL scan").withNumberOfThreads(1)
                                   .withDesiredThreadPriority(juce::Thread::Priority::low)};
     // Ableton Link : activé depuis la minuterie (jamais depuis le fil audio)

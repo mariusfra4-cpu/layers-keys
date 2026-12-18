@@ -19,6 +19,8 @@ add_library(AfricanLoopsCore STATIC
   core/src/Meter.cpp
   core/src/CountIn.cpp)
 target_include_directories(AfricanLoopsCore PUBLIC core/include)
+# changement de tempo de qualité studio (Signalsmith Stretch, licence MIT)
+target_include_directories(AfricanLoopsCore PRIVATE core/third_party/signalsmith)
 set_target_properties(AfricanLoopsCore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 find_package(Threads REQUIRED)
 target_link_libraries(AfricanLoopsCore PUBLIC Threads::Threads)

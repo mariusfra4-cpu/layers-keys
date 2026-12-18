@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "signalsmith-stretch.h"
+
 namespace africanloops {
 
 namespace {
@@ -58,15 +60,122 @@ Looper::Loop Looper::prepare(const LoopInfo& info, const std::vector<Stem>& stem
         l.tracks[i].audio = musical > 0 ? fitToLoop(stems[i].audio, musical) : stems[i].audio;
     }
     l.srcFrames = musical > 0 ? musical : longest;
-    for (double t : info.slices) {
-        double s = t * l.srcRate;
-        if (s > l.slices.back() + 0.01 * l.srcRate && s < l.srcFrames) l.slices.push_back(s);
-    }
-    if (l.slices.size() < 2 && l.origBPM > 0) {  // sans coups (nappes, voix) : découpage en doubles-croches
-        double step = 60 / l.origBPM / 4 * l.srcRate;
-        for (double s = step; s < l.srcFrames; s += step) l.slices.push_back(s);
-    }
+    static std::atomic<uint64_t> serial{0};
+    l.id = ++serial;
     return l;
+}
+
+bool Looper::needsStretch(const Loop& l, double sp) {
+    if (l.srcFrames <= 0 || l.origBPM <= 0 || !(sp > 0.05 && sp < 20)) return false;
+    const double have = l.stFrames > 0 ? l.stSpeed : 1.0;
+    return std::abs(sp / have - 1) > 0.002;  // moins de 0,2 % : inaudible (3 cents), on garde la version actuelle
+}
+
+int Looper::stretchTracks(const Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>& out) {
+    out = {};
+    if (std::abs(sp - 1) < 1e-4 || l.srcFrames <= 0) return 0;  // tempo d'origine : le son tel quel
+    std::vector<int> used;
+    for (int i = 0; i < kNumTracks; ++i)
+        if (l.tracks[(size_t)i].audio) used.push_back(i);
+    if (used.empty()) return 0;
+    const int L = l.srcFrames;
+    const int P = std::max(l.srcRate, 4096);  // marge de chaque côté, prise dans la boucle elle-même : jonction sans couture
+    const int inLen = L + 2 * P;
+    const int outTotal = (int)std::lround(inLen / sp);
+    const int N = std::max(1, (int)std::lround(L / sp));
+    const int start = (int)std::lround(P / sp);
+    const int ch = (int)used.size() * 2;
+    std::vector<std::vector<float>> in((size_t)ch, std::vector<float>((size_t)inLen)), res((size_t)ch, std::vector<float>((size_t)outTotal));
+    for (size_t u = 0; u < used.size(); ++u) {
+        const Audio& a = *l.tracks[(size_t)used[u]].audio;
+        for (int k = 0; k < inLen; ++k) {
+            const size_t j = (size_t)(((k - P) % L + L) % L);
+            in[u * 2][(size_t)k] = j < a.L.size() ? a.L[j] : 0.f;
+            in[u * 2 + 1][(size_t)k] = j < a.R.size() ? a.R[j] : 0.f;
+        }
+    }
+    // toutes les pistes dans le même étireur : les coups restent ensemble, la somme garde l'harmonie de la loop
+    signalsmith::stretch::SignalsmithStretch<float> st;
+    st.presetCheaper(ch, (float)l.srcRate, false);
+    st.exact(in, inLen, res, outTotal);
+    for (size_t u = 0; u < used.size(); ++u) {
+        auto a = std::make_shared<Audio>();
+        a->rate = l.srcRate;
+        a->L.assign(res[u * 2].begin() + start, res[u * 2].begin() + std::min(outTotal, start + N));
+        a->R.assign(res[u * 2 + 1].begin() + start, res[u * 2 + 1].begin() + std::min(outTotal, start + N));
+        a->L.resize((size_t)N, 0.f);
+        a->R.resize((size_t)N, 0.f);
+        out[(size_t)used[u]] = std::move(a);
+    }
+    return N;
+}
+
+void Looper::installStretch(Loop& l, double sp, std::array<std::shared_ptr<Audio>, kNumTracks>&& st, int frames, int fadeLen) {
+    l.stOld = std::move(l.st);
+    l.stOldSpeed = l.stSpeed;
+    l.stOldFrames = l.stFrames;
+    l.st = std::move(st);
+    l.stSpeed = frames > 0 ? sp : 1.0;
+    l.stFrames = frames;
+    l.stFadeLen = std::max(1, fadeLen);
+    l.stFade = fadeLen > 0 ? l.stFadeLen : 0;  // fondu de l'ancienne version vers la nouvelle
+}
+
+float Looper::readTrack(const Loop& l, int k, double grid, int c) {
+    auto read = [&](const std::array<std::shared_ptr<Audio>, kNumTracks>& set, int frames) -> float {
+        const Audio* a = frames > 0 ? set[(size_t)k].get() : l.tracks[(size_t)k].audio.get();
+        if (!a) return 0.f;
+        const int len = frames > 0 ? frames : l.srcFrames;
+        const auto& v = c == 0 ? a->L : a->R;
+        if (len <= 0 || v.empty()) return 0.f;
+        double pos = frames > 0 ? grid * (double)frames / l.srcFrames : grid;
+        if (pos < 0) pos = 0;
+        size_t j = (size_t)pos;
+        const float f = (float)(pos - (double)j);
+        if (j >= v.size()) return 0.f;
+        // fin de la boucle : on enchaîne sur son début (jamais de trou)
+        size_t j1 = j + 1 < (size_t)len && j + 1 < v.size() ? j + 1 : (frames > 0 ? 0 : j);
+        return v[j] + (v[j1] - v[j]) * f;
+    };
+    const float x = read(l.st, l.stFrames);
+    if (l.stFade <= 0) return x;
+    const float w = (float)l.stFade / (float)l.stFadeLen;  // 1 → 0
+    return x * std::sin((1 - w) * kHalfPi) + read(l.stOld, l.stOldFrames) * std::sin(w * kHalfPi);
+}
+
+bool Looper::stretchPending() const {
+    std::lock_guard<std::mutex> lk(mu);
+    return (cur.srcFrames > 0 && needsStretch(cur, speed(cur))) || (hasNext && needsStretch(next, speed(next)));
+}
+
+bool Looper::updateStretch() {
+    Loop work;  // copie légère (les sons sont partagés, pas copiés)
+    double sp = 1;
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        const Loop* l = (cur.srcFrames > 0 && needsStretch(cur, speed(cur))) ? &cur
+                        : (hasNext && needsStretch(next, speed(next))) ? &next : nullptr;
+        if (!l) return false;
+        work.tracks = l->tracks;
+        work.srcRate = l->srcRate;
+        work.srcFrames = l->srcFrames;
+        work.origBPM = l->origBPM;
+        work.id = l->id;
+        sp = speed(*l);
+    }
+    std::array<std::shared_ptr<Audio>, kNumTracks> st;
+    const int frames = stretchTracks(work, sp, st);  // le long calcul, sans bloquer le son
+    std::array<std::shared_ptr<Audio>, kNumTracks> old;  // libéré après le verrou
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        for (Loop* l : {&cur, &next}) {
+            if (l->id != work.id) continue;
+            old = l->stOld;
+            installStretch(*l, sp, std::move(st), frames, (int)(0.03 * rate));
+            break;
+        }
+    }
+    return true;
 }
 
 void Looper::commit(Loop&& l, double anchorBeat) {
@@ -90,8 +199,9 @@ void Looper::commit(Loop&& l, double anchorBeat) {
     anchor = anchorBeat;
 }
 
-void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems) {
+void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems, bool stretchNow) {
     Loop l = prepare(info, stems, rate);  // préparation hors verrou : le son continue pendant ce temps
+    if (stretchNow) prestretch(l);
     std::lock_guard<std::mutex> lk(mu);
     if (playing && cur.srcFrames > 0) {
         // en pleine lecture : la nouvelle loop entre à la prochaine mesure, au prochain temps ou à la
@@ -111,8 +221,9 @@ void Looper::load(const LoopInfo& info, const std::vector<Stem>& stems) {
     }
 }
 
-bool Looper::replaceStems(const LoopInfo& info, const std::vector<Stem>& stems) {
+bool Looper::replaceStems(const LoopInfo& info, const std::vector<Stem>& stems, bool stretchNow) {
     Loop l = prepare(info, stems, rate);  // hors verrou : le son continue
+    if (stretchNow) prestretch(l);
     Loop old;  // libérée après le verrou (jamais de mémoire rendue pendant que le son attend)
     std::lock_guard<std::mutex> lk(mu);
     auto keepMixer = [](Loop& n, const Loop& o) {
@@ -131,11 +242,33 @@ bool Looper::replaceStems(const LoopInfo& info, const std::vector<Stem>& stems) 
     }
     if (!hasNext && same(cur)) {
         keepMixer(l, cur);
-        old = std::move(cur);
+        if (playing && cur.stFrames > 0 && xfadeLeft == 0) {
+            // version étirée : les pistes séparées ne sont pas identiques à l'échantillon près au son complet
+            // étiré → passage par un fondu de 30 ms, jamais de clic
+            old = std::move(prev);
+            prev = std::move(cur);
+            prevAnchor = anchor;
+            xfadeLen = xfadeLeft = std::max(1LL, (long long)std::llround(0.03 * rate));
+        } else {
+            old = std::move(cur);
+        }
         cur = std::move(l);  // même ancre : la lecture continue exactement au même endroit
         return true;
     }
     return false;
+}
+
+void Looper::prestretch(Loop& l) {
+    // la loop arrive déjà étirée au tempo joué : elle part tout de suite au bon tempo, avec le bon son
+    double sp;
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        sp = speed(l);
+    }
+    if (!needsStretch(l, sp)) return;
+    std::array<std::shared_ptr<Audio>, kNumTracks> st;
+    const int frames = stretchTracks(l, sp, st);
+    installStretch(l, sp, std::move(st), frames, 0);
 }
 
 bool Looper::hasPendingLoop() const { return hasNext.load(); }
@@ -204,40 +337,25 @@ bool Looper::gridAt(const Loop& l, double tau, double& grid, double& gain) const
     return true;
 }
 
-// Position musicale → échantillon de la loop. false = silence (entre la fin d'un
-// morceau et le coup suivant quand on ralentit).
-bool Looper::sourcePos(const Loop& l, double grid, double& src, double& gain) const {
-    const double sp = speed(l);
-    const auto& sl = l.slices;
-    auto it = std::upper_bound(sl.begin(), sl.end(), grid + 1e-9);
-    size_t i = it == sl.begin() ? 0 : (size_t)(it - sl.begin()) - 1;
-    const double start = sl[i];
-    const double end = i + 1 < sl.size() ? sl[i + 1] : (double)l.srcFrames;
-    const double elapsed = (grid - start) / sp;  // temps écoulé dans le morceau, vitesse normale
-    src = start + elapsed;
-    if (src >= end || src >= l.srcFrames) return false;
-    gain = 1;
-    if (std::abs(sp - 1) < 1e-9) return true;  // tempo d'origine : lecture exacte
-    const double fade = 0.004 * l.srcRate;      // 4 ms contre les clics
-    if (sp < 1 && end - src < fade) gain = (end - src) / fade;
-    if (sp > 1) {  // accéléré : le coup suivant arrive plus tôt, le morceau est coupé
-        double r = (end - start) / sp - elapsed;
-        if (r <= 0) return false;
-        if (r < fade) gain = std::min(gain, r / fade);
-    }
-    return true;
+void Looper::snapToOriginal() {
+    // revenu au tempo d'origine : le son d'origine tout de suite (rien à calculer)
+    for (Loop* l : {&cur, &next})
+        if (l->stFrames > 0 && l->srcFrames > 0 && std::abs(speed(*l) - 1) < 1e-4)
+            installStretch(*l, 1, {}, 0, playing ? (int)(0.03 * rate) : 0);
 }
 
 void Looper::setGlobalBPM(double bpm) {
     if (!(bpm >= 20 && bpm <= 400)) return;
     std::lock_guard<std::mutex> lk(mu);
     global = bpm;
+    snapToOriginal();
 }
-void Looper::setPresetBPM(bool on) { std::lock_guard<std::mutex> lk(mu); preset = on; }
+void Looper::setPresetBPM(bool on) { std::lock_guard<std::mutex> lk(mu); preset = on; snapToOriginal(); }
 void Looper::setFeel(double factor) {
     if (!(factor >= 0.25 && factor <= 4)) return;
     std::lock_guard<std::mutex> lk(mu);
     feel = factor;
+    snapToOriginal();
 }
 void Looper::setMeter(Meter m) { std::lock_guard<std::mutex> lk(mu); meter = m; }
 void Looper::setMetronome(bool on) { std::lock_guard<std::mutex> lk(mu); metronome = on; }
@@ -332,7 +450,10 @@ void Looper::apply(const MixSettings& s) {
     if (s.globalBPM >= 20 && s.globalBPM <= 400) global = s.globalBPM;
     preset = s.presetBPM;
     if (s.feel >= 0.25 && s.feel <= 4) feel = s.feel;
+    if (!playing) snapToOriginal();  // avant le départ : sans fondu
     if (s.playing && !playing) {
+        startHold = holdStartEnabled && !s.hostClock && needsStretch(cur, speed(cur));
+        startHoldLeft = (long long)(1.5 * rate);
         playing = true;
         clock = 0;
         if (hasNext) { commit(std::move(next), 0); hasNext = false; }
@@ -386,6 +507,12 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
             if (b.L) { std::fill(b.L, b.L + n, 0.f); std::fill(b.R, b.R + n, 0.f); }
         if (click.L) { std::fill(click.L, click.L + n, 0.f); std::fill(click.R, click.R + n, 0.f); }
     }
+    snapToOriginal();
+    if (startHold) {  // départ : la loop au bon tempo arrive (quelques centaines de millisecondes)
+        startHoldLeft -= n;
+        if (!needsStretch(cur, speed(cur)) || startHoldLeft <= 0 || hostClock) startHold = false;
+        else { publish(); return; }
+    }
     if (!playing || cur.srcFrames == 0) {
         peakL *= 0.9f; peakR *= 0.9f;
         for (auto& t : cur.tracks) t.peak *= 0.9f;
@@ -419,19 +546,11 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
 
     // ajoute le son d'une loop à l'instant i, avec un gain
     auto mixLoop = [&](const Loop& l, double tau, Live* lv, int count, float extra, int i) {
-        double grid, g1, src, g2;
-        if (!gridAt(l, tau, grid, g1) || !sourcePos(l, grid, src, g2)) return;
-        const float g = (float)(g1 * g2) * extra;
-        const size_t j = (size_t)src;
-        const float f = (float)(src - (double)j);
+        double grid, g1;
+        if (!gridAt(l, tau, grid, g1)) return;
+        const float g = (float)g1 * extra;
         for (int k = 0; k < count; ++k) {
-            const Audio& a = *lv[k].t->audio;
-            if (j >= a.L.size()) continue;
-            float sl = a.L[j], sr = a.R[j];
-            if (f != 0 && j + 1 < a.L.size()) {
-                sl += (a.L[j + 1] - a.L[j]) * f;
-                sr += (a.R[j + 1] - a.R[j]) * f;
-            }
+            const float sl = readTrack(l, lv[k].index, grid, 0), sr = readTrack(l, lv[k].index, grid, 1);
             const float vl = sl * g * lv[k].gl, vr = sr * g * lv[k].gr;
             lv[k].peak = std::max(lv[k].peak, std::max(std::abs(vl), std::abs(vr)));
             if (split) {
@@ -442,6 +561,9 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
                 outR[i] += vr * mgr;
             }
         }
+    };
+    auto fadeStep = [](Loop& l) {
+        if (l.stFade > 0 && --l.stFade == 0) l.stOldFrames = 0;  // l'ancienne version reste en mémoire jusqu'au prochain tempo
     };
 
     for (int i = 0; i < n; ++i) {
@@ -460,11 +582,13 @@ void Looper::renderLocked(float* outL, float* outR, int n, const std::array<Bus,
                 const float x = (float)xfadeLeft / (float)xfadeLen;
                 mixLoop(prev, clock - prevAnchor, livePrev, np, std::sin(x * kHalfPi), i);
                 mixLoop(cur, clock - anchor, live, nl, std::cos(x * kHalfPi), i);
+                fadeStep(prev);
                 if (--xfadeLeft == 0) prev = Loop{};
             } else {
                 mixLoop(cur, clock - anchor, live, nl, 1.f, i);
             }
         }
+        fadeStep(cur);
         if (metronome) {
             const long long beat = (long long)std::floor(clock + 1e-9);
             if (beat != lastBeat) {
@@ -518,6 +642,11 @@ std::shared_ptr<Audio> Looper::bounce(int trackOnly, int passes, double& bpm) co
         }
     }
     bpm = tmp.playBPM();
+    if (needsStretch(tmp.cur, tmp.speed(tmp.cur))) {  // l'export a toujours la version étirée exacte
+        std::array<std::shared_ptr<Audio>, kNumTracks> st;
+        const int frames = stretchTracks(tmp.cur, tmp.speed(tmp.cur), st);
+        installStretch(tmp.cur, tmp.speed(tmp.cur), std::move(st), frames, 0);
+    }
     auto out = std::make_shared<Audio>();
     out->rate = rate;
     const double len = tmp.loopLen();

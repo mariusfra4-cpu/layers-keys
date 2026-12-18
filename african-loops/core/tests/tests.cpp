@@ -567,6 +567,61 @@ static void testContinuousLoop() {
     l.setFeel(1);
 }
 
+// Tempo baissé ou monté : la loop est étirée en entier (pas de découpage) : aucun trou dans le son,
+// et la jonction de la boucle est sans couture.
+static void testStretch() {
+    current = "tempo changé : sans découpage";
+    Audio a = synthLoop(96, 1, 0);
+    std::vector<Stem> stems;
+    auto info = separate(a, "x.wav", stems);
+    auto holes = [](const std::vector<float>& x, int from, int to) {
+        const int h = kRate / 100;
+        std::vector<double> e;
+        for (int i = from; i + h <= to; i += h) {
+            double s2 = 0;
+            for (int k = 0; k < h; ++k) s2 += (double)x[(size_t)(i + k)] * x[(size_t)(i + k)];
+            e.push_back(std::sqrt(s2 / h));
+        }
+        auto sorted = e;
+        std::sort(sorted.begin(), sorted.end());
+        const double ref = sorted[sorted.size() * 9 / 10];
+        int n = 0;
+        for (double v : e) n += v < ref * 0.03 ? 1 : 0;
+        return e.empty() ? 0.0 : (double)n / e.size();
+    };
+    const double orig = holes(a.L, 0, a.frames());
+    for (double bpm : {80.0, 60.0, 115.0}) {
+        Looper l(kRate);
+        l.setGlobalBPM(bpm);
+        l.load(info, stems);
+        CHECK(!l.stretchPending(), "%.0f BPM : la loop arrive déjà au bon tempo", bpm);
+        l.play();
+        const int len = (int)std::lround(l.loopLength());
+        std::vector<float> L((size_t)len * 2), R((size_t)len * 2);
+        l.render(L.data(), R.data(), len * 2);
+        const double got = holes(L, 0, len * 2);
+        CHECK(got <= orig + 0.04, "%.0f BPM : %.0f %% de trous dans le son (original %.0f %%)", bpm, got * 100, orig * 100);
+        // jonction : pas de saut plus grand que dans le reste du son
+        float maxJump = 0;
+        for (int i = 1; i < len * 2; ++i)
+            if (std::abs(i - len) > 4) maxJump = std::max(maxJump, std::abs(L[(size_t)i] - L[(size_t)i - 1]));
+        float atJoin = 0;
+        for (int i = len - 3; i <= len + 3; ++i) atJoin = std::max(atJoin, std::abs(L[(size_t)i] - L[(size_t)i - 1]));
+        CHECK(atJoin <= maxJump * 1.01f + 1e-4f, "%.0f BPM : clic à la jonction de la boucle (%.3f, ailleurs %.3f)", bpm, atJoin, maxJump);
+        // tempo changé en pleine lecture : suit tout de suite, puis la version étirée prend le relais
+        l.setGlobalBPM(bpm * 0.9);
+        CHECK(l.stretchPending(), "nouveau tempo non vu");
+        std::vector<float> L2(4096), R2(4096);
+        l.render(L2.data(), R2.data(), 4096);
+        while (l.updateStretch()) {}
+        CHECK(!l.stretchPending(), "nouveau tempo non préparé");
+        l.render(L2.data(), R2.data(), 4096);
+        bool finite = true;
+        for (float v : L2) finite = finite && std::isfinite(v) && std::abs(v) < 4;
+        CHECK(finite, "son anormal après changement de tempo");
+    }
+}
+
 static void testBounceAndMetronome() {
     current = "glisser vers le logiciel (bounce)";
     Audio a = synthLoop(96, 1, 0);
@@ -575,6 +630,7 @@ static void testBounceAndMetronome() {
     Looper l(kRate);
     l.load(info, stems);
     l.setGlobalBPM(110);
+    while (l.updateStretch()) {}  // comme le plugin : la loop préparée au nouveau tempo
     l.withTrack(2, [](Track& t) { t.mute = true; });
     double bpm = 0;
     auto b = l.bounce(-1, 1, bpm);
@@ -1136,6 +1192,7 @@ int main() {
     testLooper();
     testBadFiles();
     testContinuousLoop();
+    testStretch();
     testBounceAndMetronome();
     testProcess();
     testTracksAndCrossfade();

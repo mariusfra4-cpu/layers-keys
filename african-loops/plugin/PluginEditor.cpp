@@ -387,7 +387,7 @@ void BrowserPanel::paintListBoxItem(int row, juce::Graphics& g, int w, int h, bo
     g.setFont(ui::font(12.f));
     g.setColour(bad ? col::red.withAlpha(0.8f) : selected ? juce::Colours::white : col::lcdText);
     juce::String name = (selected && proc.isPlaying() ? juce::String::fromUTF8("▶ ") : juce::String()) + fileStem(e.path);
-    const int chipsW = 162, bpmW = 40;
+    const int chipsW = 0, bpmW = 64;  // seulement le nom et le tempo : pas de pastilles de couleur
     // étoile : un clic dessus = favori
     g.setFont(ui::font(14.f));
     g.setColour(e.favorite ? col::amber : juce::Colour(0xff4a3c2c));
@@ -397,25 +397,12 @@ void BrowserPanel::paintListBoxItem(int row, juce::Graphics& g, int w, int h, bo
     ui::fitText(g, name, 24, 0, w - chipsW - bpmW - 30, h, juce::Justification::centredLeft, true);
     if (bad) {
         g.setFont(ui::font(10.f));
-        ui::fitText(g, TR("illisible (survoler)"), w - chipsW - 4, 0, chipsW, h, juce::Justification::centredRight);
+        ui::fitText(g, TR("illisible (survoler)"), w - 120, 0, 116, h, juce::Justification::centredRight);
         return;
     }
-    ui::drawGlowText(g, bpmText(e.info.tempo.bpm), juce::Rectangle<float>((float)(w - chipsW - bpmW - 6), 0, (float)bpmW, (float)h),
+    ui::drawGlowText(g, e.info.tempo.bpm > 0 ? juce::String((int)std::lround(e.info.tempo.bpm)) + " BPM" : juce::String("--"),
+                     juce::Rectangle<float>((float)(w - bpmW - 10), 0, (float)bpmW, (float)h),
                      ui::font(11.f, true), col::amber, juce::Justification::centredRight);
-    // pastilles des percussions trouvées
-    float x = (float)(w - chipsW);
-    for (const auto& p : e.info.percussions) {
-        juce::String k = juce::String::fromUTF8(p.kind.c_str());
-        juce::String shortName = k == perc::Kick ? "KICK" : k == perc::Snare ? "SNR" : k == perc::Hat ? "HAT" : k == perc::Hand ? "DJB" : "TALK";
-        float cw = shortName.length() * 6.0f + 8;
-        if (x + cw > w - 2) break;
-        auto r = juce::Rectangle<float>(x, h * 0.5f - 7, cw, 14);
-        g.setColour(kindColour(k));
-        g.drawRoundedRectangle(r, 3, 1);
-        g.setFont(ui::font(8.5f, true));
-        ui::fitText(g, shortName, r, juce::Justification::centred);
-        x += cw + 3;
-    }
 }
 
 juce::String BrowserPanel::getTooltipForRow(int row) {
@@ -672,7 +659,7 @@ void ChannelStrip::paint(juce::Graphics& g) {
         ui::drawLcd(g, nr.reduced(2));
         juce::String shown = name == perc::Hat ? "HI-HAT" : name == perc::Hand ? "DJEMBE" : name == perc::Talking ? "TALKING" : name;
         ui::drawGlowText(g, empty ? TR("—") : shown, nr.reduced(4, 0), ui::font(9.5f, true),
-                         empty ? col::lcdDim : kindColour(name), juce::Justification::centred);
+                         empty ? col::lcdDim : col::amber, juce::Justification::centred);
     }
     // graduations du fader
     if (g.clipRegionIntersects({0, fader.getY(), 14, fader.getHeight()})) {

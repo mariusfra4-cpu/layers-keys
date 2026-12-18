@@ -573,6 +573,7 @@ int main(int argc, char** argv) {
         CHECK(f.existsAsFile() && loadWAV(f.getFullPathName().toStdString(), back, err), "fichier glissé absent : %s", err.c_str());
         CHECK(back.metaBPM == 120 && std::abs(back.seconds() - 16 * 0.5) < 0.01, "fichier glissé : %.2f BPM, %.3f s", back.metaBPM, back.seconds());
         CHECK(f.getFileName().contains("120 BPM"), "nom : %s", f.getFileName().toRawUTF8());
+        waitFor([&] { auto c = proc->current(); return c && c->stems.size() > 1; }, 10000);  // pistes séparées arrivées
         auto one = proc->bounceToFile(0);
         CHECK(one.existsAsFile() && one.getFileName().contains("KICK"), "piste seule : %s", one.getFileName().toRawUTF8());
         proc->setPlaying(true);
