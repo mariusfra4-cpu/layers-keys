@@ -257,6 +257,14 @@ GridFit fitGrid(const Audio& a, const std::string& filename, bool trimCount) {
     }
     for (double r : {std::round(g.bpm), std::round(g.bpm * 2) / 2}) {
         if (rounded || std::abs(g.bpm - r) >= (r == std::round(g.bpm) ? 0.15 : 0.06)) continue;
+        // l'arrondi ne doit jamais décaler la boucle de plus de 8 ms par tour (sinon elle ne boucle plus sur le temps)
+        {
+            const double barR = QB * 60.0 / r, span = dur - g.start;
+            int nBars = 1;
+            for (int n : {16, 8, 4, 2, 1})
+                if (n * barR <= span + std::max(0.03, 0.02 * barR)) { nBars = n; break; }
+            if (nBars * QB * std::abs(60.0 / r - 60.0 / g.bpm) > 0.008) continue;
+        }
         const double d = 60.0 / r / 4;
         if (onGrid(on, g.start, d, std::min(dur - g.start, 8 * 16 * d), false) >= g.onGrid - 0.02) {
             g.bpm = r;

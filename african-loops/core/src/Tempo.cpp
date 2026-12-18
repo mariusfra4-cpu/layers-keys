@@ -187,8 +187,20 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
                 t.beats = (int)rb;  // fichier coupé pile (à moins d'un douzième de temps près)
             } else if (b >= 3.5) {
                 const double bars = std::round(b / 4) * 4, whole = std::floor(b / 4) * 4;
+                // après des mesures entières, plus aucun vrai coup : ce qui dépasse n'est qu'une queue (réverbération
+                // qui s'éteint) → la boucle fait ces mesures-là, pile
+                auto onlyTailAfter = [&](double beatsEnd) {
+                    const double at = beatsEnd * 60.0 / t.bpm - 0.03;
+                    double maxF = 0, after = 0;
+                    for (const auto& h : hits) {
+                        maxF = std::max(maxF, h.force);
+                        if (h.time >= at) after = std::max(after, h.force);
+                    }
+                    return maxF > 0 && after < 0.3 * maxF;
+                };
                 if (bars >= 4 && std::abs(b - bars) <= 1.0) t.beats = (int)bars;   // presque des mesures entières
                 else if (whole >= 4 && b - whole <= 2.5) t.beats = (int)whole;      // + une fin qui dépasse
+                else if (whole >= 4 && b - whole <= 8 && onlyTailAfter(whole)) t.beats = (int)whole;  // + une longue queue
                 else t.beats = (int)std::max(1.0, rb);                              // sinon : temps entiers
             } else {
                 t.beats = (int)std::max(1.0, rb);  // loop très courte
@@ -274,7 +286,10 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
             // son va jusqu'au bout : la longueur est alors la boucle exacte.
             const double diffSec = std::abs(60.0 * candBeats / r - dur);
             const bool cut = a.alignLen > 0 && std::abs(a.frames() - a.alignLen) <= 1;
-            const bool exact = diffSec > 0.004 && (cut || soundsToTheEnd(a) || diffSec > 0.03);
+            // les coups tranchent aussi : à 81,85 coupé pile, ils tombent mieux sur 81,85 que sur 82 (l'écart
+            // grandit à chaque mesure) ; avec quelques ms de trop dans un fichier à 82, c'est l'inverse
+            const bool hitsSayExact = diffSec > 0.004 && hitsFit(hits, candBPM) > hitsFit(hits, r) + 0.03;
+            const bool exact = diffSec > 0.004 && (cut || soundsToTheEnd(a) || diffSec > 0.03 || hitsSayExact);
             bpm = exact ? bpm : std::abs(bpm - r) / bpm < 0.006 ? r : std::round(bpm * 100) / 100;
             double c = 0.6 + 0.4 * conf;
             if (bestS > 0 && std::abs(candBPM - best) / best < 0.02) c = std::max(c, 0.9);  // d'accord
