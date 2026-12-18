@@ -840,6 +840,45 @@ juce::String AfricanLoopsProcessor::loadError() const {
     return error;
 }
 
+// dossier de loops partagé : le dernier choisi (logiciel seul ou plugin) sert à tout nouveau projet
+static juce::File lastFolderFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+        .getChildFile("African Loops").getChildFile("dernier_dossier.txt");
+}
+
+void AfricanLoopsProcessor::openFolder(const juce::File& dir) {
+    if (dir.isDirectory() && dir != libraryFolder()) {
+        {
+            std::lock_guard<std::mutex> lk(stateMu);
+            folder = dir;
+        }
+        // l'index déjà fait est lu à côté (une grosse bibliothèque prend une demi-seconde) :
+        // la fenêtre s'ouvre tout de suite, les loops apparaissent juste après
+        scanPool.addJob([this, dir] {
+            auto l = std::make_shared<Library>();
+            if (Library::loadIndex(toUtf8(dir), *l)) {
+                l->root = toUtf8(dir);
+                std::lock_guard<std::mutex> lk(stateMu);
+                if (!lib) {
+                    lib = l;
+                    ++libs;
+                }
+            }
+        });
+        // puis on regarde si des loops ont été ajoutées ou modifiées depuis
+        // (seules celles-là sont analysées ; même fil, donc après la lecture de l'index)
+        scanFolderAsync(dir);
+    } else if (dir.isDirectory()) {
+        scanFolderAsync(dir);
+    }
+}
+
+void AfricanLoopsProcessor::useLastFolderIfNone() {
+    if (libraryFolder() != juce::File()) return;
+    const juce::File dir(lastFolderFile().loadFileAsString().trim());
+    if (juce::File::isAbsolutePath(dir.getFullPathName()) && dir.isDirectory()) openFolder(dir);
+}
+
 void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
     if (!dir.isDirectory()) return;
     // le logiciel hôte peut rouvrir le projet plusieurs fois de suite : une
@@ -854,6 +893,10 @@ void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
     {
         std::lock_guard<std::mutex> lk(stateMu);
         folder = dir;
+    }
+    if (lastFolderFile().loadFileAsString().trim() != dir.getFullPathName()) {
+        lastFolderFile().getParentDirectory().createDirectory();
+        lastFolderFile().replaceWithText(dir.getFullPathName());
     }
     ++libs;
     const bool firstTime = library() == nullptr;
@@ -1067,31 +1110,7 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
         restoring = false;
         lastChosen = state.getProperty("loop").toString();
     }
-    juce::File dir(state.getProperty("folder").toString());
-    if (dir.isDirectory() && dir != libraryFolder()) {
-        {
-            std::lock_guard<std::mutex> lk(stateMu);
-            folder = dir;
-        }
-        // l'index déjà fait est lu à côté (une grosse bibliothèque prend une demi-seconde) :
-        // la fenêtre s'ouvre tout de suite, les loops apparaissent juste après
-        scanPool.addJob([this, dir] {
-            auto l = std::make_shared<Library>();
-            if (Library::loadIndex(toUtf8(dir), *l)) {
-                l->root = toUtf8(dir);
-                std::lock_guard<std::mutex> lk(stateMu);
-                if (!lib) {
-                    lib = l;
-                    ++libs;
-                }
-            }
-        });
-        // puis on regarde si des loops ont été ajoutées ou modifiées depuis
-        // (seules celles-là sont analysées ; même fil, donc après la lecture de l'index)
-        scanFolderAsync(dir);
-    } else if (dir.isDirectory()) {
-        scanFolderAsync(dir);
-    }
+    openFolder(juce::File(state.getProperty("folder").toString()));
     if (state.hasProperty("loop1")) {  // une loop par tranche
         target.store(juce::jlimit(0, kNumTracks - 1, (int)state.getProperty("track", 0)));
         for (int i = 0; i < kNumTracks; ++i) {
@@ -1183,7 +1202,10 @@ juce::Array<AfricanLoopsProcessor::SetupInfo> AfricanLoopsProcessor::setups() co
     return out;
 }
 
-juce::AudioProcessorEditor* AfricanLoopsProcessor::createEditor() { return new AfricanLoopsEditor(*this); }
+juce::AudioProcessorEditor* AfricanLoopsProcessor::createEditor() {
+    useLastFolderIfNone();
+    return new AfricanLoopsEditor(*this);
+}
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new AfricanLoopsProcessor(); }
 

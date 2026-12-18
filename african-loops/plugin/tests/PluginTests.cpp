@@ -1022,6 +1022,17 @@ int main(int argc, char** argv) {
         }
     }
 
+    {  // nouveau projet vide : le dernier dossier de loops choisi est repris tout seul
+        auto fresh = std::make_unique<AfricanLoopsProcessor>();
+        CHECK(fresh->libraryFolder() == juce::File(), "un nouveau plugin ne doit pas chercher avant de s'ouvrir");
+        std::unique_ptr<juce::AudioProcessorEditor> ed(fresh->createEditor());
+        CHECK(fresh->libraryFolder() == dir, "nouveau projet : dossier %s au lieu du dernier choisi", fresh->libraryFolder().getFullPathName().toRawUTF8());
+        for (int i = 0; i < 300 && !(fresh->library() && !fresh->library()->entries.empty()); ++i) juce::Thread::sleep(20);
+        CHECK(fresh->library() && !fresh->library()->entries.empty(), "nouveau projet : les loops du dernier dossier n'apparaissent pas");
+        ed.reset();
+        std::printf("nouveau projet : le dernier dossier de loops est repris\n");
+    }
+
     dir.deleteRecursively();
     if (failures) {
         std::printf("%d test(s) du plugin en échec\n", failures);

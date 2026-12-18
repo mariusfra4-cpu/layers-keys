@@ -145,6 +145,8 @@ public:
 
     // --- bibliothèque
     void scanFolderAsync(const juce::File& folder, bool force = false);
+    void openFolder(const juce::File& dir);  // lit l'index déjà fait, puis cherche les nouveautés
+    void useLastFolderIfNone();              // nouveau projet : reprend le dernier dossier choisi
     bool isScanning() const { return scanning.load(); }
     void scanProgress(int& done, int& total) const { done = scanDone.load(); total = scanTotal.load(); }
     std::shared_ptr<const africanloops::Library> library() const;
