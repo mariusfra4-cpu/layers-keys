@@ -156,6 +156,19 @@ static double studioTempo(double bpm) {
     return std::abs(r2 - bpm) < std::abs(r1 - bpm) - 1e-9 && std::abs(r2 - bpm) < 0.04 ? r2 : r1;
 }
 
+// Le son continue jusqu'à la dernière milliseconde (comme au milieu de la boucle) : le fichier est la boucle exacte.
+static bool soundsToTheEnd(const Audio& a) {
+    const int n = a.frames(), nEnd = std::min(n, a.rate * 3 / 100);
+    if (nEnd <= 0) return false;
+    double all = 0, end = 0;
+    for (int i = 0; i < n; ++i) {
+        const double v = 0.5 * (a.L[(size_t)i] + a.R[(size_t)i]);
+        all += v * v;
+        if (i >= n - nEnd) end += v * v;
+    }
+    return std::sqrt(end / nEnd) > 0.15 * std::sqrt(all / n);
+}
+
 Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hits, const std::string& filename) {
     const double dur = a.seconds();
     auto finish = [&](Tempo t) {
@@ -254,7 +267,15 @@ Tempo detectTempo(const Audio& a, const Analysis& an, const std::vector<Hit>& hi
             // presque toutes les loops sont faites à un tempo entier : quelques
             // millisecondes en trop dans le fichier ne doivent pas donner 87,82 au lieu de 88
             double bpm = candBPM, r = studioTempo(bpm);
-            bpm = std::abs(bpm - r) / bpm < 0.006 ? r : std::round(bpm * 100) / 100;
+            // … mais si le son va jusqu'au bout du fichier (vraie boucle, pas une queue qui s'éteint ni du silence),
+            // c'est la longueur exacte qui compte : arrondi, la boucle tournerait trop tôt ou trop tard à chaque tour
+            // L'arrondi ne doit jamais changer la boucle de plus de 30 ms (sinon elle reviendrait trop tôt ou trop tard
+            // à chaque tour), et jamais quand le fichier a déjà été coupé pile sur ses mesures (calage) ou quand le
+            // son va jusqu'au bout : la longueur est alors la boucle exacte.
+            const double diffSec = std::abs(60.0 * candBeats / r - dur);
+            const bool cut = a.alignLen > 0 && std::abs(a.frames() - a.alignLen) <= 1;
+            const bool exact = diffSec > 0.004 && (cut || soundsToTheEnd(a) || diffSec > 0.03);
+            bpm = exact ? bpm : std::abs(bpm - r) / bpm < 0.006 ? r : std::round(bpm * 100) / 100;
             double c = 0.6 + 0.4 * conf;
             if (bestS > 0 && std::abs(candBPM - best) / best < 0.02) c = std::max(c, 0.9);  // d'accord
             return finish(make(bpm, candBeats, tempo_source::Length, clamp01(c)));
