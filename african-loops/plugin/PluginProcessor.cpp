@@ -1095,7 +1095,12 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
     if (state.hasProperty("loop1")) {  // une loop par tranche
         target.store(juce::jlimit(0, kNumTracks - 1, (int)state.getProperty("track", 0)));
         for (int i = 0; i < kNumTracks; ++i) {
-            juce::File f(state.getProperty("loop" + juce::String(i + 1)).toString());
+            juce::String path = state.getProperty("loop" + juce::String(i + 1)).toString();
+            // « loop » (la loop de la tranche choisie) a le dernier mot : un hôte ou un ancien outil peut ne
+            // changer que celle-là
+            if (i == target.load() && state.hasProperty("loop") && state.getProperty("loop").toString() != path)
+                path = state.getProperty("loop").toString();
+            juce::File f(path);
             auto c = currentOf(i);
             if (f.existsAsFile()) {
                 if (!c || c->file != f) loadLoopAsync(f, i);  // en lecture : entre sur le temps

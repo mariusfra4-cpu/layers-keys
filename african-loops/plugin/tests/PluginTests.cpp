@@ -600,6 +600,19 @@ int main(int argc, char** argv) {
             proc->clearTrack(proc->trackOf(fb));
             proc->setTargetTrack(0);
             CHECK(audio->bad == 0, "%d échantillons invalides", audio->bad.load());
+            // un hôte (ou un vieux projet) qui ne change que « loop » dans l'état : c'est elle qui joue sur la tranche choisie
+            juce::MemoryBlock mb;
+            proc->getStateInformation(mb);
+            auto xml = juce::AudioProcessor::getXmlFromBinary(mb.getData(), (int)mb.getSize());
+            CHECK(xml != nullptr, "état illisible");
+            if (xml) {
+                xml->setAttribute("loop", fb.getFullPathName());
+                juce::MemoryBlock nb;
+                juce::AudioProcessor::copyXmlToBinary(*xml, nb);
+                proc->setStateInformation(nb.getData(), (int)nb.getSize());
+                CHECK(waitFor([&] { return !proc->isLoading() && proc->trackOf(fb) == 0; }, 10000),
+                      "état avec seulement « loop » changé : la loop n'est pas chargée (%d)", proc->trackOf(fb));
+            }
         }
         proc->setPlaying(true);
 
