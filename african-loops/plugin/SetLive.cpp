@@ -1,4 +1,5 @@
 #include "SetLive.h"
+#include "AppFolder.h"
 
 #include "Lang.h"
 #include "PluginEditor.h"
@@ -9,7 +10,7 @@ using africanloops::Library;
 // ====================================================================== sets enregistrés
 
 juce::File LiveSet::folder() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("Sets");
+    return africanloops::appFolder().getChildFile("Sets");
 }
 
 juce::StringArray LiveSet::list() {

@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "AppFolder.h"
 #include "Lang.h"
 #include "Licence.h"
 
@@ -207,10 +208,10 @@ void AfricanLoopsProcessor::timerCallback() {
     // tempo changé (BPM, Ableton, Link, Double / Half) : la loop entière est préparée au nouveau tempo, hors du
     // fil audio ; en attendant, elle suit déjà le tempo en douceur, puis la nouvelle version prend le relais
     kickStretch();
-    const bool full = raw.link->load() > 0.5f;
-    // dans Ableton (ou un autre logiciel hôte) avec PRESET : Link sert seulement à donner le tempo
-    // de la loop à Ableton ; la lecture, elle, suit le Play et les mesures d'Ableton
-    const bool push = !full && isInHost() && raw.presetBpm->load() > 0.5f;
+    // Le DAW reste toujours le maître : African Loops ne lui impose jamais son tempo. Le bouton LINK (dans un DAW
+    // seulement) fait suivre à African Loops le tempo, le Play et les mesures du DAW (voir processBlock) ;
+    // le réseau Ableton Link n'est plus utilisé (ni dans le DAW, ni dans le logiciel seul).
+    const bool full = false, push = false;
     link.setEnabled(full || push);
     const bool on = full && link.isEnabled();
     if (on && !linkOn.load()) lastBpmParam = raw.bpm->load();  // on vient d'activer Link
@@ -330,6 +331,13 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     // PRESET : le tempo de la loop de la tranche choisie, pour TOUTES les tranches (elles restent ensemble)
     if (s.presetBPM && !sync && loopBpm.load() > 0) {
         s.globalBPM = loopBpm.load();
+        s.presetBPM = false;
+    }
+    // LINK (dans un DAW) : toutes les loops prennent le tempo du DAW, calées sur son Play et ses mesures
+    const bool followDaw = sync && raw.link->load() > 0.5f;
+    followingDaw.store(followDaw);
+    if (followDaw) {
+        s.globalBPM = hostBpm;
         s.presetBPM = false;
     }
     const int feelIdx = (int)raw.feel->load();
@@ -845,8 +853,7 @@ juce::String AfricanLoopsProcessor::loadError() const {
 
 // dossier de loops partagé : le dernier choisi (logiciel seul ou plugin) sert à tout nouveau projet
 static juce::File lastFolderFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("African Loops").getChildFile("dernier_dossier.txt");
+    return africanloops::appFolder().getChildFile("dernier_dossier.txt");
 }
 
 void AfricanLoopsProcessor::openFolder(const juce::File& dir) {
@@ -879,8 +886,7 @@ void AfricanLoopsProcessor::openFolder(const juce::File& dir) {
 // toute la dernière session (loops des 8 tranches, mixer, tempo, effets, dossier) : un nouveau projet,
 // le plugin comme le logiciel seul, s'ouvre avec ce que tu avais en fermant
 static juce::File lastSessionFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("African Loops").getChildFile("derniere_session.xml");
+    return africanloops::appFolder().getChildFile("derniere_session.xml");
 }
 
 void AfricanLoopsProcessor::saveLastSession() {
@@ -1179,8 +1185,7 @@ void AfricanLoopsProcessor::setStateInformation(const void* data, int size) {
 // ------------------------------------------------------------------ setups
 
 juce::File AfricanLoopsProcessor::setupsFolder() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("African Loops").getChildFile("Setups");
+    return africanloops::appFolder().getChildFile("Setups");
 }
 
 namespace {
@@ -1415,7 +1420,7 @@ void AfricanLoopsProcessor::stopRecording() {
 // ====================================================================== décompte aux baguettes
 
 static juce::File countInFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("decompte.txt");
+    return africanloops::appFolder().getChildFile("decompte.txt");
 }
 
 bool AfricanLoopsProcessor::countInTrimSaved() { return countInFile().loadFileAsString().trim() != "0"; }

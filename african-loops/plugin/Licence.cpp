@@ -1,4 +1,5 @@
 #include "Licence.h"
+#include "AppFolder.h"
 
 #include "Lang.h"
 
@@ -66,6 +67,8 @@ juce::Array<juce::File> Licence::dirs() const {
     d.add(juce::File("/Library/Application Support/JB Praise/African Loops"));
 #endif
     d.add(juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("Licence"));
+    // le vrai dossier de l'utilisateur, même quand le logiciel hôte enferme le plugin (Mac) : licence partagée
+    d.addIfNotAlreadyThere(africanloops::appFolder().getChildFile("Licence"));
     return d;
 }
 

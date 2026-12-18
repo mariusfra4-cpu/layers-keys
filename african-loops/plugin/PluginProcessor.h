@@ -87,6 +87,7 @@ public:
     int linkPeers() const { return peerCount.load(); }
     // Dans un logiciel hôte avec PRESET allumé : le tempo de chaque loop est envoyé à Ableton par Link
     bool isTempoPushActive() const { return linkPush.load(); }
+    bool isFollowingDaw() const { return followingDaw.load(); }  // LINK : calé sur le tempo du DAW
     bool isInHost() const { return wrapperType != wrapperType_Standalone; }
     double displayedBPM() const { return shownBPM.load(); }
     double playheadPosition() const { auto* l = lane(target.load()); return l ? l->position() : 0; }
@@ -267,7 +268,7 @@ private:
     int launchedSlot = 0;
     int licenceTicks = 0;
     LinkSync link;
-    std::atomic<bool> linkOn{false}, linkPush{false};
+    std::atomic<bool> linkOn{false}, linkPush{false}, followingDaw{false};
     std::atomic<int> autoMeterValue{-1};   // mesure de la loop chargée, posée sur la signature (signature automatique)
     std::atomic<bool> meterStale{false};   // signature pas encore mise à jour (fil de l'interface)
     double pushedBpm = 0;  // minuterie : dernier tempo de loop envoyé à Ableton

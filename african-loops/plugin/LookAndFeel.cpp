@@ -1,4 +1,5 @@
 #include "LookAndFeel.h"
+#include "AppFolder.h"
 
 #include "ALFonts.h"
 #include "Lang.h"
@@ -16,7 +17,7 @@ juce::Typeface::Ptr jost(bool bold) {
 
 namespace {
 juce::File textSizeFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops").getChildFile("taille-ecritures.txt");
+    return africanloops::appFolder().getChildFile("taille-ecritures.txt");
 }
 std::atomic<int>& sizeState() {
     static std::atomic<int> s{juce::jlimit(0, 2, textSizeFile().loadFileAsString().trim().getIntValue())};

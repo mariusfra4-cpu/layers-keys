@@ -674,50 +674,18 @@ int main(int argc, char** argv) {
         audio2.reset();
         ed2.reset();
     }
-    // Ableton Link : deux logiciels Link dans le même ordinateur
+    // logiciel seul : pas de Link (même si un vieux réglage l'avait allumé)
     {
-        LinkSync other;
-        other.setEnabled(true);
         auto proc3 = std::make_unique<AfricanLoopsProcessor>();
         proc3->setPlayConfigDetails(0, 2, 48000, 512);
         proc3->prepareToPlay(48000, 512);
         setParam(*proc3, ids::link, 1);
-        CHECK(waitFor([&] { return proc3->isLinkActive(); }, 3000), "Link ne s'active pas");
-        auto audio3 = std::make_unique<AudioThread>(*proc3, 512);
-        const bool found = waitFor([&] { return proc3->linkPeers() >= 1 && other.peers() >= 1; }, 8000);
-        std::printf("Ableton Link : %s\n", found ? "les deux logiciels se voient" : "pas de réseau local ici (normal dans ce serveur)");
-        proc3->loadLoopAsync(dir.getChildFile("Afrobeats/Lagos Street.wav"));
-        waitFor([&] { return !proc3->isLoading() && proc3->current(); }, 10000);
-        waitFor([] { return false; }, 300);
-        // la loop impose son tempo à toute la session Link
-        CHECK(std::abs(proc3->displayedBPM() - 104) < 0.05, "Link : le tempo affiché n'est pas celui de la loop (%.2f)", proc3->displayedBPM());
-        if (found) {
-            CHECK(waitFor([&] { return std::abs(other.audioState(4, 0).tempo - 104) < 0.05; }, 3000),
-                  "Link : l'autre logiciel n'a pas pris le tempo de la loop (%.2f)", other.audioState(4, 0).tempo);
-            // départ demandé par l'autre logiciel → on joue, calés sur sa mesure
-            other.audioRequestPlay(true, 4, 0);
-            CHECK(waitFor([&] { return proc3->isPlaying(); }, 3000), "Link : le départ d'Ableton n'est pas suivi");
-            other.audioRequestPlay(false, 4, 0);
-            CHECK(waitFor([&] { return !proc3->isPlaying(); }, 3000), "Link : l'arrêt d'Ableton n'est pas suivi");
-        }
-        // départ demandé ici : silence jusqu'à la prochaine mesure, puis la loop
-        proc3->setPlaying(true);
-        CHECK(waitFor([&] { return proc3->isPlaying(); }, 3000), "Link : Play ne démarre pas");
-        audio3->take();
-        waitFor([] { return false; }, 2500);
-        CHECK(audio3->take() > 1 && audio3->bad == 0, "Link : pas de son après le départ");
-        // la mesure 3/4 avec Link : toujours du son valide
-        setParam(*proc3, ids::signature, 1);
-        waitFor([] { return false; }, 800);
-        CHECK(audio3->take() > 1 && audio3->bad == 0, "Link en 3/4 : pas de son");
-        proc3->setPlaying(false);
-        setParam(*proc3, ids::link, 0);
-        CHECK(waitFor([&] { return !proc3->isLinkActive(); }, 3000), "Link ne se désactive pas");
-        audio3.reset();
+        waitFor([] { return false; }, 500);
+        CHECK(!proc3->isLinkActive() && !proc3->isTempoPushActive() && !proc3->isFollowingDaw(), "logiciel seul : Link ne doit pas s'activer");
     }
 
     // dans Ableton : Play / Stop d'Ableton suivis même fenêtre fermée, lecture calée sur ses mesures,
-    // et avec PRESET, Ableton (par Link) prend le tempo de la loop
+    // le DAW reste maître : jamais de tempo imposé au DAW ; LINK = les loops prennent le tempo du DAW
     {
         struct FakeHost : juce::AudioPlayHead {
             std::atomic<double> bpm{120}, ppq{0};
@@ -756,19 +724,22 @@ int main(int argc, char** argv) {
         CHECK(run(100) > 0.01f, "Play d'Ableton : le plugin (fenêtre fermée) ne joue pas");
         // PRESET allumé : la loop joue à SON tempo (104), même si Ableton est à 120
         CHECK(std::abs(p->displayedBPM() - 104) < 0.01, "PRESET : la loop ne joue pas à son tempo : %.2f", p->displayedBPM());
-        CHECK(waitFor([&] { return p->isTempoPushActive(); }, 2000), "PRESET dans Ableton : le tempo n'est pas envoyé");
-        const bool found = waitFor([&] { return p->linkPeers() >= 1; }, 8000);
-        if (found) {
-            CHECK(waitFor([&] { return std::abs(ableton.audioState(4, 0).tempo - 104) < 0.05; }, 4000),
-                  "Ableton n'a pas pris le tempo de la loop (%.2f)", ableton.audioState(4, 0).tempo);
-            // nouvelle loop : Ableton prend son tempo
-            p->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
-            waitFor([&] { return !p->isLoading() && p->current() && p->current()->file.getFileName() == "Praise Drums.wav"; }, 10000);
-            CHECK(waitFor([&] { return std::abs(ableton.audioState(4, 0).tempo - 72) < 0.05; }, 4000),
-                  "nouvelle loop : Ableton n'a pas pris son tempo (%.2f)", ableton.audioState(4, 0).tempo);
-        } else {
-            std::printf("Link (Ableton simulé) : pas de réseau local ici\n");
-        }
+        waitFor([] { return false; }, 1500);
+        CHECK(!p->isTempoPushActive() && !p->isLinkActive() && ableton.peers() == 0, "le plugin ne doit jamais imposer son tempo au DAW");
+        // LINK : la loop prend le tempo d'Ableton (120), même avec PRESET, calée sur ses mesures
+        setParam(*p, ids::link, 1);
+        run(20);
+        CHECK(p->isFollowingDaw() && std::abs(p->displayedBPM() - 120) < 0.01, "LINK : la loop ne prend pas le tempo du DAW (%.2f)", p->displayedBPM());
+        host.bpm = 95;
+        run(20);
+        CHECK(std::abs(p->displayedBPM() - 95) < 0.01, "LINK : changement de tempo du DAW non suivi (%.2f)", p->displayedBPM());
+        CHECK(run(50) > 0.01f, "LINK : pas de son");
+        host.bpm = 120;
+        setParam(*p, ids::link, 0);
+        run(20);
+        CHECK(!p->isFollowingDaw() && std::abs(p->displayedBPM() - 104) < 0.01, "LINK éteint : PRESET doit revenir au tempo de la loop (%.2f)", p->displayedBPM());
+        p->loadLoopAsync(dir.getChildFile("Worship/Praise Drums.wav"));
+        waitFor([&] { return !p->isLoading() && p->current() && p->current()->file.getFileName() == "Praise Drums.wav"; }, 10000);
         // HOST éteint (vieux projet) : le Play d'Ableton reste suivi
         setParam(*p, ids::syncHost, 0);
         host.playing = false;

@@ -814,11 +814,11 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         buttonAtts.push_back(std::make_unique<ButtonAtt>(p.params, id, *b));
     }
     presetBpm.setLed(true);
-    presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : chaque loop joue à son propre tempo, aussi à l'enregistrement et à l'export (Ableton suit en direct par Link)")
+    presetBpm.setTooltip(proc.isInHost() ? juce::String::fromUTF8("Allumé : chaque loop joue à son propre tempo (LINK allumé : le tempo du DAW)")
                                          : juce::String::fromUTF8("Allumé : la loop joue à son tempo d'origine"));
     hostSync.setTooltip(juce::String::fromUTF8("Allumé : suit le tempo et la lecture de votre logiciel de musique"));
-    linkButton.setTooltip(juce::String::fromUTF8("Ableton Link : Ableton et les autres logiciels Link prennent le tempo de "
-                                                 "chaque loop, avec les mêmes mesures et le départ ensemble"));
+    linkButton.setTooltip(juce::String::fromUTF8("LINK : les loops prennent le tempo de votre DAW et suivent son Play et ses mesures"));
+    linkButton.setVisible(proc.isInHost());  // le logiciel seul n'a pas de DAW à suivre
     masterFx.setTooltip(juce::String::fromUTF8("Égaliseur, compresseur et limiteur du mix (ouvre la page)"));
     sendFx.setTooltip(juce::String::fromUTF8("Réverbération et envoi de chaque piste (ouvre la page)"));
     modFx.setTooltip(juce::String::fromUTF8("Chorus, flanger, phaser, trémolo et écho (ouvre la page)"));
@@ -1197,7 +1197,7 @@ void AfricanLoopsEditor::timerCallback() {
         shownMaster = mv;
         face.repaint(master.getBounds());
     }
-    if (const int peers = proc.isLinkActive() || proc.isTempoPushActive() ? proc.linkPeers() + (proc.isTempoPushActive() ? 1000 : 0) : -1;
+    if (const int peers = proc.isFollowingDaw() ? -2 : proc.isLinkActive() || proc.isTempoPushActive() ? proc.linkPeers() + (proc.isTempoPushActive() ? 1000 : 0) : -1;
         synced != wasSynced || peers != shownPeers) {
         wasSynced = synced;
         shownPeers = peers;
@@ -1280,6 +1280,8 @@ void AfricanLoopsEditor::Face::paint(juce::Graphics& g) {
         const int n = ed.proc.linkPeers();
         status << TR("  -  Ableton Link : ") << (n == 0 ? TR("en attente d'un autre logiciel")
                                                                             : juce::String(n) + (n > 1 ? TR(" logiciels") : TR(" logiciel")));
+    } else if (ed.proc.isFollowingDaw()) {
+        status << TR("  -  LINK : au tempo du DAW");
     } else if (ed.proc.isHostSynced()) {
         status << TR("  -  calé sur le logiciel hôte");
     }

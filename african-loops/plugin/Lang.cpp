@@ -1,5 +1,6 @@
 // Langue de l'interface. Fichier de traductions : français → anglais, espagnol, portugais.
 #include "Lang.h"
+#include "AppFolder.h"
 
 #include <juce_core/juce_core.h>
 
@@ -123,6 +124,9 @@ const Row kRows[] = {
     {"Renommer le setup", {"Rename setup", "Renombrar el setup", "Renomear o setup"}},
     {" Hz  -  8 pistes", {" Hz  -  8 tracks", " Hz  -  8 pistas", " Hz  -  8 faixas"}},
     {"  -  Ableton Link : ", {"  -  Ableton Link: ", "  -  Ableton Link: ", "  -  Ableton Link: "}},
+    {"  -  LINK : au tempo du DAW", {"  -  LINK: at the DAW's tempo", "  -  LINK: al tempo del DAW", "  -  LINK: no andamento da DAW"}},
+    {"LINK : les loops prennent le tempo de votre DAW et suivent son Play et ses mesures", {"LINK: the loops take your DAW's tempo and follow its Play and bars", "LINK: los loops toman el tempo de tu DAW y siguen su Play y sus compases", "LINK: os loops pegam o andamento da sua DAW e seguem o Play e os compassos dela"}},
+    {"Allumé : chaque loop joue à son propre tempo (LINK allumé : le tempo du DAW)", {"On: each loop plays at its own tempo (LINK on: the DAW's tempo)", "Encendido: cada loop suena a su propio tempo (LINK encendido: el tempo del DAW)", "Aceso: cada loop toca no seu próprio andamento (LINK aceso: o andamento da DAW)"}},
     {"en attente d'un autre logiciel", {"waiting for another app", "esperando otra app", "aguardando outro app"}},
     {" logiciels", {" apps", " apps", " apps"}},
     {" logiciel", {" app", " app", " app"}},
@@ -374,8 +378,7 @@ const Table& table() {
 }
 
 juce::File settingsFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("African Loops")
+    return africanloops::appFolder()
         .getChildFile("langue.txt");
 }
 
