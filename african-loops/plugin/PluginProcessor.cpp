@@ -40,7 +40,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
     p.push_back(std::make_unique<APF>(PID{ids::bpm, 1}, "Global BPM", juce::NormalisableRange<float>(40.f, 240.f, 0.01f), 120.f));
     p.push_back(std::make_unique<APB>(PID{ids::presetBpm, 1}, "Preset BPM", true));
     p.push_back(std::make_unique<APB>(PID{ids::syncHost, 1}, "Sync Host", true));
-    p.push_back(std::make_unique<APB>(PID{ids::link, 1}, "Ableton Link", false));
+    p.push_back(std::make_unique<APB>(PID{ids::link, 1}, "Ableton Link", true));
     p.push_back(std::make_unique<APB>(PID{ids::masterFx, 1}, "Master FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::sendFx, 1}, "Send FX", false));
     p.push_back(std::make_unique<APB>(PID{ids::modFx, 1}, "Mod FX", false));
@@ -906,6 +906,9 @@ void AfricanLoopsProcessor::useLastSessionIfNew() {
     if (stateApplied.load()) return;  // projet rouvert : il garde ce qui a été enregistré avec lui
     if (auto xml = juce::XmlDocument::parse(lastSessionFile()))
         if (xml->hasTagName(params.state.getType())) applyState(juce::ValueTree::fromXml(*xml));
+    // nouveau projet dans un DAW : les loops suivent toujours son tempo, sans rien toucher (LINK allumé)
+    if (wrapperType != wrapperType_Standalone)
+        if (auto* prm = params.getParameter(ids::link)) prm->setValueNotifyingHost(1.f);
 }
 
 void AfricanLoopsProcessor::useLastFolderIfNone() {

@@ -722,7 +722,11 @@ int main(int argc, char** argv) {
         CHECK(run(50) == 0, "le plugin joue alors qu'Ableton est arrêté");
         host.playing = true;
         CHECK(run(100) > 0.01f, "Play d'Ableton : le plugin (fenêtre fermée) ne joue pas");
-        // PRESET allumé : la loop joue à SON tempo (104), même si Ableton est à 120
+        // nouveau plugin dans un DAW : LINK déjà allumé, la loop suit le tempo du DAW sans rien toucher
+        CHECK(p->isFollowingDaw() && std::abs(p->displayedBPM() - 120) < 0.01, "plugin neuf : ne suit pas le tempo du DAW (%.2f)", p->displayedBPM());
+        setParam(*p, ids::link, 0);
+        run(20);
+        // LINK éteint, ORIGINAL allumé : la loop joue à SON tempo (104), même si Ableton est à 120
         CHECK(std::abs(p->displayedBPM() - 104) < 0.01, "PRESET : la loop ne joue pas à son tempo : %.2f", p->displayedBPM());
         waitFor([] { return false; }, 1500);
         CHECK(!p->isTempoPushActive() && !p->isLinkActive() && ableton.peers() == 0, "le plugin ne doit jamais imposer son tempo au DAW");
