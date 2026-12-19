@@ -391,7 +391,9 @@ std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats) {
     w32((uint32_t)a.rate); w32((uint32_t)a.rate * 6); w16(6); w16(24);
     if (bpm > 0) {
         s4("acid"); w32(24);
-        w32(0); w16(60); w16(0); w32(0);  // drapeaux, note de base
+        // drapeaux : note de base fournie (0x02) + étirement au tempo du projet (0x04). Sans le 0x04, Ableton, FL
+        // Studio, Cubase, Logic… prennent le fichier comme un son fixe : il ne suit pas le tempo du DAW.
+        w32(0x02 | 0x04); w16(60); w16(0); w32(0);
         w32((uint32_t)beats); w16(4); w16(4);
         float t = (float)bpm; uint32_t u; std::memcpy(&u, &t, 4); w32(u);
     }
