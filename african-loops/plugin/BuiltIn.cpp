@@ -1,5 +1,7 @@
 #include "BuiltIn.h"
 
+#include <cstring>
+
 #include "AppFolder.h"
 #include "Licence.h"
 #if __has_include("PackKey.h")
@@ -148,7 +150,11 @@ bool BuiltInPack::decode(const juce::File& f, Audio& out, juce::String& err) {
     const bool ok = keycrypto::aes256GcmDecrypt(key.data(), blob.data(), 12, blob.data() + 12, blob.size() - 12, ogg);
     keycrypto::wipe(key.data(), key.size());
     if (!ok) { err = juce::String::fromUTF8("fichier abîmé"); return false; }
-    juce::OggVorbisAudioFormat fmt;
+    // son sans perte (FLAC, qualité d'origine) ; les anciens paquets en Ogg restent lisibles
+    const bool flac = ogg.size() > 4 && std::memcmp(ogg.data(), "fLaC", 4) == 0;
+    juce::FlacAudioFormat flacFmt;
+    juce::OggVorbisAudioFormat oggFmt;
+    juce::AudioFormat& fmt = flac ? (juce::AudioFormat&)flacFmt : (juce::AudioFormat&)oggFmt;
     std::unique_ptr<juce::AudioFormatReader> reader(fmt.createReaderFor(new juce::MemoryInputStream(ogg.data(), ogg.size(), false), true));
     if (!reader || reader->lengthInSamples <= 0) { err = juce::String::fromUTF8("lecture impossible"); return false; }
     const int n = (int)std::min(reader->lengthInSamples, (juce::int64)(reader->sampleRate * kMaxSeconds));

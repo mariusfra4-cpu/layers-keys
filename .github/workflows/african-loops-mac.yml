@@ -21,6 +21,13 @@ jobs:
         shell: bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v4
+      - name: Bibliothèque de loops (morceaux de 90 Mo recollés)
+        shell: bash
+        run: |
+          if ls african-loops/pack/AfricanLoops.alpack.part* > /dev/null 2>&1; then
+            cat african-loops/pack/AfricanLoops.alpack.part* > african-loops/pack/AfricanLoops.alpack
+            ls -la african-loops/pack/AfricanLoops.alpack
+          fi
       - name: Construction (Intel + Apple Silicon)
         run: |
           cmake -S african-loops -B build -DCMAKE_BUILD_TYPE=Release -DAFRICANLOOPS_PLUGIN_TESTS=ON \

@@ -15,6 +15,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Bibliothèque de loops (morceaux de 90 Mo recollés)
+        shell: bash
+        run: |
+          if ls african-loops/pack/AfricanLoops.alpack.part* > /dev/null 2>&1; then
+            cat african-loops/pack/AfricanLoops.alpack.part* > african-loops/pack/AfricanLoops.alpack
+            ls -la african-loops/pack/AfricanLoops.alpack
+          fi
       - name: Outils
         run: |
           sudo apt-get update -q
@@ -44,6 +51,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Bibliothèque de loops (morceaux de 90 Mo recollés)
+        shell: bash
+        run: |
+          if ls african-loops/pack/AfricanLoops.alpack.part* > /dev/null 2>&1; then
+            cat african-loops/pack/AfricanLoops.alpack.part* > african-loops/pack/AfricanLoops.alpack
+            ls -la african-loops/pack/AfricanLoops.alpack
+          fi
       - name: SDK ASIO (cartes son pro, latence basse)
         shell: pwsh
         run: |
@@ -143,7 +157,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p paquet
-          cp african-loops/installer/African-Loops-Pro-Setup-1.0.0.exe paquet/
+          # version sans installation (l'installateur est publié à part)
           cp -r "build/AfricanLoopsPro_artefacts/Release/VST3/African Loops Pro.vst3" paquet/
           cp "build/AfricanLoopsPro_artefacts/Release/Standalone/African Loops Pro.exe" paquet/
           cp african-loops/INSTALLER.txt paquet/
