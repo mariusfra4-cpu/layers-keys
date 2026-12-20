@@ -224,6 +224,7 @@ static void guard(int sig, siginfo_t *si, void *uc) {
         return;
     }
 }
+static int g_noLicence = 0;  // --sans-licence : aucun son ne doit sortir
 static _Atomic float g_guardPeak = 0;
 static void *audioLoop(void *p) {
     AudioUnit au = (AudioUnit)p;
@@ -289,7 +290,6 @@ static int guardTest(AudioComponent comp, NSString *loop) {
 
 // ---------------------------------------------------------------- test principal
 // --sans-licence : machine de test sans licence (pas de démo) : le son doit rester coupé, tout le reste est vérifié
-static int g_noLicence = 0;
 static int heard(float p) { return g_noLicence ? p < 1e-3f : (p > 0.01f && p < 8.f); }
 
 int main(int argc, char **argv) {
