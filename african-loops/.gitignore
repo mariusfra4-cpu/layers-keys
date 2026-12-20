@@ -1,1 +1,5 @@
 build/
+
+# clé de la bibliothèque intégrée et paquet : seulement dans le dépôt privé
+plugin/PackKey.h
+*.alpack

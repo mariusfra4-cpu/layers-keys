@@ -96,8 +96,8 @@ LoopEditorPage::LoopEditorPage(AfricanLoopsProcessor& p) : proc(p) {
     };
     half.onClick = [this] { bpm = std::max(30.0, bpm / 2); changed(); };
     dbl.onClick = [this] { bpm = std::min(300.0, bpm * 2); changed(); };
-    bpmDown.onClick = [this] { bpm = std::max(30.0, std::round(bpm * 100 - 10) / 100); changed(); };
-    bpmUp.onClick = [this] { bpm = std::min(300.0, std::round(bpm * 100 + 10) / 100); changed(); };
+    bpmDown.onClick = [this] { bpm = std::max(30.0, std::round(bpm) - 1); changed(); };
+    bpmUp.onClick = [this] { bpm = std::min(300.0, std::round(bpm) + 1); changed(); };
     tap.onClick = [this] {
         const double t = juce::Time::getMillisecondCounterHiRes() / 1000.0;
         if (t - tapLast > 2.0) taps.clear();
@@ -479,7 +479,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
     engr("TEMPO", 300, 80);
     auto lcd = juce::Rectangle<float>(300 + 118, 58, 74, 32);
     ui::drawLcd(g, lcd, 4);
-    ui::drawGlowText(g, juce::String(bpm, 2), lcd, ui::font(15.f, true), col::amber);
+    ui::drawGlowText(g, juce::String((int)std::lround(bpm)), lcd, ui::font(15.f, true), col::amber);
     engr("MESURE", 300 + 390, 60);
     engr("LONGUEUR", 300 + 618, 86);
     ui::drawEngraved(g, TR("mesures"), {300 + 862, 64, 70, 20}, 9.f, juce::Justification::centredLeft);
@@ -490,7 +490,7 @@ void LoopEditorPage::paint(juce::Graphics& g) {
         auto in = nb.reduced(12, 0);
         juce::String right;
         if (busy()) right = TR("Analyse…");
-        else if (raw.frames() > 0) right = juce::String(bpm, 2) + " BPM  ·  " + juce::String(bars) + " " + TR("mesures") + "  ·  " +
+        else if (raw.frames() > 0) right = juce::String((int)std::lround(bpm)) + " BPM  ·  " + juce::String(bars) + " " + TR("mesures") + "  ·  " +
                                            TR("grille") + " " + juce::String(juce::roundToInt(onGrid * 100)) + " %";
         g.setFont(ui::font(11.5f, true));
         const float rw = g.getCurrentFont().getStringWidthFloat(right) + 8;
@@ -1076,7 +1076,6 @@ void SettingsPage::paint(juce::Graphics& g) {
     if (section == 6) {
         const auto st = Licence::get().status();
         juce::String t = st.state == Licence::State::Licensed ? TR("Activée sur cet ordinateur.")
-                         : st.state == Licence::State::Demo ? TR("Démo : ") + Licence::formatLeft(st.demoLeftSeconds)
                                                             : TR("Pas encore activée.");
         ui::drawGlowText(g, t + "   " + Licence::get().code(), juce::Rectangle<float>(264, (float)y + 6, 600, 24), ui::font(13.f, true), col::amber,
                          juce::Justification::centredLeft);

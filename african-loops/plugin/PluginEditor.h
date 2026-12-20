@@ -82,6 +82,12 @@ public:
     void resized() override;
     void refreshLibrary();
     void refreshTitle() { repaint(titleArea); }
+    // pendant une analyse : seulement le titre et la ligne de progression (pas toute la liste)
+    void repaintBusy(bool overlay) {
+        repaint(titleArea);
+        if (overlay) repaint(loopList.getBounds());
+        else repaint(wave.getBounds().translated(0, -14).withHeight(12));
+    }
     void chooseFolder();
     void chooseFile();
     void step(int delta);  // loop précédente / suivante (live)
@@ -108,29 +114,38 @@ private:
     juce::String getTooltipForRow(int row) override;
     void selectedRowsChanged(int row) override;
     juce::var getDragSourceDescription(const juce::SparseSet<int>& rows) override;
-    bool isRealStyle(int row) const;
+    bool isRealStyle(int row) const;  // un style du dossier du client (on peut y ranger, renommer…)
 
-    void rebuildLoops();
+    void rebuildLoops(bool scrollToCurrent = true);
     void loadRow(int row);
     juce::String selectedCategory() const;
+    juce::File fileOfRow(int row) const;
+    void toggleCurrentFavorite();
+public:
+    void updateFavButton();
+private:
+    // lignes de la liste des styles : favoris, toutes, puis les loops incluses et celles du client
+    enum Kind { kFav, kAll, kHeadPack, kPack, kHeadUser, kUser, kChooseFolder };
 
     AfricanLoopsProcessor& proc;
-    std::shared_ptr<const africanloops::Library> lib;
+    std::shared_ptr<const africanloops::Library> lib, packLib;
     juce::StringArray categories;
-    std::vector<int> categoryCounts;
+    std::vector<int> categoryCounts, catKind;
     std::vector<const africanloops::Entry*> rows;
+    std::vector<char> rowPack;  // la loop vient de la bibliothèque intégrée
     CategoryModel catModel{*this};
     StyleListBox catList{"styles", &catModel};
     juce::ListBox loopList{"loops", this};
     SearchBox search;
     ui::HwButton folderButton{"DOSSIER", ui::HwButton::Style::Plain}, fileButton{"+ FICHIER", ui::HwButton::Style::Plain},
-        styleButton{"+ STYLE", ui::HwButton::Style::Plain}, importButton{"IMPORTER", ui::HwButton::Style::Plain};
+        styleButton{"+ STYLE", ui::HwButton::Style::Plain}, favButton{"FAVORI", ui::HwButton::Style::Plain};
     WaveformView wave;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Rectangle<int> titleArea;
     bool keyboardLoad = false;
 
     friend class AfricanLoopsEditor;
+    friend struct BrowserProbe;  // tests : mesure du défilement
 };
 
 // Affichage du tempo : glisser vers le haut / le bas, double-clic pour taper.
@@ -192,6 +207,7 @@ class AfricanLoopsEditor : public juce::AudioProcessorEditor,
                            public juce::DragAndDropContainer,
                            public juce::FileDragAndDropTarget,
                            private juce::Timer {
+    friend struct BrowserProbe;  // tests
 public:
     explicit AfricanLoopsEditor(AfricanLoopsProcessor&);
     ~AfricanLoopsEditor() override;
@@ -273,7 +289,7 @@ private:
     void languageChanged();
     int shownLang = -1;
     FxPage fxPage{proc};
-    // licence : écran d'activation, temps de démo restant
+    // licence : écran d'activation (seul affiché tant qu'il n'y a pas de licence)
     LicencePanel licencePanel;
     SetLivePage setLive{proc};
     SettingsPage settingsPage{proc};
@@ -281,7 +297,6 @@ private:
     void showPage(juce::Component* page);  // PARAMÈTRES ou MODIFIER UNE LOOP par-dessus la façade (nullptr : fermer)
     ui::HwButton setLiveButton{"SET LIVE", ui::HwButton::Style::Amber};
     void showSetLive(bool on);
-    DemoBadge demoBadge;
     ui::HwButton activateBtn{"ACTIVER", ui::HwButton::Style::Amber};
     bool licenceOpenedByUser = false;
     int licenceTicks = 0;
@@ -295,6 +310,7 @@ private:
     std::vector<std::unique_ptr<ButtonAtt>> buttonAtts;
 
     int lastLibs = -1, lastLoads = -1;
+    int busyTicks = 0;
     bool wasBusy = false, wasPlaying = false, wasSynced = false, metersIdle = false;
     int shownPeers = -1;
     double shownBpm = -1;

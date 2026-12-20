@@ -190,14 +190,14 @@ void SetLivePage::resized() {
 juce::String SetLivePage::padTitle(const juce::String& path) const { return juce::File(path).getFileNameWithoutExtension(); }
 
 double SetLivePage::padBpm(const juce::String& path) const {
-    if (auto lib = proc.library())
-        if (auto* e = lib->find(path.toStdString())) return e->info.tempo.bpm;
+    std::shared_ptr<const africanloops::Library> holder;
+    if (auto* e = proc.findEntry(juce::File(path), holder)) return e->info.tempo.bpm;
     return 0;
 }
 
 juce::String SetLivePage::padStyle(const juce::String& path) const {
-    if (auto lib = proc.library())
-        if (auto* e = lib->find(path.toStdString())) return lang::tr(juce::String::fromUTF8(e->category.c_str()));
+    std::shared_ptr<const africanloops::Library> holder;
+    if (auto* e = proc.findEntry(juce::File(path), holder)) return lang::tr(juce::String::fromUTF8(e->category.c_str()));
     return {};
 }
 
@@ -205,7 +205,7 @@ void SetLivePage::launch(int row, int pad) {
     if (row < 0 || row >= (int)current.rows.size() || pad < 0 || pad >= LiveSet::kPads) return;
     const auto path = current.rows[(size_t)row].pads[(size_t)pad];
     juce::File f(path);
-    if (path.isEmpty() || !f.existsAsFile()) return;
+    if (path.isEmpty() || !AfricanLoopsProcessor::loopExists(f)) return;
     const bool stopping = proc.trackOf(f) >= 0 && proc.isPlaying();  // re-clic : elle s'arrête
     proc.requestLiveSlot(row, pad);  // enregistré par Ableton (automation « Set Live »)
     queued = stopping ? juce::String() : path;
@@ -219,14 +219,14 @@ void SetLivePage::stopAll() {
 }
 
 void SetLivePage::addFavoritesRow() {
-    auto lib = proc.library();
     LiveSet::Row r;
     r.name = TR("FAVORIS");
     int n = 0;
-    if (lib)
-        for (const auto& e : lib->entries)
-            if (e.favorite && n < LiveSet::kPads)
-                r.pads[(size_t)n++] = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(juce::String::fromUTF8(e.path.c_str())).getFullPathName();
+    for (const auto& lib : {proc.builtInLibrary(), proc.library()})
+        if (lib)
+            for (const auto& e : lib->entries)
+                if (e.favorite && n < LiveSet::kPads)
+                    r.pads[(size_t)n++] = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(juce::String::fromUTF8(e.path.c_str())).getFullPathName();
     if (n == 0) {
         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, TR("Aucune loop préférée"),
                                                TR("Mettez une étoile ★ sur vos loops dans la bibliothèque, puis recommencez."));
@@ -382,10 +382,10 @@ void SetLivePage::paintGrid(juce::Graphics& g) {
             if (waiting && blink) g.setColour(juce::Colour(0xff2a1600));
             juce::String foot = bpmShort(padBpm(path));
             if (waiting) foot = TR("À LA MESURE…");
-            else if (!f.existsAsFile()) foot = TR("FICHIER ABSENT");
+            else if (!AfricanLoopsProcessor::loopExists(f)) foot = TR("FICHIER ABSENT");
             ui::fitText(g, foot, pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
                        juce::Justification::bottomLeft);
-            if (!waiting && f.existsAsFile()) {
+            if (!waiting && AfricanLoopsProcessor::loopExists(f)) {
                 g.setColour(dark ? juce::Colour(0xff0b1a0d).withAlpha(0.7f) : col::lcdDim);
                 g.setFont(ui::font(9.f));
                 ui::fitText(g, padStyle(path), pb.toNearestInt().reduced(8, 0).withTrimmedBottom(10).withTrimmedTop((int)pb.getHeight() - 26),
@@ -528,10 +528,10 @@ void SetLivePage::itemDropped(const SourceDetails& d) {
     const auto c = cellAt(d.localPosition.toInt());
     dropTarget = {};
     auto lib = proc.library();
-    if (c.pad < 0 || !lib) return repaint();
     const auto rel = d.description.toString().fromFirstOccurrenceOf("loop:", false, false);
+    if (c.pad < 0 || (!lib && !juce::File::isAbsolutePath(rel))) return repaint();
     current.rows[(size_t)c.row].pads[(size_t)c.pad] =
-        juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(rel).getFullPathName();
+        juce::File::isAbsolutePath(rel) ? rel : juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(rel).getFullPathName();
     changed();
 }
 

@@ -12,7 +12,7 @@ LicencePanel::LicencePanel() {
     key.setTextToShowWhenEmpty("XXXXXXXX-XXXXXXXX-XXXXXXXX-...", col::lcdDim.withAlpha(0.5f));
     key.setColour(juce::TextEditor::textColourId, col::lcdText);
     key.onReturnKey = [this] { activate.triggerClick(); };
-    for (auto* c : std::initializer_list<juce::Component*>{&key, &copy, &paste, &activate, &demo, &close}) addAndMakeVisible(c);
+    for (auto* c : std::initializer_list<juce::Component*>{&key, &copy, &paste, &activate}) addAndMakeVisible(c);
     activate.setToggleState(true, juce::dontSendNotification);  // bouton allumé
     copy.onClick = [this] {
         juce::SystemClipboard::copyTextToClipboard(Licence::get().code());
@@ -33,25 +33,11 @@ LicencePanel::LicencePanel() {
         messageOk = true;
         if (onDone) onDone();
     };
-    demo.onClick = [this] {
-        Licence::get().startDemo();
-        if (onDone) onDone();
-    };
-    close.onClick = [this] {
-        if (onDone) onDone();
-    };
 }
 
 juce::Rectangle<int> LicencePanel::box() const { return getLocalBounds().withSizeKeepingCentre(700, 540); }
 
-void LicencePanel::refresh(const Licence::Status& st) {
-    demoAvailable = !st.demoUsed;
-    demoEnded = st.demoUsed && st.state == Licence::State::Locked;
-    closable = st.state != Licence::State::Locked;
-    demo.setVisible(demoAvailable);
-    close.setVisible(closable);
-    repaint();
-}
+void LicencePanel::refresh(const Licence::Status&) { repaint(); }
 
 void LicencePanel::resized() {
     auto b = box();
@@ -60,12 +46,12 @@ void LicencePanel::resized() {
     key.setBounds(x, b.getY() + 248, w - 122, 42);
     paste.setBounds(x + w - 110, b.getY() + 248, 110, 42);
     activate.setBounds(b.getCentreX() - 150, b.getY() + 316, 300, 46);
-    demo.setBounds(b.getX() + 46, b.getY() + 420, 220, 40);
-    close.setBounds(b.getRight() - 46, b.getY() + 12, 32, 30);
 }
 
 void LicencePanel::paint(juce::Graphics& g) {
-    g.fillAll(juce::Colours::black.withAlpha(0.8f));
+    // fond plein : sans licence, rien de la façade n'est visible
+    g.setGradientFill(juce::ColourGradient(juce::Colour(0xff1d1c1a), 0, 0, juce::Colour(0xff0e0d0c), 0, (float)getHeight(), false));
+    g.fillAll();
     auto b = box().toFloat();
     g.setColour(juce::Colours::black.withAlpha(0.6f));
     g.fillRoundedRectangle(b.translated(0, 10).expanded(6), 16);
@@ -95,12 +81,6 @@ void LicencePanel::paint(juce::Graphics& g) {
         g.setFont(ui::font(14.f));
         ui::fitText(g, text, juce::Rectangle<float>(tx, y, b.getRight() - tx - 40, 26), juce::Justification::centredLeft, true);
     };
-    if (demoEnded) {
-        g.setColour(col::red.withAlpha(0.9f));
-        g.setFont(ui::font(12.5f, true));
-        ui::fitText(g, TR("La démo de 3 jours est terminée. Activez le logiciel pour continuer."), b.withTrimmedTop(92).withHeight(18),
-                   juce::Justification::centred);
-    }
     step(1, b.getY() + 120, TR("Envoyez ce code à JB Praise (WhatsApp, e-mail...) :"));
     auto codeBox = juce::Rectangle<float>(tx, b.getY() + 156, copy.getX() - tx - 12, 42);
     ui::drawLcd(g, codeBox, 6);
@@ -122,26 +102,12 @@ void LicencePanel::paint(juce::Graphics& g) {
     g.drawLine(x, b.getY() + 404, b.getRight() - 46, b.getY() + 404);
     g.setColour(juce::Colour(0xffa49a8a));
     g.setFont(ui::font(12.5f));
-    if (demoAvailable)
-        g.drawFittedText(TR("Pas encore de clé ? Testez tout le logiciel pendant 3 jours. Une seule fois par ordinateur."),
-                         juce::Rectangle<int>((int)x + 240, (int)b.getY() + 416, (int)b.getWidth() - 46 * 2 - 240, 48),
-                         juce::Justification::centredLeft, 2);
+    g.drawFittedText(TR("Pas encore de clé ? Envoyez votre code à JB Praise pour acheter votre licence."),
+                     juce::Rectangle<int>((int)x, (int)b.getY() + 416, (int)b.getWidth() - 46 * 2, 48),
+                     juce::Justification::centred, 2);
     g.setFont(ui::font(11.5f));
     g.drawFittedText(TR("Une clé = un ordinateur. Aucune connexion Internet n'est nécessaire.") + "\n" +
                          TR("La même clé active la version seule et le plugin."),
                      juce::Rectangle<int>((int)b.getX() + 20, (int)b.getBottom() - 62, (int)b.getWidth() - 40, 40),
                      juce::Justification::centred, 2);
-}
-
-void DemoBadge::paint(juce::Graphics& g) {
-    auto b = getLocalBounds().toFloat();
-    ui::drawLcd(g, b, 5);
-    g.setColour(juce::Colour(0xff5a3a10));
-    g.drawRoundedRectangle(b.reduced(0.5f), 5, 1);
-    const float d = 8;
-    g.setColour(col::amber.withAlpha(0.35f));
-    g.fillEllipse(12 - 3, b.getCentreY() - d / 2 - 3, d + 6, d + 6);
-    g.setColour(col::amber);
-    g.fillEllipse(12, b.getCentreY() - d / 2, d, d);
-    ui::drawGlowText(g, TR("DÉMO") + "  " + Licence::formatLeft(left) + "  -  " + TR("ACTIVER"), b.withTrimmedLeft(24), ui::font(10.5f, true), col::amber);
 }

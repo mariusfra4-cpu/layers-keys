@@ -347,7 +347,7 @@ fs::path fromUtf8(const std::string& s) { return detail::pathFromUtf8(s); }
 
 }  // namespace
 
-bool Library::save() const {
+std::string Library::toJson() const {
     std::ostringstream o;
     o << "{\n \"version\": " << kIndexVersion << ",\n \"countIn\": " << (trimCountIn() ? "true" : "false") << ",\n \"root\": " << q(root) << ",\n \"styles\": [";
     for (size_t k = 0; k < styles.size(); ++k) o << (k ? ", " : "") << q(styles[k]);
@@ -384,12 +384,16 @@ bool Library::save() const {
         o << "]}}";
     }
     o << "\n ]\n}\n";
+    return o.str();
+}
+
+bool Library::save() const {
     std::error_code ec;
     fs::path dir = fromUtf8(root), tmp = dir / (std::string(kIndexFile) + ".tmp");
     {
         std::ofstream f(tmp, std::ios::binary);
         if (!f) return false;
-        f << o.str();
+        f << toJson();
         if (!f) return false;
     }
     fs::rename(tmp, dir / kIndexFile, ec);
@@ -400,6 +404,10 @@ bool Library::loadIndex(const std::string& root, Library& out) {
     std::ifstream f(fromUtf8(root) / kIndexFile, std::ios::binary);
     if (!f) return false;
     std::string s((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return fromJson(s, root, out);
+}
+
+bool Library::fromJson(const std::string& s, const std::string& root, Library& out) {
     Parser p{s};
     Json j = p.value();
     if (!p.ok) return false;
@@ -468,7 +476,7 @@ bool Library::loadIndex(const std::string& root, Library& out) {
 }
 
 bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, Progress progress, AudioLoader loader,
-                   int threads, const std::atomic<bool>* stop) {
+                   int threads, const std::atomic<bool>* stop, std::function<void(const Library&)> partial) {
     std::error_code ec;
     fs::path root = fs::absolute(fromUtf8(rootIn), ec);
     if (ec || !fs::is_directory(root, ec)) { error = "dossier introuvable"; return false; }
@@ -527,7 +535,7 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
     std::atomic<size_t> next{0};
     std::mutex mu;
     int done = 0;
-    // Ce qui est analysé est gardé au fur et à mesure (toutes les 3 secondes) : si le logiciel ou le plugin
+    // Ce qui est analysé est gardé au fur et à mesure (toutes les 2 secondes) : si le logiciel ou le plugin
     // est fermé en pleine analyse, rien n'est perdu, la suite reprend là où elle s'est arrêtée.
     std::vector<char> finished(lib.entries.size(), 1);
     for (size_t i : todo) finished[i] = 0;
@@ -548,6 +556,7 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
             snap.entries.push_back(std::move(e));
         }
         snap.save();
+        if (partial) partial(snap);  // affichage au fur et à mesure (loops pas encore analysées : size = -1)
         lastSave = std::chrono::steady_clock::now();
     };
     auto stopped = [&] { return stop && stop->load(); };
@@ -566,7 +575,7 @@ bool Library::scan(const std::string& rootIn, Library& lib, std::string& error, 
             std::lock_guard<std::mutex> lk(mu);
             ++done;
             finished[todo[j]] = 1;
-            if (std::chrono::steady_clock::now() - lastSave > std::chrono::seconds(3)) savePartial();
+            if (std::chrono::steady_clock::now() - lastSave > std::chrono::seconds(2)) savePartial();
             if (progress) progress(done, (int)todo.size(), e.path);
         }
     };
@@ -595,9 +604,19 @@ const Entry* Library::find(const std::string& absolutePath) const {
     fs::path p = fs::absolute(fromUtf8(absolutePath), ec), r = fs::absolute(fromUtf8(root), ec);
     const std::string rel = toUtf8(p.lexically_relative(r));
     if (rel.empty() || rel.rfind("..", 0) == 0) return nullptr;
+    if (byPath.size() == entries.size() && !entries.empty()) {
+        auto it = byPath.find(rel);
+        return it != byPath.end() && it->second < entries.size() && entries[it->second].path == rel ? &entries[it->second] : nullptr;
+    }
     for (const auto& e : entries)
         if (e.path == rel) return &e;
     return nullptr;
+}
+
+void Library::buildIndex() {
+    byPath.clear();
+    byPath.reserve(entries.size());
+    for (size_t i = 0; i < entries.size(); ++i) byPath[entries[i].path] = i;
 }
 
 bool Library::upToDate(const Entry& e) const {

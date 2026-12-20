@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace africanloops {
@@ -223,12 +224,19 @@ public:
     // threads = nombre de fils de calcul (0 = la moitié des cœurs).
     static bool scan(const std::string& root, Library& out, std::string& error,
                      Progress progress = nullptr, AudioLoader loader = nullptr, int threads = 0,
-                     const std::atomic<bool>* stop = nullptr);
+                     const std::atomic<bool>* stop = nullptr,
+                     std::function<void(const Library&)> partial = nullptr);
     static bool loadIndex(const std::string& root, Library& out);
     bool save() const;
+    // l'index en texte (bibliothèque intégrée : il voyage chiffré, jamais écrit en clair)
+    std::string toJson() const;
+    static bool fromJson(const std::string& json, const std::string& root, Library& out);
 
-    // La loop de ce chemin complet, si elle fait partie de la bibliothèque.
+    // La loop de ce chemin complet, si elle fait partie de la bibliothèque (instantané après buildIndex).
     const Entry* find(const std::string& absolutePath) const;
+    // Table chemin -> loop : la recherche ne dépend plus du nombre de loops (600, 5 000…).
+    void buildIndex();
+    std::unordered_map<std::string, size_t> byPath;
     // Vrai si le fichier n'a pas changé depuis l'analyse : on peut tout réutiliser.
     bool upToDate(const Entry& e) const;
 

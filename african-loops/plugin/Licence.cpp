@@ -14,9 +14,7 @@
 #endif
 
 namespace {
-const char* kDemoSecret = "JBPraise.AfricanLoopsPro.demo.v1";
 const char* kLicFile = "licence.dat";
-const char* kDemoFile = "demo.dat";
 }  // namespace
 
 Licence& Licence::get() {
@@ -25,8 +23,6 @@ Licence& Licence::get() {
 }
 
 Licence::Licence() { status(); }
-
-juce::int64 Licence::now() const { return testNow ? testNow() : juce::Time::currentTimeMillis() / 1000; }
 
 // identifiant interne de l'ordinateur (même lecture que Layers Keys)
 juce::String Licence::machineId() {
@@ -91,45 +87,6 @@ bool Licence::readLicence() {
     return false;
 }
 
-juce::String Licence::demoMac(juce::int64 start, juce::int64 last) {
-    const std::string key = std::string(kDemoSecret) + "|" + cachedCode.toStdString();
-    const std::string msg = std::to_string(start) + "|" + std::to_string(last);
-    auto m = keycrypto::hmacSha256((const uint8_t*)key.data(), key.size(), (const uint8_t*)msg.data(), msg.size());
-    return keycrypto::toHex(m.data(), 12);
-}
-
-bool Licence::readDemo(const juce::File& dir, Demo& d) {
-    auto f = dir.getChildFile(kDemoFile);
-    if (!f.existsAsFile()) return false;
-    auto t = juce::StringArray::fromTokens(f.loadFileAsString(), true);
-    t.removeEmptyStrings();
-    d = {};
-    if (t.size() != 4 || t[0] != "ALD1" || !t[1].containsOnly("0123456789") || !t[2].containsOnly("0123456789")) return true;
-    d.start = t[1].getLargeIntValue();
-    d.last = t[2].getLargeIntValue();
-    d.ok = t[3] == demoMac(d.start, d.last);
-    return true;
-}
-
-void Licence::writeDemo(juce::int64 start, juce::int64 last) {
-    const auto content = "ALD1\n" + juce::String(start) + "\n" + juce::String(last) + "\n" + demoMac(start, last) + "\n";
-    for (const auto& d : dirs())
-        if (d.createDirectory()) d.getChildFile(kDemoFile).replaceWithText(content);
-}
-
-void Licence::startDemo() {
-    {
-        std::lock_guard<std::mutex> lk(mu);
-        if (cachedCode.isEmpty()) cachedCode = juce::String(licence::formatCode(licence::africanLoops(), machineId().toStdString()));
-        Demo d;
-        for (const auto& dir : dirs())
-            if (readDemo(dir, d)) return;  // une seule démo par ordinateur
-        const auto t = now();
-        writeDemo(t, t);
-    }
-    status();
-}
-
 juce::String Licence::activate(const juce::String& key) {
     const auto c = code();
     std::lock_guard<std::mutex> lk(mu);
@@ -166,52 +123,15 @@ Licence::Status Licence::status() {
         st.state = State::Licensed;
         return st;
     }
-    juce::int64 start = 0, last = 0;
-    bool have = false;
-    for (const auto& dir : dirs()) {
-        Demo d;
-        if (!readDemo(dir, d)) continue;
-        st.demoUsed = true;
-        if (!d.ok) {
-            st.tamper = true;
-            continue;
-        }
-        if (!have || d.start < start) start = d.start;
-        if (!have || d.last > last) last = d.last;
-        have = true;
-    }
-    if (st.tamper || !have) {
-        playing = false;
-        return st;
-    }
-    auto t = now();
-    if (last > t) t = last;  // horloge remise en arrière : on garde la dernière heure connue
-    const auto left = kDemoSeconds - (t - start);
-    if (left <= 0) {
-        playing = false;
-        return st;
-    }
-    st.state = State::Demo;
-    st.demoLeftSeconds = left;
-    playing = true;
-    if (t - last >= 60) writeDemo(start, t);  // l'horloge enregistrée avance (au plus une fois par minute)
+    playing = false;  // pas de licence : rien ne joue
     return st;
 }
 
-juce::String Licence::formatLeft(juce::int64 s) {
-    const auto m = std::max<juce::int64>(0, s) / 60;
-    const auto J = lang::tr("J"), H = lang::tr("H"), MIN = lang::tr("MIN");
-    if (m >= 24 * 60) return juce::String(m / (24 * 60)) + " " + J + " " + juce::String((m % (24 * 60)) / 60) + " " + H;
-    if (m >= 60) return juce::String(m / 60) + " " + H + " " + juce::String(m % 60).paddedLeft('0', 2);
-    return juce::String(m + 1) + " " + MIN;
-}
-
-void Licence::useFolderForTests(const juce::File& dir, const juce::String& id, std::function<juce::int64()> n) {
+void Licence::useFolderForTests(const juce::File& dir, const juce::String& id) {
     {
         std::lock_guard<std::mutex> lk(mu);
         testDir = dir;
         testMachine = id;
-        testNow = std::move(n);
         cachedCode = {};
         licensed = checked = false;
         forced = -1;

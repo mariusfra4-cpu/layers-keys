@@ -4,6 +4,7 @@
 #include "TestLoops.h"
 #include "../Lang.h"
 #include "../Licence.h"
+#include "../BuiltIn.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -71,15 +72,14 @@ static void snapshot(juce::Component& c, const juce::File& out) {
     if (os.openedOk()) png.writeImageToStream(img, os);
 }
 
+struct BrowserProbe {
+    static BrowserPanel& browser(AfricanLoopsEditor& e) { return e.browser; }
+    static juce::ListBox& loops(BrowserPanel& b) { return b.loopList; }
+    static juce::ListBox& cats(BrowserPanel& b) { return b.catList; }
+};
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
-    // --demarrer-demo : fait ce que fait le client avec le bouton « Essai » (démo de 3 jours), pour les tests du Mac
-    if (argc > 1 && juce::String(argv[1]) == "--demarrer-demo") {
-        Licence::get().startDemo();
-        const bool ok = Licence::get().canPlay();
-        std::printf("%s\n", ok ? "Démo démarrée : le son est autorisé" : "ÉCHEC : la démo n'a pas démarré");
-        return ok ? 0 : 1;
-    }
     Licence::get().forceForTests(true);  // les tests du son tournent comme avec une licence
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
     {  // on part d'une machine neuve : pas de dernière session (un nouveau projet la reprendrait)
@@ -155,7 +155,13 @@ int main(int argc, char** argv) {
         // la loop entière, telle quelle, sur la tranche choisie (pas de découpage en percussions)
         auto cur = proc->current();
         CHECK(cur && cur->stems.size() == 1 && proc->currentOf(0) == cur, "%d pistes", cur ? (int)cur->stems.size() : -1);
-        CHECK(proc->params.getRawParameterValue(ids::presetBpm)->load() > 0.5f, "PRESET doit être allumé par défaut");
+        CHECK(proc->params.getRawParameterValue(ids::presetBpm)->load() < 0.5f, "ORIGINAL doit être éteint par défaut (le tempo ne change pas avec la loop)");
+        {  // charger une autre loop ne change pas le tempo choisi
+            const float before = proc->params.getRawParameterValue(ids::bpm)->load();
+            const double shown = proc->displayedBPM();
+            CHECK(std::abs(shown - before) < 0.5, "tempo affiché %.2f au lieu du tempo choisi %.2f", shown, before);
+        }
+        setParam(*proc, ids::presetBpm, 1);  // suite du test : ORIGINAL allumé à la main
 
         // 2 bis. signature automatique : une loop en 6/8 met la signature en 6/8, une loop en 4/4 la remet en 4/4
         {
@@ -725,6 +731,7 @@ int main(int argc, char** argv) {
         // nouveau plugin dans un DAW : LINK déjà allumé, la loop suit le tempo du DAW sans rien toucher
         CHECK(p->isFollowingDaw() && std::abs(p->displayedBPM() - 120) < 0.01, "plugin neuf : ne suit pas le tempo du DAW (%.2f)", p->displayedBPM());
         setParam(*p, ids::link, 0);
+        setParam(*p, ids::presetBpm, 1);  // ORIGINAL allumé à la main
         run(20);
         // LINK éteint, ORIGINAL allumé : la loop joue à SON tempo (104), même si Ableton est à 120
         CHECK(std::abs(p->displayedBPM() - 104) < 0.01, "PRESET : la loop ne joue pas à son tempo : %.2f", p->displayedBPM());
@@ -834,15 +841,14 @@ int main(int argc, char** argv) {
         p->setPlayHead(nullptr);
     }
 
-    // licence : démo de 3 jours, horloge remise en arrière, fichiers modifiés, mauvaise clé, son coupé
+    // licence : pas de démo ; sans licence, rien ne joue ; mauvaise clé refusée ; licence d'un autre PC refusée
     {
         auto ld = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-licence-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));
-        juce::int64 clock = 1800000000;
         auto& L = Licence::get();
-        L.useFolderForTests(ld, "windows|0000-test", [&] { return clock; });
+        L.useFolderForTests(ld, "windows|0000-test");
         CHECK(L.code().startsWith("JBA-") && L.code().length() == 23, "code : %s", L.code().toRawUTF8());
         auto st = L.status();
-        CHECK(st.state == Licence::State::Locked && !st.demoUsed && !L.canPlay(), "au départ : verrouillé");
+        CHECK(st.state == Licence::State::Locked && !L.canPlay(), "au départ : verrouillé");
         {
             auto p = std::make_unique<AfricanLoopsProcessor>();
             p->setPlayConfigDetails(0, 2, 44100, 512);
@@ -857,48 +863,17 @@ int main(int argc, char** argv) {
                 p->processBlock(buf, midi);
                 mx = std::max(mx, buf.getMagnitude(0, 512));
             }
-            CHECK(mx == 0, "sans licence ni démo : du son sort (%.3f)", mx);
-            L.startDemo();
-            mx = 0;
-            for (int b = 0; b < 100; ++b) {
-                p->processBlock(buf, midi);
-                mx = std::max(mx, buf.getMagnitude(0, 512));
-            }
-            CHECK(mx > 0.01f, "pendant la démo : pas de son");
+            CHECK(mx == 0, "sans licence : du son sort (%.3f)", mx);
         }
-        st = L.status();
-        CHECK(st.state == Licence::State::Demo && st.demoLeftSeconds == Licence::kDemoSeconds, "démo lancée : %lld s", (long long)st.demoLeftSeconds);
-        {
-            auto p = std::make_unique<AfricanLoopsProcessor>();
-            std::unique_ptr<juce::AudioProcessorEditor> e(p->createEditor());
-            e->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
-            waitFor([] { return false; }, 300);
-            snapshot(*e, shots.getChildFile("15_demo.png"));
-        }
-        clock += 2 * 24 * 3600;
-        st = L.status();
-        CHECK(st.state == Licence::State::Demo && st.demoLeftSeconds == 24 * 3600, "après 2 jours : %lld s", (long long)st.demoLeftSeconds);
-        CHECK(Licence::formatLeft(st.demoLeftSeconds) == "1 J 0 H" || lang::current() != lang::Fr, "affichage : %s", Licence::formatLeft(st.demoLeftSeconds).toRawUTF8());
-        clock -= 5 * 24 * 3600;  // horloge remise en arrière
-        st = L.status();
-        CHECK(st.state == Licence::State::Demo && st.demoLeftSeconds <= 24 * 3600, "horloge en arrière : la démo repart (%lld s)", (long long)st.demoLeftSeconds);
-        L.startDemo();  // relancer ne remet pas à zéro
-        CHECK(L.status().demoLeftSeconds <= 24 * 3600, "la démo a été relancée à zéro");
-        clock += 10 * 24 * 3600;
-        st = L.status();
-        CHECK(st.state == Licence::State::Locked && st.demoUsed && !L.canPlay(), "démo finie : toujours ouverte");
         CHECK(L.activate("").isNotEmpty(), "clé vide acceptée");
         CHECK(L.activate("AAAAAAAA-BBBBBBBB-CCCCCCCC").isNotEmpty(), "fausse clé acceptée");
         CHECK(L.activate("2PVJM63G-KRRHQHXJ-34HS3UFF-YI4CXY7G-N5YXNCWH-CJBRLSRV-QUL4RNX6-V77XRIAN-5RHL435L-NPMVW7WT-SPNXRRYP-LXPQYXP5-CH4TICY").isNotEmpty(),
               "clé signée avec une autre clé secrète acceptée");
-        // fichiers de démo modifiés à la main : verrouillé
-        L.useFolderForTests(ld.getSiblingFile(ld.getFileName() + "-b"), "windows|0000-test-b", [&] { return clock; });
-        L.startDemo();
-        auto f = ld.getSiblingFile(ld.getFileName() + "-b").getChildFile("commun/demo.dat");
-        CHECK(f.existsAsFile(), "fichier de démo absent");
-        f.replaceWithText(f.loadFileAsString().replace(juce::String(clock), juce::String(clock + 9 * 24 * 3600)));
-        st = L.status();
-        CHECK(st.state == Licence::State::Locked && st.tamper, "démo modifiée à la main acceptée");
+        // fichier de licence copié d'un autre ordinateur : refusé (la clé est liée au code de la machine)
+        ld.getChildFile("commun").createDirectory();
+        ld.getChildFile("commun/licence.dat").replaceWithText("AL1\nJBA-AAAA-BBBB-CCCC-DDDD\nXXXXXXXX-XXXXXXXX\n");
+        L.useFolderForTests(ld, "windows|0000-test");
+        CHECK(L.status().state == Licence::State::Locked && !L.canPlay(), "licence d'un autre ordinateur acceptée");
         // l'écran d'activation s'affiche quand c'est verrouillé
         {
             auto p = std::make_unique<AfricanLoopsProcessor>();
@@ -917,8 +892,157 @@ int main(int argc, char** argv) {
             snapshot(*e, shots.getChildFile("14_licence.png"));
         }
         ld.deleteRecursively();
-        ld.getSiblingFile(ld.getFileName() + "-b").deleteRecursively();
         Licence::get().forceForTests(true);
+    }
+
+    // bibliothèque intégrée (AL_PACK = le fichier chiffré) : ouverte avec la licence, fermée sans,
+    // toutes les loops se décodent, une loop incluse joue, captures de la bibliothèque
+    if (auto* packPath = std::getenv("AL_PACK")) {
+        BuiltInPack::get().useFileForTests(juce::File(juce::String::fromUTF8(packPath)));
+        Licence::get().forceForTests(false);
+        CHECK(BuiltInPack::get().library() == nullptr, "bibliothèque intégrée ouverte sans licence");
+        Audio none;
+        juce::String noErr;
+        CHECK(!BuiltInPack::get().decode(BuiltInPack::get().root().getChildFile("Afro/x.ogg"), none, noErr), "loop incluse lue sans licence");
+        Licence::get().forceForTests(true);
+        auto lib = BuiltInPack::get().library();
+        CHECK(lib && lib->entries.size() > 300, "bibliothèque intégrée : %d loops", lib ? (int)lib->entries.size() : -1);
+        if (lib) {
+            const auto root = BuiltInPack::get().root();
+            double t0 = juce::Time::getMillisecondCounterHiRes(), worst = 0;
+            int bad = 0;
+            for (const auto& e : lib->entries) {
+                Audio a;
+                juce::String err;
+                const double s = juce::Time::getMillisecondCounterHiRes();
+                const auto f = root.getChildFile(juce::String::fromUTF8(e.path.c_str()));
+                if (!AfricanLoopsProcessor::loadAudio(f, a, err) || std::abs(a.seconds() - e.info.seconds) > 0.01) {
+                    ++bad;
+                    std::printf("  illisible : %s (%s, %.3f s / %.3f s)\n", e.path.c_str(), err.toRawUTF8(), a.seconds(), e.info.seconds);
+                }
+                worst = std::max(worst, juce::Time::getMillisecondCounterHiRes() - s);
+            }
+            CHECK(bad == 0, "%d loops incluses illisibles", bad);
+            std::printf("bibliothèque intégrée : %d loops décodées en %.1f s (la plus lente : %.0f ms)\n", (int)lib->entries.size(),
+                        (juce::Time::getMillisecondCounterHiRes() - t0) / 1000, worst);
+            auto p = std::make_unique<AfricanLoopsProcessor>();
+            p->setPlayConfigDetails(0, 2, 44100, 512);
+            p->prepareToPlay(44100, 512);
+            CHECK(waitFor([&] { return p->builtInLibrary() != nullptr; }, 10000), "bibliothèque intégrée absente du logiciel");
+            std::unique_ptr<juce::AudioProcessorEditor> e(p->createEditor());
+            e->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+            waitFor([] { return false; }, 500);
+            snapshot(*e, shots.getChildFile("21_bibliotheque_incluse.png"));
+            const Entry* afro = nullptr;
+            for (const auto& en : lib->entries)
+                if (en.category == "Afro" && !afro) afro = &en;
+            if (afro) {
+                const auto f = root.getChildFile(juce::String::fromUTF8(afro->path.c_str()));
+                const float tempo = p->params.getRawParameterValue(ids::bpm)->load();
+                p->chooseLoop(f);
+                CHECK(waitFor([&] { return !p->isLoading() && p->current() && p->current()->file == f; }, 10000), "loop incluse non chargée");
+                p->setPlaying(true);
+                juce::AudioBuffer<float> buf(2, 512);
+                juce::MidiBuffer midi;
+                float mx = 0;
+                for (int b = 0; b < 200; ++b) {
+                    p->processBlock(buf, midi);
+                    mx = std::max(mx, buf.getMagnitude(0, 512));
+                }
+                CHECK(mx > 0.01f, "loop incluse : pas de son");
+                CHECK(std::abs(p->displayedBPM() - tempo) < 0.5, "le tempo a changé en chargeant une loop : %.2f au lieu de %.2f", p->displayedBPM(), tempo);
+                waitFor([] { return false; }, 600);
+                snapshot(*e, shots.getChildFile("22_loop_incluse.png"));
+                // défilement de toute la liste (« Toutes les loops ») pendant la lecture : temps de dessin
+                if (auto* ed = dynamic_cast<AfricanLoopsEditor*>(e.get())) {
+                    auto& br = BrowserProbe::browser(*ed);
+                    BrowserProbe::cats(br).selectRow(1);
+                    waitFor([] { return false; }, 200);
+                    auto& sb = BrowserProbe::loops(br).getVerticalScrollBar();
+                    double worstMs = 0, total = 0;
+                    const int steps = 120;
+                    for (int s = 0; s < steps; ++s) {
+                        sb.setCurrentRangeStart(sb.getMaximumRangeLimit() * s / steps);
+                        const double a = juce::Time::getMillisecondCounterHiRes();
+                        juce::Image img(juce::Image::RGB, br.getWidth(), br.getHeight(), true);
+                        juce::Graphics g(img);
+                        br.paintEntireComponent(g, true);
+                        const double ms = juce::Time::getMillisecondCounterHiRes() - a;
+                        worstMs = std::max(worstMs, ms);
+                        total += ms;
+                    }
+                    std::printf("défilement de %d loops : %.1f ms par image en moyenne, %.1f ms au pire\n", BrowserProbe::loops(br).getModel()->getNumRows(),
+                                total / steps, worstMs);
+                    CHECK(total / steps < 12, "défilement trop lent : %.1f ms par image", total / steps);
+                }
+                p->setPlaying(false);
+            }
+        }
+    }
+
+    // gros dossier (AL_GROS=1) : 650 loops, affichage au fur et à mesure, interface fluide pendant et après
+    if (std::getenv("AL_GROS")) {
+        auto big = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-gros-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));
+        const char* styles[] = {"Afro", "Worship", "Highlife", "Amapiano", "Gospel", "Ndombolo", "Zouk", "Jazz"};
+        for (int i = 0; i < 650; ++i)
+            writeLoop(big.getChildFile(juce::String(styles[i % 8]) + "/Groove " + juce::String(i) + ".wav"), 80 + i % 60, 2, (unsigned)(100 + i));
+        auto p = std::make_unique<AfricanLoopsProcessor>();
+        p->setPlayConfigDetails(0, 2, 48000, 512);
+        p->prepareToPlay(48000, 512);
+        auto audio = std::make_unique<AudioThread>(*p, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> e(p->createEditor());
+        e->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+        auto* ed = dynamic_cast<AfricanLoopsEditor*>(e.get());
+        const double t0 = juce::Time::getMillisecondCounterHiRes();
+        p->scanFolderAsync(big, true);
+        double firstShown = -1, worstPaint = 0;
+        int shownDuringScan = 0;
+        while (waitFor([] { return false; }, 100), p->isScanning()) {
+            if (auto l = p->library(); l && firstShown < 0) firstShown = juce::Time::getMillisecondCounterHiRes() - t0;
+            if (auto l = p->library()) shownDuringScan = (int)l->entries.size();
+            const double a = juce::Time::getMillisecondCounterHiRes();
+            juce::Image img(juce::Image::RGB, e->getWidth(), e->getHeight(), true);
+            juce::Graphics g(img);
+            e->paintEntireComponent(g, true);
+            worstPaint = std::max(worstPaint, juce::Time::getMillisecondCounterHiRes() - a);
+            if (juce::Time::getMillisecondCounterHiRes() - t0 > 300000) break;
+        }
+        const double total = juce::Time::getMillisecondCounterHiRes() - t0;
+        waitFor([] { return false; }, 300);
+        auto l = p->library();
+        std::printf("gros dossier : %d loops analysées en %.1f s, premières loops visibles après %.1f s (%d visibles pendant l'analyse), image la plus lente %.0f ms\n",
+                    l ? (int)l->entries.size() : 0, total / 1000, firstShown / 1000, shownDuringScan, worstPaint);
+        CHECK(l && l->entries.size() == 650, "gros dossier : %d loops au lieu de 650", l ? (int)l->entries.size() : 0);
+        CHECK(firstShown > 0 && firstShown < 5000, "gros dossier : rien d'affiché pendant l'analyse");
+        CHECK(worstPaint < 100, "gros dossier : l'interface rame pendant l'analyse (%.0f ms)", worstPaint);
+        if (ed) {
+            auto& br = BrowserProbe::browser(*ed);
+            BrowserProbe::cats(br).selectRow(1);
+            waitFor([] { return false; }, 200);
+            // charger une loop tout en bas de la liste : pas d'attente
+            const int n = BrowserProbe::loops(br).getModel()->getNumRows();
+            BrowserProbe::loops(br).scrollToEnsureRowIsOnscreen(n - 1);
+            auto& sb = BrowserProbe::loops(br).getVerticalScrollBar();
+            double worstMs = 0, sum = 0;
+            const int steps = 120;
+            for (int s = 0; s < steps; ++s) {
+                sb.setCurrentRangeStart(sb.getMaximumRangeLimit() * s / steps);
+                const double a = juce::Time::getMillisecondCounterHiRes();
+                juce::Image img(juce::Image::RGB, br.getWidth(), br.getHeight(), true);
+                juce::Graphics g(img);
+                br.paintEntireComponent(g, true);
+                const double ms = juce::Time::getMillisecondCounterHiRes() - a;
+                worstMs = std::max(worstMs, ms);
+                sum += ms;
+            }
+            std::printf("gros dossier : défilement de %d loops, %.1f ms par image en moyenne, %.1f ms au pire\n", n, sum / steps, worstMs);
+            CHECK(sum / steps < 12, "gros dossier : défilement trop lent");
+            snapshot(*e, shots.getChildFile("23_gros_dossier.png"));
+        }
+        e.reset();
+        audio.reset();
+        p.reset();
+        big.deleteRecursively();
     }
 
     // temps de chargement d'une loop, étape par étape (si demandé)

@@ -70,6 +70,12 @@ target_link_libraries(africanloops-analyse PRIVATE AfricanLoopsCore)
 if(MSVC)
   target_compile_options(africanloops-analyse PRIVATE /utf-8)
 endif()
+# Outil de fabrication de la bibliothèque intégrée (jamais livré)
+# (seulement là où se trouve la clé, plugin/PackKey.h)
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/plugin/PackKey.h)
+  add_executable(africanloops-pack tools/packtool.cpp)
+  target_link_libraries(africanloops-pack PRIVATE AfricanLoopsCore AfricanLoopsLicence)
+endif()
 
 # ------------------------------------------------------------------ plugin
 # Plugin VST3 / AU / logiciel autonome, construit avec JUCE.
@@ -139,7 +145,7 @@ if(AFRICANLOOPS_PLUGIN)
     plugin/PluginEditor.cpp
     plugin/LookAndFeel.cpp
     plugin/LinkSync.cpp
-    plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/SetLive.cpp plugin/Settings.cpp
+    plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/BuiltIn.cpp plugin/SetLive.cpp plugin/Settings.cpp
     plugin/AudioOut.cpp plugin/StandaloneAudio.cpp)
 
   # ASIO (Windows) : pilotes des cartes son externes, avec le kit ASIO de Steinberg (-DASIO_SDK_DIR=…)
@@ -191,7 +197,7 @@ if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_PLUGIN_TESTS)
     plugin/PluginEditor.cpp
     plugin/LookAndFeel.cpp
     plugin/LinkSync.cpp
-    plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/SetLive.cpp plugin/Settings.cpp plugin/AudioOut.cpp)
+    plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/BuiltIn.cpp plugin/SetLive.cpp plugin/Settings.cpp plugin/AudioOut.cpp)
   target_compile_definitions(AfricanLoopsPluginTests PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_MODAL_LOOPS_PERMITTED=1
     JUCE_STANDALONE_APPLICATION=1)
@@ -213,7 +219,7 @@ if(AFRICANLOOPS_PLUGIN AND AFRICANLOOPS_PLUGIN_TESTS)
     target_compile_options(AfricanLoopsTour PRIVATE /utf-8)
   endif()
   target_sources(AfricanLoopsTour PRIVATE
-    plugin/tests/Tour.cpp plugin/PluginProcessor.cpp plugin/PluginEditor.cpp plugin/LookAndFeel.cpp plugin/LinkSync.cpp plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/SetLive.cpp plugin/Settings.cpp plugin/AudioOut.cpp)
+    plugin/tests/Tour.cpp plugin/PluginProcessor.cpp plugin/PluginEditor.cpp plugin/LookAndFeel.cpp plugin/LinkSync.cpp plugin/Effects.cpp plugin/FxPage.cpp plugin/Lang.cpp plugin/Licence.cpp plugin/LicencePanel.cpp plugin/BuiltIn.cpp plugin/SetLive.cpp plugin/Settings.cpp plugin/AudioOut.cpp)
   target_compile_definitions(AfricanLoopsTour PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_STANDALONE_APPLICATION=1)
   target_link_libraries(AfricanLoopsTour PRIVATE

@@ -13,7 +13,7 @@ juce::String fileStem(const std::string& path) {
 
 juce::String bpmText(double bpm) {
     if (bpm <= 0) return "--";
-    return std::abs(bpm - std::round(bpm)) < 0.005 ? juce::String((int)std::lround(bpm)) : juce::String(bpm, 2);
+    return juce::String((int)std::lround(bpm));  // toujours sans décimales
 }
 
 void setParam(AfricanLoopsProcessor& p, const juce::String& id, float plainValue) {
@@ -150,23 +150,52 @@ BrowserPanel::BrowserPanel(AfricanLoopsProcessor& p) : proc(p), wave(p) {
     addAndMakeVisible(fileButton);
     styleButton.setTooltip(juce::String::fromUTF8("Créer un nouveau style"));
     styleButton.onClick = [this] { newStyle(); };
-    importButton.setTooltip(juce::String::fromUTF8("Copier des loops (WAV, MP3) dans un style"));
-    importButton.onClick = [this] { chooseImport(); };
+    favButton.setTooltip(juce::String::fromUTF8("Ajouter la loop qui joue à vos favoris (ou l'en retirer)"));
+    favButton.onClick = [this] { toggleCurrentFavorite(); };
     addAndMakeVisible(styleButton);
-    addAndMakeVisible(importButton);
+    addAndMakeVisible(favButton);
     addAndMakeVisible(wave);
     loopList.setMultipleSelectionEnabled(false);
     catList.canDrop = [this](int row) { return isRealStyle(row); };
     catList.onDrop = [this](int row, const juce::String& path) {
-        if (isRealStyle(row)) proc.setCategory(path, categories[row]);
+        // seulement les loops du dossier du client (chemin complet -> chemin dans le dossier)
+        if (!isRealStyle(row) || !lib) return;
+        const juce::File root(juce::String::fromUTF8(lib->root.c_str())), f(path);
+        if (f.isAChildOf(root)) proc.setCategory(f.getRelativePathFrom(root).replaceCharacter('\\', '/'), categories[row]);
     };
     refreshLibrary();
 }
 
 juce::String BrowserPanel::favoritesLabel() { return TR("★ Favoris"); }
 
-// ligne 0 : Favoris, ligne 1 : toutes les loops, ensuite les vrais styles
-bool BrowserPanel::isRealStyle(int row) const { return row >= 2 && row < categories.size(); }
+// ligne 0 : Favoris, ligne 1 : toutes les loops, puis « AFRICAN LOOPS » (incluses) et « MES LOOPS » (dossier)
+bool BrowserPanel::isRealStyle(int row) const { return row >= 0 && row < (int)catKind.size() && catKind[(size_t)row] == kUser; }
+
+juce::File BrowserPanel::fileOfRow(int row) const {
+    if (row < 0 || row >= (int)rows.size()) return {};
+    const auto& L = rowPack[(size_t)row] ? packLib : lib;
+    if (!L) return {};
+    return juce::File(juce::String::fromUTF8(L->root.c_str())).getChildFile(juce::String::fromUTF8(rows[(size_t)row]->path.c_str()));
+}
+
+void BrowserPanel::toggleCurrentFavorite() {
+    auto c = proc.current();
+    if (!c) return;
+    std::shared_ptr<const Library> holder;
+    if (const Entry* e = proc.findEntry(c->file, holder))
+        proc.setFavorite(juce::String::fromUTF8(e->path.c_str()), !e->favorite, AfricanLoopsProcessor::isBuiltIn(c->file));
+}
+
+void BrowserPanel::updateFavButton() {
+    bool fav = false, can = false;
+    if (auto c = proc.current()) {
+        std::shared_ptr<const Library> holder;
+        if (const Entry* e = proc.findEntry(c->file, holder)) { can = true; fav = e->favorite; }
+    }
+    favButton.setEnabled(can);
+    favButton.setButtonText(fav ? juce::String::fromUTF8("★ FAVORI") : juce::String::fromUTF8("☆ FAVORI"));
+    favButton.setToggleState(fav, juce::dontSendNotification);
+}
 
 void BrowserPanel::newStyle() {
     juce::Component::SafePointer<BrowserPanel> safe(this);
@@ -200,12 +229,12 @@ void BrowserPanel::chooseImport() {
     // aucun style choisi : on demande lequel
     juce::PopupMenu m;
     m.addSectionHeader(TR("Importer dans le style…"));
-    for (int i = 2; i < categories.size(); ++i)
-        if (categories[i] != juce::String::fromUTF8(kUncategorized)) m.addItem(100 + i, categories[i]);
+    for (int i = 0; i < categories.size(); ++i)
+        if (isRealStyle(i) && categories[i] != juce::String::fromUTF8(kUncategorized)) m.addItem(100 + i, categories[i]);
     m.addSeparator();
     m.addItem(1, TR("Nouveau style…"));
     juce::Component::SafePointer<BrowserPanel> safe(this);
-    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&importButton), [safe](int res) {
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&styleButton), [safe](int res) {
         if (!safe || res == 0) return;
         if (res >= 100) { safe->importInto(safe->categories[res - 100]); return; }
         askText(TR("Nouveau style"), TR("Nom du style :"), "", [safe](const juce::String& n) {
@@ -218,7 +247,7 @@ juce::var BrowserPanel::getDragSourceDescription(const juce::SparseSet<int>& sel
     if (sel.size() != 1) return {};
     const int r = sel[0];
     if (r < 0 || r >= (int)rows.size()) return {};
-    return "loop:" + juce::String::fromUTF8(rows[(size_t)r]->path.c_str());
+    return "loop:" + fileOfRow(r).getFullPathName();  // chemin complet (loop incluse ou du dossier)
 }
 
 void StyleListBox::itemDragMove(const SourceDetails& d) {
@@ -259,50 +288,88 @@ void BrowserPanel::chooseFile() {
 
 void BrowserPanel::refreshLibrary() {
     const auto previous = selectedCategory();
+    const int prevKind = catList.getSelectedRow() >= 0 && catList.getSelectedRow() < (int)catKind.size() ? catKind[(size_t)catList.getSelectedRow()] : -1;
     lib = proc.library();
+    packLib = proc.builtInLibrary();
     categories.clear();
     categoryCounts.clear();
-    categories.add(favoritesLabel());
-    categoryCounts.push_back(lib ? lib->favoriteCount() : 0);
-    categories.add(TR("Toutes les loops"));
-    categoryCounts.push_back(lib ? (int)lib->entries.size() : 0);
+    catKind.clear();
+    auto add = [&](const juce::String& label, int count, int kind) {
+        categories.add(label);
+        categoryCounts.push_back(count);
+        catKind.push_back(kind);
+    };
+    add(favoritesLabel(), (lib ? lib->favoriteCount() : 0) + (packLib ? packLib->favoriteCount() : 0), kFav);
+    add(TR("Toutes les loops"), (lib ? (int)lib->entries.size() : 0) + (packLib ? (int)packLib->entries.size() : 0), kAll);
+    if (packLib) {
+        add("AFRICAN LOOPS", (int)packLib->entries.size(), kHeadPack);
+        for (const auto& c : packLib->categories()) add(juce::String::fromUTF8(c.name.c_str()), c.count, kPack);
+    }
+    add(TR("MES LOOPS"), lib ? (int)lib->entries.size() : 0, kHeadUser);
     if (lib)
-        for (const auto& c : lib->categories()) {
-            categories.add(juce::String::fromUTF8(c.name.c_str()));
-            categoryCounts.push_back(c.count);
-        }
+        for (const auto& c : lib->categories()) add(juce::String::fromUTF8(c.name.c_str()), c.count, kUser);
+    else
+        add(TR("Choisir un dossier…"), 0, kChooseFolder);
     catList.updateContent();
-    int sel = previous.isEmpty() ? (catList.getSelectedRow() == 0 ? 0 : 1) : categories.indexOf(previous);
+    int sel = -1;
+    for (int i = 0; i < categories.size() && sel < 0; ++i)
+        if (catKind[(size_t)i] == prevKind && (previous.isEmpty() || categories[i] == previous)) sel = i;
     if (sel < 0) sel = 1;
     catList.selectRow(sel, true, true);
-    catList.scrollToEnsureRowIsOnscreen(sel);
-    rebuildLoops();
+    // bibliothèque mise à jour (analyse en cours, étoile…) : la liste ne saute pas, elle reste où on l'a laissée
+    const bool sameList = sel == catList.getSelectedRow() && catKind[(size_t)sel] == prevKind;
+    const int keepY = loopList.getViewport() ? loopList.getViewport()->getViewPositionY() : 0;
+    rebuildLoops(!sameList);
+    if (sameList && loopList.getViewport()) loopList.getViewport()->setViewPosition(0, keepY);
+    updateFavButton();
     repaint();
 }
 
 juce::String BrowserPanel::selectedCategory() const {
     int r = catList.getSelectedRow();
-    return isRealStyle(r) ? categories[r] : juce::String();
+    if (r < 0 || r >= (int)catKind.size()) return {};
+    return catKind[(size_t)r] == kUser || catKind[(size_t)r] == kPack ? categories[r] : juce::String();
 }
 
-void BrowserPanel::rebuildLoops() {
+void BrowserPanel::rebuildLoops(bool scrollToCurrent) {
     rows.clear();
-    if (lib) {
-        rows = lib->search(selectedCategory().toStdString(), search.getText().toStdString());
-        if (catList.getSelectedRow() == 0)  // ★ Favoris
-            rows.erase(std::remove_if(rows.begin(), rows.end(), [](const Entry* e) { return !e->favorite; }), rows.end());
+    rowPack.clear();
+    const int r = catList.getSelectedRow();
+    const int kind = r >= 0 && r < (int)catKind.size() ? catKind[(size_t)r] : kAll;
+    const std::string text = search.getText().toStdString(), cat = selectedCategory().toStdString();
+    auto take = [&](const std::shared_ptr<const Library>& L, bool pack, const std::string& category, bool favOnly) {
+        if (!L) return;
+        for (const Entry* e : L->search(category, text)) {
+            if (favOnly && !e->favorite) continue;
+            rows.push_back(e);
+            rowPack.push_back(pack ? 1 : 0);
+        }
+    };
+    switch (kind) {
+        case kFav: take(packLib, true, "", true); take(lib, false, "", true); break;
+        case kHeadPack: take(packLib, true, "", false); break;
+        case kPack: take(packLib, true, cat, false); break;
+        case kHeadUser: take(lib, false, "", false); break;
+        case kUser: take(lib, false, cat, false); break;
+        case kChooseFolder: break;
+        default: take(packLib, true, "", false); take(lib, false, "", false); break;
     }
     loopList.updateContent();
-    // garde la loop jouée en surbrillance
+    // garde la loop jouée en surbrillance (comparaison de chemins relatifs : rapide même avec 5 000 loops)
     int sel = -1;
-    if (auto c = proc.current(); c && lib)
-        for (size_t i = 0; i < rows.size(); ++i)
-            if (juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(juce::String::fromUTF8(rows[i]->path.c_str())) == c->file)
-                sel = (int)i;
+    if (auto c = proc.current()) {
+        const bool pack = AfricanLoopsProcessor::isBuiltIn(c->file);
+        const auto& L = pack ? packLib : lib;
+        if (L) {
+            const std::string rel = c->file.getRelativePathFrom(juce::File(juce::String::fromUTF8(L->root.c_str()))).replaceCharacter('\\', '/').toStdString();
+            for (size_t i = 0; i < rows.size() && sel < 0; ++i)
+                if ((rowPack[i] != 0) == pack && rows[i]->path == rel) sel = (int)i;
+        }
+    }
     keyboardLoad = false;
     if (sel >= 0) {
         loopList.selectRow(sel, true, true);
-        loopList.scrollToEnsureRowIsOnscreen(sel);  // la loop jouée reste visible
+        if (scrollToCurrent) loopList.scrollToEnsureRowIsOnscreen(sel);  // la loop jouée reste visible
     }
     else loopList.deselectAllRows();
     loopList.repaint();
@@ -322,6 +389,25 @@ void BrowserPanel::CategoryModel::paintListBoxItem(int row, juce::Graphics& g, i
         g.setColour(col::amber);
         g.drawRect(0, 0, w, h, 1);
     }
+    const int kind = row < (int)owner.catKind.size() ? owner.catKind[(size_t)row] : kAll;
+    if (kind == kHeadPack || kind == kHeadUser) {  // titre de section
+        g.setColour(kind == kHeadPack ? col::amber : col::lcdText.withAlpha(0.85f));
+        g.setFont(ui::font(10.5f, true).withExtraKerningFactor(0.12f));
+        ui::fitText(g, (kind == kHeadPack ? juce::String::fromUTF8("◆ ") : juce::String()) + owner.categories[row], 10, 0, w - 50, h,
+                    juce::Justification::centredLeft, true);
+        g.setColour(col::lcdDim);
+        ui::fitText(g, juce::String(owner.categoryCounts[(size_t)row]), w - 40, 0, 32, h, juce::Justification::centredRight);
+        g.setColour(col::line);
+        g.fillRect(8, h - 1, w - 16, 1);
+        return;
+    }
+    if (kind == kChooseFolder) {
+        g.setColour(col::lcdDim);
+        g.setFont(ui::font(11.5f));
+        ui::fitText(g, "+ " + owner.categories[row], 18, 0, w - 24, h, juce::Justification::centredLeft, true);
+        return;
+    }
+    const int indent = kind == kPack || kind == kUser ? 18 : 10;
     g.setFont(ui::font(12.f));
     g.setColour(selected ? juce::Colours::white : col::lcdText);
     if (row == 0) {
@@ -330,16 +416,18 @@ void BrowserPanel::CategoryModel::paintListBoxItem(int row, juce::Graphics& g, i
         g.setColour(selected ? juce::Colours::white : col::lcdText);
         ui::fitText(g, TR("Favoris"), 26, 0, w - 60, h, juce::Justification::centredLeft, true);
     } else {
-        ui::fitText(g, row == 1 || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], 10, 0, w - 44, h, juce::Justification::centredLeft, true);
+        ui::fitText(g, row == 1 || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], indent, 0, w - indent - 34, h, juce::Justification::centredLeft, true);
     }
     g.setColour(col::lcdDim);
     ui::fitText(g, juce::String(owner.categoryCounts[(size_t)row]), w - 40, 0, 32, h, juce::Justification::centredRight);
 }
 
 void BrowserPanel::CategoryModel::listBoxItemClicked(int row, const juce::MouseEvent& e) {
-    // clic droit sur un style : tout gérer
-    if (!e.mods.isPopupMenu()) return;
     auto& o = owner;
+    const int kind = row >= 0 && row < (int)o.catKind.size() ? o.catKind[(size_t)row] : -1;
+    if (kind == kChooseFolder) { o.chooseFolder(); return; }
+    // clic droit sur un style du dossier : tout gérer (les styles inclus ne se modifient pas)
+    if (!e.mods.isPopupMenu() || kind == kPack || kind == kHeadPack) return;
     const bool real = o.isRealStyle(row) && o.categories[row] != juce::String::fromUTF8(kUncategorized);
     const juce::String name = real ? o.categories[row] : juce::String();
     juce::PopupMenu m;
@@ -413,8 +501,9 @@ juce::String BrowserPanel::getTooltipForRow(int row) {
 }
 
 void BrowserPanel::loadRow(int row) {
-    if (!lib || row < 0 || row >= (int)rows.size()) return;
-    auto f = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(juce::String::fromUTF8(rows[(size_t)row]->path.c_str()));
+    if (row < 0 || row >= (int)rows.size()) return;
+    auto f = fileOfRow(row);
+    if (f == juce::File()) return;
     if (auto c = proc.current(); c && c->file == f) return;
     proc.chooseLoop(f);  // enregistrée par Ableton / Logic (automation « Loop »)
 }
@@ -438,19 +527,29 @@ void BrowserPanel::selectedRowsChanged(int row) {
 void BrowserPanel::listBoxItemClicked(int row, const juce::MouseEvent& e) {
     if (row < 0 || row >= (int)rows.size()) return;
     const std::string path = rows[(size_t)row]->path;
-    const bool fav = rows[(size_t)row]->favorite;
+    const bool fav = rows[(size_t)row]->favorite, pack = rowPack[(size_t)row] != 0;
     if (!e.mods.isPopupMenu()) {
         if (e.x < 22) {  // clic sur l'étoile : favori ou non, sans changer de loop
-            proc.setFavorite(juce::String::fromUTF8(path.c_str()), !fav);
+            proc.setFavorite(juce::String::fromUTF8(path.c_str()), !fav, pack);
             return;
         }
         loadRow(row);
         return;
     }
+    if (pack) {  // loop incluse : seulement les favoris
+        juce::PopupMenu pm;
+        pm.addSectionHeader(fileStem(path));
+        pm.addItem(2, fav ? TR("☆  Retirer des favoris") : TR("★  Ajouter aux favoris"));
+        juce::Component::SafePointer<BrowserPanel> safe(this);
+        pm.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&loopList), [safe, path, fav](int r) {
+            if (safe && r == 2) safe->proc.setFavorite(juce::String::fromUTF8(path.c_str()), !fav, true);
+        });
+        return;
+    }
     // clic droit : favori, ranger dans un style, montrer le fichier
     juce::PopupMenu m, into;
-    for (int i = 2; i < categories.size(); ++i)
-        into.addItem(100 + i, categories[i] == juce::String::fromUTF8(kUncategorized) ? lang::tr(categories[i]) : categories[i]);
+    for (int i = 0; i < categories.size(); ++i)
+        if (isRealStyle(i)) into.addItem(100 + i, categories[i] == juce::String::fromUTF8(kUncategorized) ? lang::tr(categories[i]) : categories[i]);
     into.addSeparator();
     into.addItem(1, TR("Nouveau style…"));
     m.addSectionHeader(fileStem(path));
@@ -481,7 +580,7 @@ void BrowserPanel::resized() {
     top.removeFromRight(5);
     folderButton.setBounds(top.removeFromRight(70));
     top.removeFromRight(5);
-    importButton.setBounds(top.removeFromRight(72));
+    favButton.setBounds(top.removeFromRight(72));
     top.removeFromRight(5);
     styleButton.setBounds(top.removeFromRight(64));
     top.removeFromRight(8);
@@ -521,7 +620,7 @@ void BrowserPanel::paint(juce::Graphics& g) {
     g.setColour(col::line);
     g.fillRect(catList.getRight(), catList.getY(), 1, catList.getHeight());
     // bibliothèque vide / analyse en cours
-    if (proc.isScanning() && lib) {
+    if (proc.isScanning() && (lib || packLib)) {
         // simple vérification du dossier : la liste reste utilisable
         int d, n;
         proc.scanProgress(d, n);
@@ -548,7 +647,7 @@ void BrowserPanel::paint(juce::Graphics& g) {
         g.setFont(ui::font(10.f));
         ui::fitText(g, TR("Fait une seule fois : ensuite chaque loop se charge aussitôt"),
                    bar.translated(0, 18).withHeight(16).expanded(60, 0), juce::Justification::centred);
-    } else if (!lib) {
+    } else if (!lib && !packLib) {
         auto r = loopList.getBounds().toFloat().reduced(10);
         g.setColour(col::lcdDim);
         g.setFont(ui::font(12.f));
@@ -791,9 +890,9 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
         face.addAndMakeVisible(*strips.back());
         strips.back()->onLoopDropped = [this](int track, const juce::String& rel) {
             juce::File f;
-            if (auto lib = proc.library()) f = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(rel);
-            if (!f.existsAsFile() && juce::File::isAbsolutePath(rel)) f = juce::File(rel);
-            if (!f.existsAsFile()) return;
+            if (juce::File::isAbsolutePath(rel)) f = juce::File(rel);  // chemin complet (loop incluse ou du dossier)
+            else if (auto lib = proc.library()) f = juce::File(juce::String::fromUTF8(lib->root.c_str())).getChildFile(rel);
+            if (!AfricanLoopsProcessor::loopExists(f)) return;
             proc.setTargetTrack(track);
             if (auto c = proc.currentOf(track); c && c->file == f) return;
             proc.chooseLoop(f);  // sur cette tranche ; enregistrée par Ableton / Logic (automation « Loop »)
@@ -829,18 +928,24 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     hostSync.setTooltip(juce::String::fromUTF8("Allumé : suit le tempo et la lecture de votre logiciel de musique"));
     linkButton.setTooltip(juce::String::fromUTF8("LINK : les loops prennent le tempo de votre DAW et suivent son Play et ses mesures"));
     linkButton.setVisible(proc.isInHost());  // le logiciel seul n'a pas de DAW à suivre
-    masterFx.setTooltip(juce::String::fromUTF8("Égaliseur, compresseur et limiteur du mix (ouvre la page)"));
+    masterFx.setTooltip(juce::String::fromUTF8("MIX BUS : égaliseur, compresseur et limiteur du mix. Un clic l'allume et ouvre sa page, un autre l'éteint"));
     sendFx.setTooltip(juce::String::fromUTF8("Réverbération et envoi de chaque piste (ouvre la page)"));
     modFx.setTooltip(juce::String::fromUTF8("Chorus, flanger, phaser, trémolo et écho (ouvre la page)"));
     fade.setTooltip(juce::String::fromUTF8("Fondus et fondu enchaîné (ouvre la page)"));
     // les boutons du rack ouvrent la page des effets ; allumés = effet actif
-    masterFx.onClick = [this] { openFx(FxPage::Master); };
+    // MIX BUS : un clic l'allume (et ouvre sa page), un autre l'éteint
+    masterFx.onClick = [this] {
+        const bool on = paramValue(proc, ids::masterFx) > 0.5f;
+        setParam(proc, ids::masterFx, on ? 0.f : 1.f);
+        masterFx.setToggleState(!on, juce::dontSendNotification);
+        if (!on) openFx(FxPage::Master);
+        else if (fxPage.isVisible()) closeFx();
+    };
     sendFx.onClick = [this] { openFx(FxPage::Send); };
     modFx.onClick = [this] { openFx(FxPage::Mod); };
     fade.onClick = [this] { openFx(FxPage::Fade); };
     fxPage.onClose = [this] { closeFx(); };
     face.addChildComponent(fxPage);
-    face.addChildComponent(demoBadge);
     face.addChildComponent(activateBtn);
     activateBtn.setTooltip(juce::String::fromUTF8("Entrer la clé de licence"));
     activateBtn.setToggleState(true, juce::dontSendNotification);  // toujours allumé
@@ -856,10 +961,6 @@ AfricanLoopsEditor::AfricanLoopsEditor(AfricanLoopsProcessor& p)
     face.addAndMakeVisible(setLiveButton);
     setLiveButton.setTooltip(juce::String::fromUTF8("Le mode live : vos loops en rangées, un clic et elles partent à la mesure suivante"));
     setLiveButton.onClick = [this] { showSetLive(!setLive.isVisible()); };
-    demoBadge.onClick = [this] {
-        licenceOpenedByUser = true;
-        updateLicence();
-    };
     face.addChildComponent(licencePanel);
     licencePanel.onDone = [this] {
         licenceOpenedByUser = false;
@@ -950,8 +1051,7 @@ void AfricanLoopsEditor::layout() {
     settingsPage.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
     loopEditor.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
     setLiveButton.setBounds(X0 + 40, 14, 130, 30);
-    demoBadge.setBounds(X0 + 178, 14, 196, 30);
-    activateBtn.setBounds(0, 0, 0, 0);  // remplacé par un clic sur le badge DÉMO
+    activateBtn.setBounds(0, 0, 0, 0);  // plus utilisé : sans licence, l'écran d'activation couvre tout
     if (!setLive.isFillMode()) setLive.setBounds(X0 + 6, 54, kW - 2 * X0 - 12, kH - 62);
     setupSave.setBounds(kW - X0 - 330, 17, 150, 26);
     setupList.setBounds(kW - X0 - 172, 17, 110, 26);
@@ -1145,11 +1245,9 @@ void AfricanLoopsEditor::setupsMenu() {
 
 void AfricanLoopsEditor::updateLicence() {
     const auto st = Licence::get().status();
-    const bool demo = st.state == Licence::State::Demo, locked = st.state == Licence::State::Locked;
-    demoBadge.setVisible(demo);
-    if (demo) demoBadge.setLeft(st.demoLeftSeconds);
+    const bool locked = st.state == Licence::State::Locked;
     activateBtn.setVisible(false);
-    const bool show = locked || (licenceOpenedByUser && st.state != Licence::State::Licensed);
+    const bool show = locked;  // sans licence : seulement l'écran d'activation
     if (show) {
         licencePanel.refresh(st);
         if (!licencePanel.isVisible()) {
@@ -1179,7 +1277,9 @@ void AfricanLoopsEditor::timerCallback() {
         browser.repaint();
     }
     const bool busy = proc.isScanning() || proc.isLoading();
-    if (busy || wasBusy) browser.repaint();
+    if (busy && (!wasBusy || ++busyTicks % 6 == 0))  // 5 fois par seconde suffit pour un compteur
+        browser.repaintBusy(proc.isScanning() && !proc.library() && !proc.builtInLibrary());
+    if (!busy && wasBusy) browser.repaint();
     wasBusy = busy;
     const bool playing = proc.isPlaying();
     if (playing || playing != wasPlaying) browser.wave.repaint();
@@ -1193,9 +1293,7 @@ void AfricanLoopsEditor::timerCallback() {
         bpm.repaint();
     }
     play.setToggleState(playing, juce::dontSendNotification);
-    masterFx.setToggleState(paramValue(proc, ids::masterFx) > 0.5f || std::abs(paramValue(proc, ids::eqLow)) + std::abs(paramValue(proc, ids::eqLowMid)) +
-                                std::abs(paramValue(proc, ids::eqHighMid)) + std::abs(paramValue(proc, ids::eqHigh)) > 0.1f,
-                            juce::dontSendNotification);
+    masterFx.setToggleState(paramValue(proc, ids::masterFx) > 0.5f, juce::dontSendNotification);
     sendFx.setToggleState(paramValue(proc, ids::sendFx) > 0.5f, juce::dontSendNotification);
     modFx.setToggleState(paramValue(proc, ids::modFx) > 0.5f || paramValue(proc, ids::echo) > 0.5f, juce::dontSendNotification);
     fade.setToggleState(paramValue(proc, ids::fade) > 0.5f || paramValue(proc, ids::xfade) > 0.5f, juce::dontSendNotification);

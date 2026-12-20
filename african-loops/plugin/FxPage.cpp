@@ -103,7 +103,7 @@ FxPage::FxPage(AfricanLoopsProcessor& p) : proc(p) {
 
     using namespace ids;
     // --- master
-    toggle(masterFx, TR("COMPRESSEUR + LIMITEUR : ACTIFS"), Master);
+    toggle(masterFx, TR("MIX BUS : ACTIF (ÉGALISEUR, COMPRESSEUR, LIMITEUR)"), Master);
     knob(eqLow, "Graves", Master, true);
     knob(eqLowMid, TR("Bas-médium"), Master, true);
     knob(eqHighMid, TR("Haut-médium"), Master, true);

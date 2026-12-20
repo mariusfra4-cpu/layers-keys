@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "AppFolder.h"
+#include "BuiltIn.h"
 #include "Lang.h"
 #include "Licence.h"
 
@@ -37,8 +38,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout AfricanLoopsProcessor::layou
         juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
             return v <= 0.001f ? juce::String("Off") : juce::String(juce::roundToInt(hpToHz(v))) + " Hz"; })));
     p.push_back(std::make_unique<APF>(PID{ids::warmth, 1}, "Warmth", juce::NormalisableRange<float>(0.f, 1.f), 0.f, pct));
-    p.push_back(std::make_unique<APF>(PID{ids::bpm, 1}, "Global BPM", juce::NormalisableRange<float>(40.f, 240.f, 0.01f), 120.f));
-    p.push_back(std::make_unique<APB>(PID{ids::presetBpm, 1}, "Preset BPM", true));
+    p.push_back(std::make_unique<APF>(PID{ids::bpm, 1}, "Global BPM", juce::NormalisableRange<float>(40.f, 240.f, 1.f), 120.f));  // tempo toujours entier (affichage et son identiques)
+    p.push_back(std::make_unique<APB>(PID{ids::presetBpm, 1}, "Preset BPM", false));  // le tempo choisi reste : une nouvelle loop ne le change pas
     p.push_back(std::make_unique<APB>(PID{ids::syncHost, 1}, "Sync Host", true));
     p.push_back(std::make_unique<APB>(PID{ids::link, 1}, "Ableton Link", true));
     p.push_back(std::make_unique<APB>(PID{ids::masterFx, 1}, "Master FX", false));
@@ -192,11 +193,13 @@ void AfricanLoopsProcessor::kickStretch() {
 }
 
 void AfricanLoopsProcessor::timerCallback() {
-    // licence / démo : relue toutes les 10 secondes (la fin de la démo coupe le son)
+    // licence : relue toutes les 10 secondes
     if (++licenceTicks >= 250) {
         licenceTicks = 0;
         Licence::get().status();
     }
+    // bibliothèque intégrée : ouverte dès que la licence est là
+    if (!packLoading.load() && Licence::get().canPlay()) loadBuiltIn();
     // signature automatique : posée sur la mesure de la loop qu'on vient de charger
     if (meterStale.load()) {
         if (auto* prm = params.getParameter(ids::signature)) {
@@ -303,7 +306,7 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     const int n = buffer.getNumSamples();
     buffer.clear();
     if (n == 0 || !lanes[0]) return;
-    if (!Licence::get().canPlay()) return;  // ni licence ni démo en cours : silence
+    if (!Licence::get().canPlay()) return;  // pas de licence : silence
     if (n > work.getNumSamples()) work.setSize(2, n, false, false, true);  // hôte qui dépasse la taille annoncée
 
 
@@ -480,9 +483,11 @@ void AfricanLoopsProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     }
     fs.master = s.master; fs.masterPan = s.masterPan; fs.masterMute = s.masterMute;
     fs.lp = raw.lp->load(); fs.hp = raw.hp->load(); fs.warmth = raw.warmth->load();
-    fs.eqLow = raw.eqLow->load(); fs.eqLowFreq = raw.eqLowFreq->load(); fs.eqLowMid = raw.eqLowMid->load();
-    fs.eqHighMid = raw.eqHighMid->load(); fs.eqHigh = raw.eqHigh->load();
-    fs.dynamics = raw.masterFx->load() > 0.5f;
+    // MIX BUS éteint : égaliseur, compresseur et limiteur du mix sont tous coupés (bouton MIX BUS de la façade)
+    const bool mixBus = raw.masterFx->load() > 0.5f;
+    fs.eqLow = mixBus ? raw.eqLow->load() : 0.f; fs.eqLowFreq = raw.eqLowFreq->load(); fs.eqLowMid = mixBus ? raw.eqLowMid->load() : 0.f;
+    fs.eqHighMid = mixBus ? raw.eqHighMid->load() : 0.f; fs.eqHigh = mixBus ? raw.eqHigh->load() : 0.f;
+    fs.dynamics = mixBus;
     fs.compThreshold = raw.compThr->load(); fs.compRatio = raw.compRatio->load(); fs.compAttack = raw.compAtk->load();
     fs.compRelease = raw.compRel->load(); fs.makeup = raw.makeup->load(); fs.ceiling = raw.ceiling->load();
     fs.reverbOn = raw.sendFx->load() > 0.5f;
@@ -639,6 +644,8 @@ bool decodeMp3(const uint8_t* p, size_t size, Audio& out, juce::String& err) {
 }  // namespace
 
 bool AfricanLoopsProcessor::loadAudio(const juce::File& f, Audio& out, juce::String& err) {
+    // loop intégrée : déchiffrée et décodée en mémoire, déjà préparée (premier temps, boucle)
+    if (isBuiltIn(f)) return BuiltInPack::get().decode(f, out, err);
     if (!f.existsAsFile()) { err = juce::String::fromUTF8("fichier introuvable"); return false; }
     if (f.getSize() > 400 * 1024 * 1024) { err = juce::String::fromUTF8("fichier trop gros pour une loop"); return false; }
     juce::MemoryBlock data;
@@ -698,10 +705,8 @@ void AfricanLoopsProcessor::loadLoopNow(const juce::File& file, int ticket, int 
     auto c = std::make_shared<Current>();
     c->file = file;
     // loop déjà analysée avec le dossier : on réutilise tout (tempo, coups, calage), rien à recalculer
-    std::shared_ptr<const Library> lib0 = library();
-    const Entry* known = nullptr;
-    if (lib0)
-        if (const Entry* e = lib0->find(toUtf8(file)); e && lib0->upToDate(*e)) known = e;
+    std::shared_ptr<const Library> lib0;
+    const Entry* known = findEntry(file, lib0);
     Audio a;
     juce::String err;
     bool loaded;
@@ -870,6 +875,7 @@ void AfricanLoopsProcessor::openFolder(const juce::File& dir) {
                 l->root = toUtf8(dir);
                 std::lock_guard<std::mutex> lk(stateMu);
                 if (!lib) {
+                    l->buildIndex();
                     lib = l;
                     ++libs;
                 }
@@ -906,6 +912,8 @@ void AfricanLoopsProcessor::useLastSessionIfNew() {
     if (stateApplied.load()) return;  // projet rouvert : il garde ce qui a été enregistré avec lui
     if (auto xml = juce::XmlDocument::parse(lastSessionFile()))
         if (xml->hasTagName(params.state.getType())) applyState(juce::ValueTree::fromXml(*xml));
+    // le tempo ne change jamais tout seul en changeant de loop (ORIGINAL éteint : la loop prend le tempo choisi)
+    if (auto* prm = params.getParameter(ids::presetBpm)) prm->setValueNotifyingHost(0.f);
     // nouveau projet dans un DAW : les loops suivent toujours son tempo, sans rien toucher (LINK allumé)
     if (wrapperType != wrapperType_Standalone)
         if (auto* prm = params.getParameter(ids::link)) prm->setValueNotifyingHost(1.f);
@@ -943,7 +951,26 @@ void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
         std::string err;
         // première analyse : jusqu'à 4 fils (la moitié des cœurs : le son garde l'autre moitié) ;
         // ensuite (vérification) : 1 seul, pour ne jamais gêner le son
-        const int threads = firstTime ? std::max(1, std::min(4, juce::SystemStats::getNumCpus() / 2)) : 1;
+        const int threads = firstTime ? std::max(1, std::min(6, juce::SystemStats::getNumCpus() / 2)) : 1;
+        // gros dossier (600 loops et plus) : les loops déjà analysées s'affichent toutes les 2 secondes,
+        // on peut choisir et jouer sans attendre la fin
+        auto partial = [this](const Library& snap) {
+            if (scanStop.load()) return;
+            auto p = std::make_shared<Library>();
+            p->root = snap.root;
+            p->styles = snap.styles;
+            for (const auto& e : snap.entries)
+                if (e.size >= 0 && e.error.empty()) p->entries.push_back(e);
+            std::sort(p->entries.begin(), p->entries.end(), [](const Entry& a, const Entry& b) {
+                if (a.category != b.category) return a.category < b.category;
+                return juce::String::fromUTF8(a.path.c_str()).compareIgnoreCase(juce::String::fromUTF8(b.path.c_str())) < 0;
+            });
+            p->buildIndex();
+            std::lock_guard<std::mutex> lk(stateMu);
+            if (lib && lib->root == p->root && lib->entries.size() >= p->entries.size()) return;  // rien de nouveau à montrer
+            lib = std::move(p);
+            ++libs;
+        };
         bool ok = Library::scan(
             toUtf8(dir), *l, err,
             [this](int d, int t, const std::string&) { scanDone.store(d); scanTotal.store(t); },
@@ -953,11 +980,11 @@ void AfricanLoopsProcessor::scanFolderAsync(const juce::File& dir, bool force) {
                 e = je.toStdString();
                 return r;
             },
-            threads, &scanStop);
+            threads, &scanStop, partial);
         if (scanStop.load()) { scanning.store(false); return; }
         {
             std::lock_guard<std::mutex> lk(stateMu);
-            if (ok) lib = l;
+            if (ok) { l->buildIndex(); lib = l; }
             else error = lang::tr(juce::String::fromUTF8(err.c_str()));
         }
         scanning.store(false);
@@ -981,13 +1008,70 @@ void AfricanLoopsProcessor::editLibrary(const std::function<bool(Library&)>& cha
     auto copy = std::make_shared<Library>(*lib);
     if (change(*copy)) {
         copy->save();
+        copy->buildIndex();
         lib = copy;
         ++libs;
     }
 }
 
-void AfricanLoopsProcessor::setFavorite(const juce::String& path, bool on) {
-    editLibrary([&](Library& l) { return l.setFavorite(path.toStdString(), on); });
+void AfricanLoopsProcessor::setFavorite(const juce::String& path, bool on, bool builtIn) {
+    if (!builtIn) {
+        editLibrary([&](Library& l) { return l.setFavorite(path.toStdString(), on); });
+        return;
+    }
+    // loops intégrées : les étoiles sont gardées à part (le paquet ne change jamais)
+    std::lock_guard<std::mutex> lk(stateMu);
+    if (!packLib) return;
+    auto copy = std::make_shared<Library>(*packLib);
+    if (!copy->setFavorite(path.toStdString(), on)) return;
+    juce::StringArray favs;
+    for (const auto& e : copy->entries)
+        if (e.favorite) favs.add(juce::String::fromUTF8(e.path.c_str()));
+    appFolder().createDirectory();
+    appFolder().getChildFile("favoris-inclus.txt").replaceWithText(favs.joinIntoString("\n"));
+    copy->buildIndex();
+    packLib = copy;
+    ++libs;
+}
+
+bool AfricanLoopsProcessor::isBuiltIn(const juce::File& f) { return BuiltInPack::get().contains(f); }
+
+bool AfricanLoopsProcessor::loopExists(const juce::File& f) { return isBuiltIn(f) ? BuiltInPack::get().has(f) : f.existsAsFile(); }
+
+std::shared_ptr<const Library> AfricanLoopsProcessor::builtInLibrary() const {
+    std::lock_guard<std::mutex> lk(stateMu);
+    return packLib;
+}
+
+const Entry* AfricanLoopsProcessor::findEntry(const juce::File& f, std::shared_ptr<const Library>& holder) const {
+    const bool builtIn = isBuiltIn(f);
+    {
+        std::lock_guard<std::mutex> lk(stateMu);
+        holder = builtIn ? packLib : lib;
+    }
+    if (!holder) return nullptr;
+    const Entry* e = holder->find(toUtf8(f));
+    if (e && !builtIn && !holder->upToDate(*e)) return nullptr;
+    return e;
+}
+
+// La bibliothèque intégrée s'ouvre dès que la licence est là (déchiffrée en mémoire, hors du fil de l'interface).
+void AfricanLoopsProcessor::loadBuiltIn() {
+    if (packLoading.exchange(true)) return;
+    loadPool.addJob([this] {
+        auto base = BuiltInPack::get().library();
+        if (base) {
+            auto l = std::make_shared<Library>(*base);
+            const auto favs = juce::StringArray::fromLines(appFolder().getChildFile("favoris-inclus.txt").loadFileAsString());
+            for (auto& e : l->entries) e.favorite = favs.contains(juce::String::fromUTF8(e.path.c_str()));
+            l->buildIndex();
+            std::lock_guard<std::mutex> lk(stateMu);
+            packLib = std::move(l);
+            ++libs;
+        } else {
+            packLoading.store(false);  // pas encore de licence : on réessaiera
+        }
+    });
 }
 
 juce::File AfricanLoopsProcessor::styleFolder(const juce::String& style) const {
@@ -1027,6 +1111,7 @@ void AfricanLoopsProcessor::setCategory(const juce::String& path, const juce::St
     auto copy = std::make_shared<Library>(*lib);
     if (copy->setCategory(path.toStdString(), category.toStdString())) {
         copy->save();
+        copy->buildIndex();
         lib = copy;
         ++libs;
     }
@@ -1038,6 +1123,7 @@ void AfricanLoopsProcessor::renameCategory(const juce::String& from, const juce:
     auto copy = std::make_shared<Library>(*lib);
     if (copy->renameCategory(from.toStdString(), to.trim().toStdString()) > 0) {
         copy->save();
+        copy->buildIndex();
         lib = copy;
         ++libs;
     }
@@ -1049,6 +1135,7 @@ void AfricanLoopsProcessor::removeCategory(const juce::String& name) {
     auto copy = std::make_shared<Library>(*lib);
     if (copy->removeCategory(name.toStdString()) > 0) {
         copy->save();
+        copy->buildIndex();
         lib = copy;
         ++libs;
     }
@@ -1160,7 +1247,7 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
                 path = state.getProperty("loop").toString();
             juce::File f(path);
             auto c = currentOf(i);
-            if (f.existsAsFile()) {
+            if (loopExists(f)) {
                 if (!c || c->file != f) loadLoopAsync(f, i);  // en lecture : entre sur le temps
             } else if (c) {
                 clearTrack(i);
@@ -1171,7 +1258,7 @@ void AfricanLoopsProcessor::applyState(const juce::ValueTree& state) {
     // ancien projet / setup : une seule loop, sur la première tranche
     juce::File loop(state.getProperty("loop").toString());
     auto c = current();
-    if (loop.existsAsFile() && (!c || c->file != loop)) loadLoopAsync(loop);  // en lecture : entre à la mesure suivante
+    if (loopExists(loop) && (!c || c->file != loop)) loadLoopAsync(loop);  // en lecture : entre à la mesure suivante
 }
 
 void AfricanLoopsProcessor::getStateInformation(juce::MemoryBlock& dest) {
@@ -1255,7 +1342,7 @@ void AfricanLoopsProcessor::requestLiveSlot(int row, int pad) {
     // la loop de la case : jouée et notée dans l'automation « Loop » (la même que pour la bibliothèque)
     if (row < 0 || row >= (int)live.rows.size() || pad < 0 || pad >= LiveSet::kPads) return;
     const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
-    if (!f.existsAsFile()) return;
+    if (!loopExists(f)) return;
     launchedSlot = row * LiveSet::kPads + pad + 1;
     launchLoopOnTrack(f, true);
 }
@@ -1290,7 +1377,7 @@ void AfricanLoopsProcessor::parameterChanged(const juce::String& id, float v) {
             }
             const juce::File f(path);
             auto c = current();
-            if (path.isNotEmpty() && f.existsAsFile() && !(c && c->file == f)) {
+            if (path.isNotEmpty() && loopExists(f) && !(c && c->file == f)) {
                 lastChosen = path;
                 loading.store(true);
                 const int t = target.load();
@@ -1323,7 +1410,7 @@ void AfricanLoopsProcessor::handleAsyncUpdate() {
             path = loopTable[n - 1];
         }
         const juce::File f(path);
-        if (path.isEmpty() || !f.existsAsFile() || path == lastChosen) return;  // déjà demandée : rien à faire
+        if (path.isEmpty() || !loopExists(f) || path == lastChosen) return;  // déjà demandée : rien à faire
         lastChosen = path;
         auto c = current();
         if (!(c && c->file == f)) loadLoopAsync(f);
@@ -1331,7 +1418,7 @@ void AfricanLoopsProcessor::handleAsyncUpdate() {
 }
 
 void AfricanLoopsProcessor::chooseLoop(const juce::File& f) {
-    if (!f.existsAsFile()) return;
+    if (!loopExists(f)) return;
     const auto path = f.getFullPathName();
     int n;
     {
@@ -1363,7 +1450,7 @@ void AfricanLoopsProcessor::launchLiveSlot(int slot) {
     const int row = (slot - 1) / LiveSet::kPads, pad = (slot - 1) % LiveSet::kPads;
     if (row < 0 || row >= (int)live.rows.size()) return;
     const juce::File f(live.rows[(size_t)row].pads[(size_t)pad]);
-    if (!f.existsAsFile()) return;
+    if (!loopExists(f)) return;
     launchedSlot = slot;
     launchLoopOnTrack(f, false);
 }

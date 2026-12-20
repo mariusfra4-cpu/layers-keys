@@ -158,7 +158,13 @@ public:
     void setCategory(const juce::String& path, const juce::String& category);
     void renameCategory(const juce::String& from, const juce::String& to);
     void removeCategory(const juce::String& name);  // ses loops vont dans « Non classés »
-    void setFavorite(const juce::String& path, bool on);
+    void setFavorite(const juce::String& path, bool on, bool builtIn = false);
+    // --- bibliothèque intégrée (les loops de JB Praise, chiffrées) : nullptr sans licence
+    std::shared_ptr<const africanloops::Library> builtInLibrary() const;
+    // La fiche d'une loop (chemin complet), qu'elle soit intégrée ou dans le dossier ; « holder » la garde en vie.
+    const africanloops::Entry* findEntry(const juce::File& f, std::shared_ptr<const africanloops::Library>& holder) const;
+    static bool isBuiltIn(const juce::File& f);
+    static bool loopExists(const juce::File& f);  // fichier présent, ou loop incluse (avec licence)
     // Nouveau style : il apparaît tout de suite, et son dossier est créé à côté des loops.
     bool addStyle(const juce::String& name);
     // Copie des loops (WAV / MP3) dans le dossier d'un style, puis analyse.
@@ -196,6 +202,9 @@ private:
     juce::String lastSessionText;
     void applyState(const juce::ValueTree& state);
     void editLibrary(const std::function<bool(africanloops::Library&)>& change);
+    std::shared_ptr<const africanloops::Library> packLib;  // sous stateMu
+    std::atomic<bool> packLoading{false};
+    void loadBuiltIn();
     void publishLoad(std::shared_ptr<Current> c, int track, int ticket);
     void loadLoopNow(const juce::File& file, int ticket, int track);  // le travail du chargement (fil de chargement, ou export)  // même loop, pistes séparées : sans couper la lecture
     // dernières loops jouées, prêtes (pistes séparées) : les rejouer est immédiat

@@ -161,15 +161,14 @@ jobs:
             echo "=== $n (code $r)"; cat /tmp/t_$n.txt
             return $r
           }
-          # 1) sans licence ni démo : la loop ne doit pas sonner (protection de la vente)
+          # 1) sans licence : la loop ne doit pas sonner (protection de la vente ; il n'y a plus de démo)
           runwatch verrouille /tmp/au_logic_test "$LOOP" --verrouille
-          # 2) le client clique « Essai » : démo de 3 jours
-          build/AfricanLoopsPluginTests_artefacts/Release/AfricanLoopsPluginTests --demarrer-demo
-          # 3) comme Logic, en Apple puis en Intel, puis le gardien de Logic Pro 13
-          runwatch apple /tmp/au_logic_test "$LOOP"
-          runwatch intel arch -x86_64 /tmp/au_logic_test "$LOOP"
-          runwatch gardien_apple /tmp/au_logic_test "$LOOP" --gardien
-          runwatch gardien_intel arch -x86_64 /tmp/au_logic_test "$LOOP" --gardien
+          # 2) comme Logic, en Apple puis en Intel, puis le gardien de Logic Pro 13 (machine sans licence : tout est
+          #    vérifié, et le son doit rester coupé)
+          runwatch apple /tmp/au_logic_test "$LOOP" --sans-licence
+          runwatch intel arch -x86_64 /tmp/au_logic_test "$LOOP" --sans-licence
+          runwatch gardien_apple /tmp/au_logic_test "$LOOP" --gardien --sans-licence
+          runwatch gardien_intel arch -x86_64 /tmp/au_logic_test "$LOOP" --gardien --sans-licence
       - name: Démarrage du logiciel seul (Apple et Intel, sans plantage)
         run: |
           B="$(find "/Applications/African Loops Pro.app/Contents/MacOS" -type f -perm -u+x | head -1)"

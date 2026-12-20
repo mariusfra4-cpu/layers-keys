@@ -278,7 +278,7 @@ static int guardTest(AudioComponent comp, NSString *loop) {
         total += c;
         if (c) printf("      signal %s : %d fois\n", names[i], c);
     }
-    CHECK(atomic_load(&g_guardPeak) > 0.01f && atomic_load(&g_guardPeak) < 1e8f,
+    CHECK(g_noLicence ? atomic_load(&g_guardPeak) < 1e-3f : (atomic_load(&g_guardPeak) > 0.01f && atomic_load(&g_guardPeak) < 1e8f),
           "gardien : la loop joue pendant la surveillance (crête %.3f)", atomic_load(&g_guardPeak));
     CHECK(total == 0, "gardien : aucun signal pendant 12 s de jeu (ce que Logic Pro 13 prendrait pour un plantage) : %d", total);
     AudioUnitUninitialize(au);
@@ -288,7 +288,13 @@ static int guardTest(AudioComponent comp, NSString *loop) {
 }
 
 // ---------------------------------------------------------------- test principal
+// --sans-licence : machine de test sans licence (pas de démo) : le son doit rester coupé, tout le reste est vérifié
+static int g_noLicence = 0;
+static int heard(float p) { return g_noLicence ? p < 1e-3f : (p > 0.01f && p < 8.f); }
+
 int main(int argc, char **argv) {
+    for (int i = 2; i < argc; i++)
+        if (strcmp(argv[i], "--sans-licence") == 0) g_noLicence = 1;
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -308,7 +314,7 @@ int main(int argc, char **argv) {
         AudioComponentGetVersion(comp, &ver);
         printf("      version annoncée : %u.%u.%u\n", ver >> 16, (ver >> 8) & 0xFF, ver & 0xFF);
         if (argc > 2 && strcmp(argv[2], "--gardien") == 0) return guardTest(comp, loop);
-        if (argc > 2 && strcmp(argv[2], "--verrouille") == 0) {  // ni licence ni démo : le plugin doit rester muet
+        if (argc > 2 && strcmp(argv[2], "--verrouille") == 0) {  // sans licence : le plugin doit rester muet
             AudioUnit au = NULL;
             AudioComponentInstanceNew(comp, &au);
             if (!au) return 1;
@@ -318,7 +324,7 @@ int main(int argc, char **argv) {
             CHECK(loadLoopByState(au, loop), "verrouillé : loop chargée");
             setPlaying(1);
             float pk = play(au, 6.0);
-            CHECK(pk < 1e-3f, "verrouillé : sans licence ni démo, aucun son (crête %.5f)", pk);
+            CHECK(pk < 1e-3f, "verrouillé : sans licence, aucun son (crête %.5f)", pk);
             AudioUnitUninitialize(au);
             AudioComponentInstanceDispose(au);
             printf("\n%s (%d échec(s))\n", fails ? "LICENCE : PROBLÈME" : "LICENCE : TOUT VA BIEN", fails);
@@ -363,7 +369,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 40; i++) { render(au, 512, 1, NULL); spin(0.05); }  // le temps de préparer la loop
         setPlaying(1);
         peak = play(au, 8.0);
-        CHECK(peak > 0.01f && peak < 8.f, "Play de l'hôte : la loop joue, le son sort du plugin (crête %.3f)", peak);
+        CHECK(heard(peak), "Play de l'hôte : la loop joue, le son sort du plugin (crête %.3f)", peak);
         setPlaying(0);
         play(au, 4.0);
         peak = play(au, 1.0);
@@ -372,7 +378,7 @@ int main(int argc, char **argv) {
         g_bpm = 130;
         setPlaying(1);
         peak = play(au, 4.0);
-        CHECK(peak > 0.01f && peak < 8.f, "tempo de l'hôte changé (130) : la loop joue toujours (crête %.3f)", peak);
+        CHECK(heard(peak), "tempo de l'hôte changé (130) : la loop joue toujours (crête %.3f)", peak);
         g_bpm = 100;
 
         // état du projet : lecture puis rechargement, pendant la lecture
@@ -386,7 +392,7 @@ int main(int argc, char **argv) {
             CFRelease(pl);
         }
         peak = play(au, 3.0);
-        CHECK(peak > 0.01f && peak < 8.f, "après rechargement du projet : la loop joue (crête %.3f)", peak);
+        CHECK(heard(peak), "après rechargement du projet : la loop joue (crête %.3f)", peak);
 
         // fenêtre du plugin : ouverture, son pendant qu'elle est ouverte, fermeture, réouverture
         for (int round = 1; round <= 2; round++) {
@@ -395,7 +401,7 @@ int main(int argc, char **argv) {
             if (v) {
                 peak = play(au, 1.5);
                 CHECK(v.window == win, "ouverture %d : la vue est dans la fenêtre", round);
-                CHECK(peak > 0.01f, "ouverture %d : la loop joue avec la fenêtre ouverte (crête %.3f)", round, peak);
+                CHECK(heard(peak), "ouverture %d : la loop joue avec la fenêtre ouverte (crête %.3f)", round, peak);
                 [win close];
                 win = nil;
                 v = nil;
@@ -421,7 +427,7 @@ int main(int argc, char **argv) {
                 [w2 orderFront:nil];
                 peak = play(au, 1.0);
                 CHECK(kept.window == w2 && kept.subviews.count + 1 > 0, "Logic 13 : la même vue est de nouveau affichée");
-                CHECK(peak > 0.01f, "Logic 13 : la loop joue toujours (crête %.3f)", peak);
+                CHECK(heard(peak), "Logic 13 : la loop joue toujours (crête %.3f)", peak);
                 [w2 close];
                 play(au, 0.5);
             }
