@@ -118,6 +118,19 @@ Section "African Loops Pro" SecApp
     nsExec::Exec 'icacls "$1\JB Praise" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q'
     Pop $2
 
+!if /FileExists "${PAYLOAD}\AfricanLoops.alpack"
+  ; bibliothèque de loops intégrée (chiffrée : lisible seulement par African Loops Pro avec une licence)
+  DetailPrint "Installation de la bibliothèque de loops..."
+  ReadEnvStr $1 "ProgramData"
+  ${If} $1 == ""
+    StrCpy $1 "C:\ProgramData"
+  ${EndIf}
+  CreateDirectory "$1\JB Praise\African Loops"
+  SetOutPath "$1\JB Praise\African Loops"
+  File "${PAYLOAD}\AfricanLoops.alpack"
+  SetOutPath "$INSTDIR"
+!endif
+
   ; raccourcis
   CreateDirectory "$SMPROGRAMS\African Loops Pro"
   CreateShortcut "$SMPROGRAMS\African Loops Pro\African Loops Pro.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\africanloops.ico" 0
@@ -176,6 +189,12 @@ Section "Uninstall"
   RMDir "$INSTDIR"
 
   RMDir /r "$COMMONFILES64\VST3\African Loops Pro.vst3"
+
+  ; bibliothèque intégrée (la licence, elle, est gardée)
+  ReadEnvStr $1 "ProgramData"
+  ${If} $1 != ""
+    Delete "$1\JB Praise\African Loops\AfricanLoops.alpack"
+  ${EndIf}
 
   Delete "$SMPROGRAMS\African Loops Pro\African Loops Pro.lnk"
   Delete "$SMPROGRAMS\African Loops Pro\Désinstaller African Loops Pro.lnk"

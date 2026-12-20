@@ -106,6 +106,8 @@ jobs:
           cp -r "build/AfricanLoopsPro_artefacts/Release/VST3/African Loops Pro.vst3" $P/
           cp "build/AfricanLoopsPro_artefacts/Release/Standalone/African Loops Pro.exe" $P/
           cp african-loops/INSTALLER.txt $P/
+          # bibliothèque intégrée (seulement dans le dépôt privé)
+          if [ -f african-loops/pack/AfricanLoops.alpack ]; then cp african-loops/pack/AfricanLoops.alpack $P/; fi
           cd african-loops/installer
           "/c/Program Files (x86)/NSIS/makensis.exe" -V3 -DPAYLOAD=payload africanloops.nsi
           ls -la *.exe
@@ -122,6 +124,12 @@ jobs:
           }
           $reg = Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\AfricanLoopsPro"
           if ($reg.DisplayName -ne "African Loops Pro") { throw "pas dans les Applications installées" }
+          if (Test-Path "african-loops\pack\AfricanLoops.alpack") {
+            $pk = "C:\ProgramData\JB Praise\African Loops\AfricanLoops.alpack"
+            if (-not (Test-Path -LiteralPath $pk)) { throw "bibliothèque de loops absente après installation" }
+            if ((Get-Item $pk).Length -ne (Get-Item "african-loops\pack\AfricanLoops.alpack").Length) { throw "bibliothèque de loops incomplète" }
+            "Bibliothèque de loops installée : OK"
+          }
           "Installé : OK"
           & build/AfricanLoopsHostTest_artefacts/Release/AfricanLoopsHostTest.exe $vst
           if ($LASTEXITCODE -ne 0) { throw "le plugin installé ne fonctionne pas" }
@@ -139,6 +147,7 @@ jobs:
           cp -r "build/AfricanLoopsPro_artefacts/Release/VST3/African Loops Pro.vst3" paquet/
           cp "build/AfricanLoopsPro_artefacts/Release/Standalone/African Loops Pro.exe" paquet/
           cp african-loops/INSTALLER.txt paquet/
+          if [ -f african-loops/pack/AfricanLoops.alpack ]; then cp african-loops/pack/AfricanLoops.alpack paquet/; fi
       - uses: actions/upload-artifact@v4
         with:
           name: African-Loops-Pro-Windows
@@ -149,6 +158,8 @@ jobs:
           path: african-loops/installer/African-Loops-Pro-Setup-1.0.0.exe
       - name: Publier (branche ci-african-loops)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           7z a -tzip /tmp/African-Loops-Pro-Windows.zip ./paquet/* > /dev/null
           mkdir -p gen && cp "build/JBKeygen_artefacts/Release/JB Generateur de cles.exe" gen/
@@ -165,7 +176,17 @@ jobs:
           git clean -fdxq
           cp /tmp/African-Loops-Pro-Windows.zip /tmp/African-Loops-Pro-Setup-1.0.0.exe /tmp/JB-Generateur-de-cles-Windows.zip /tmp/AFRICAN_LOOPS_PRO_WIN_1.0.0.zip .
           echo "run $GITHUB_RUN_ID - $GITHUB_SHA" > run.txt
-          git add African-Loops-Pro-Windows.zip African-Loops-Pro-Setup-1.0.0.exe JB-Generateur-de-cles-Windows.zip AFRICAN_LOOPS_PRO_WIN_1.0.0.zip run.txt
+          # fichiers de plus de 95 Mo (avec la bibliothèque de loops) : publiés dans « Releases » (GitHub refuse plus de 100 Mo dans une branche)
+          BIG=""
+          for f in African-Loops-Pro-Windows.zip African-Loops-Pro-Setup-1.0.0.exe JB-Generateur-de-cles-Windows.zip AFRICAN_LOOPS_PRO_WIN_1.0.0.zip; do
+            if [ $(stat -c %s "$f") -gt 95000000 ]; then BIG="$BIG $f"; else git add "$f"; fi
+          done
+          if [ -n "$BIG" ]; then
+            gh release view african-loops-windows > /dev/null 2>&1 || gh release create african-loops-windows --title "African Loops Pro - Windows" --notes "Dernière version Windows" --prerelease
+            gh release upload african-loops-windows $BIG --clobber
+            echo "$BIG : publiés dans Releases (african-loops-windows)" >> run.txt
+          fi
+          git add run.txt
           git commit -qm "African Loops Pro Windows $GITHUB_RUN_ID"
           git push -f origin HEAD:refs/heads/ci-african-loops
 

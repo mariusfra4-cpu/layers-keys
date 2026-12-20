@@ -416,7 +416,7 @@ void BrowserPanel::CategoryModel::paintListBoxItem(int row, juce::Graphics& g, i
         g.setColour(selected ? juce::Colours::white : col::lcdText);
         ui::fitText(g, TR("Favoris"), 26, 0, w - 60, h, juce::Justification::centredLeft, true);
     } else {
-        ui::fitText(g, row == 1 || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], indent, 0, w - indent - 34, h, juce::Justification::centredLeft, true);
+        ui::fitText(g, row == 1 || owner.catKind[(size_t)row] != kUser || owner.categories[row] == juce::String::fromUTF8(kUncategorized) ? lang::tr(owner.categories[row]) : owner.categories[row], indent, 0, w - indent - 34, h, juce::Justification::centredLeft, true);
     }
     g.setColour(col::lcdDim);
     ui::fitText(g, juce::String(owner.categoryCounts[(size_t)row]), w - 40, 0, 32, h, juce::Justification::centredRight);

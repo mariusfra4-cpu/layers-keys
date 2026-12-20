@@ -81,6 +81,12 @@ struct BrowserProbe {
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
     Licence::get().forceForTests(true);  // les tests du son tournent comme avec une licence
+    // AL_LANGUE=en : toute la série de captures dans une autre langue (vérification des traductions)
+    const lang::Id langBefore = lang::current();
+    if (auto* l = std::getenv("AL_LANGUE")) {
+        const juce::String s(l);
+        lang::set(s == "en" ? lang::En : s == "es" ? lang::Es : s == "pt" ? lang::Pt : lang::Fr);
+    }
     const juce::File shots = argc > 1 ? juce::File(argv[1]) : juce::File::getCurrentWorkingDirectory();
     {  // on part d'une machine neuve : pas de dernière session (un nouveau projet la reprendrait)
         const auto app = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("African Loops");
@@ -1154,6 +1160,7 @@ int main(int argc, char** argv) {
     }
 
     dir.deleteRecursively();
+    lang::set(langBefore);
     if (failures) {
         std::printf("%d test(s) du plugin en échec\n", failures);
         return 1;

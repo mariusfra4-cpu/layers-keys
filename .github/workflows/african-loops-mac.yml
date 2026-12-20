@@ -57,6 +57,12 @@ jobs:
           cp -R "$R/Standalone/African Loops Pro.app" "$P/app/Applications/"
           cp -R "$R/VST3/African Loops Pro.vst3" "$P/vst3/Library/Audio/Plug-Ins/VST3/"
           cp -R "$R/AU/African Loops Pro.component" "$P/au/Library/Audio/Plug-Ins/Components/"
+          # bibliothèque de loops intégrée, chiffrée (seulement dans le dépôt privé)
+          if [ -f african-loops/pack/AfricanLoops.alpack ]; then
+            mkdir -p "$P/app/Library/Application Support/JB Praise/African Loops"
+            cp african-loops/pack/AfricanLoops.alpack "$P/app/Library/Application Support/JB Praise/African Loops/"
+            chmod 644 "$P/app/Library/Application Support/JB Praise/African Loops/AfricanLoops.alpack"
+          fi
           S=$PWD/pkgscripts && rm -rf "$S"
           for part in app vst3 au; do
             mkdir -p "$S/$part"
@@ -117,6 +123,11 @@ jobs:
                    "/Library/Audio/Plug-Ins/Components/African Loops Pro.component" "/Library/Application Support/JB Praise/African Loops"; do
             [ -e "$f" ] || { echo "absent après installation : $f"; exit 1; }
           done
+          if [ -f african-loops/pack/AfricanLoops.alpack ]; then
+            cmp african-loops/pack/AfricanLoops.alpack "/Library/Application Support/JB Praise/African Loops/AfricanLoops.alpack" \
+              || { echo "bibliothèque de loops absente ou incomplète après installation"; exit 1; }
+            echo "Bibliothèque de loops installée : OK"
+          fi
           build/AfricanLoopsHostTest_artefacts/Release/AfricanLoopsHostTest "/Library/Audio/Plug-Ins/VST3/African Loops Pro.vst3"
           echo "Installé : OK"
       # --- mêmes gardiens que la dernière mise à jour de Layers Keys : tout est vérifié sur le plugin réellement installé,
@@ -188,6 +199,7 @@ jobs:
           cp -R "build/AfricanLoopsPro_artefacts/Release/VST3/African Loops Pro.vst3" paquet/
           cp -R "build/AfricanLoopsPro_artefacts/Release/AU/African Loops Pro.component" paquet/
           cp african-loops/INSTALLER.txt paquet/
+          if [ -f african-loops/pack/AfricanLoops.alpack ]; then cp african-loops/pack/AfricanLoops.alpack paquet/; fi
           ditto -c -k --keepParent paquet African-Loops-Pro-Mac.zip
       - uses: actions/upload-artifact@v4
         if: always()
@@ -200,6 +212,8 @@ jobs:
             captures
             captures-intel
       - name: Publier (branche ci-african-loops-mac)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/o && cp African-Loops-Pro-1.0.0.pkg African-Loops-Pro-Mac.zip JB-Generateur-de-cles-Mac.zip /tmp/o/
           # zip de téléchargement : installateur + guide + installation (comme Layers Keys)
@@ -213,5 +227,17 @@ jobs:
           git clean -fdxq
           cp /tmp/o/* .
           echo "run $GITHUB_RUN_ID - $GITHUB_SHA" > run.txt
+          # fichiers de plus de 95 Mo (avec la bibliothèque de loops) : publiés dans « Releases » (GitHub refuse plus de 100 Mo dans une branche)
+          BIG=""
+          for f in *.pkg *.zip; do
+            if [ $(stat -f %z "$f") -gt 95000000 ]; then BIG="$BIG $f"; fi
+          done
+          if [ -n "$BIG" ]; then
+            gh release view african-loops-mac > /dev/null 2>&1 || gh release create african-loops-mac --title "African Loops Pro - Mac" --notes "Dernière version Mac" --prerelease
+            gh release upload african-loops-mac $BIG --clobber
+            echo "$BIG : publiés dans Releases (african-loops-mac)" >> run.txt
+            git rm -q --cached $BIG 2>/dev/null || true
+            mkdir -p /tmp/big && mv $BIG /tmp/big/
+          fi
           git add -A && git commit -qm "African Loops Pro Mac $GITHUB_RUN_ID"
           git push -f origin HEAD:refs/heads/ci-african-loops-mac
