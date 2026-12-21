@@ -96,6 +96,7 @@ jobs:
           }
       - name: Installateur
         shell: pwsh
+        timeout-minutes: 30
         run: |
           $env:Path += ";C:\Program Files (x86)\NSIS"
           $pl = "$env:GITHUB_WORKSPACE\spacepad\installer\windows\payload"

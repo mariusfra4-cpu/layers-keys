@@ -269,8 +269,12 @@ def main():
             for si, name in enumerate(styles) for mode in a.modes.split(",") for key in a.keys.split(",")]
     bad = 0
     if a.jobs > 1:
-        import multiprocessing as mp
-        with mp.Pool(a.jobs) as pool:
+        # Windows : des fils (les processus separes peuvent bloquer sous Windows) ; ailleurs : des processus
+        if os.name == "nt":
+            from multiprocessing.pool import ThreadPool as Pool
+        else:
+            from multiprocessing import Pool
+        with Pool(a.jobs) as pool:
             for line, ok in pool.imap(job, jobs):
                 print(line, flush=True); bad += not ok
     else:
