@@ -238,7 +238,22 @@ int seal(const std::string& list, const std::string& indexJson, const std::strin
 
 }  // namespace
 
+// Contrôle : décompte aux baguettes restant au début de chaque fichier (une ligne par fichier).
+int countin(const std::string& list) {
+    std::ifstream f(list);
+    std::string path;
+    while (std::getline(f, path)) {
+        Audio a;
+        if (path.empty() || !load(path, a)) continue;
+        const int c = countInLength(a);
+        const auto g = fitGrid(a, path, true);
+        std::printf("%s\t%.3f\t%.3f\t%.3f\t%.2f\n", path.c_str(), (double)c / a.rate, g.countIn, g.start, g.onGrid);
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 3 && std::string(argv[1]) == "countin") return countin(argv[2]);
     if (argc == 7 && std::string(argv[1]) == "prep") return prep(argv[2], argv[3], std::string(argv[4]) == "1", argv[5], argv[6]);
     if (argc == 4 && std::string(argv[1]) == "index") return index(argv[2], argv[3]);
     if (argc == 5 && std::string(argv[1]) == "seal") return seal(argv[2], argv[3], argv[4]);
