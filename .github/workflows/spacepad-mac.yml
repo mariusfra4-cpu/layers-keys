@@ -140,6 +140,8 @@ jobs:
           path: spacepad/dist/Spacepad-*.pkg
       - name: Publier (branche ci-spacepad-mac)
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/o
           cp -R /tmp/splogs/* /tmp/o/ 2>/dev/null || true
@@ -157,9 +159,17 @@ jobs:
           rm -rf build spacepad
           cp -R /tmp/o/* . 2>/dev/null || true
           echo "run $GITHUB_RUN_ID" > run.txt
+          # installateurs et zips (plus de 100 Mo avec les sons) : dans les Releases, pas dans la branche
+          mkdir -p /tmp/big
+          for f in Spacepad-Setup-*.exe Spacepad-*.pkg Spacepad-*.zip; do [ -f "$f" ] && mv "$f" /tmp/big/; done
+          ls /tmp/big > telechargements.txt 2>/dev/null || true
           git add -A && git commit -qm "spacepad mac $GITHUB_RUN_ID"
           # sans installateur (un test a échoué) : seulement les journaux, le lien de téléchargement reste intact
           target=ci-spacepad-mac
           [ "$EDITION" = perso ] && target=ci-spacepad-perso-mac
-          ls Spacepad-*.pkg >/dev/null 2>&1 || target=$target-echec
+          ls /tmp/big/Spacepad-*.pkg >/dev/null 2>&1 || target=$target-echec
           git push -f origin HEAD:refs/heads/$target
+          if [ -n "$(ls /tmp/big 2>/dev/null)" ] && [ "${target%-echec}" = "$target" ]; then
+            gh release view "$target" >/dev/null 2>&1 || gh release create "$target" --title "$target" --notes "Spacepad ($EDITION) : dernière version qui a réussi tous les tests" --latest=false
+            gh release upload "$target" /tmp/big/* --clobber
+          fi
