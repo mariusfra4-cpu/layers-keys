@@ -6,5 +6,7 @@ done
 # dossier commun des librairies (partagé par l'application, le VST3 et l'AU, pour tous les comptes du Mac)
 mkdir -p "/Library/Application Support/JB Praise/Spacepad" 2>/dev/null
 chmod 777 "/Library/Application Support/JB Praise" "/Library/Application Support/JB Praise/Spacepad" 2>/dev/null
+chmod 777 "/Library/Application Support/JB Praise/Spacepad/Sons" 2>/dev/null
+chmod -R a+rX "/Library/Application Support/JB Praise/Spacepad/Sons/Spacepad Pads" 2>/dev/null
 [ -f "/Library/Application Support/JB Praise/Spacepad/libraries.json" ] && chmod 666 "/Library/Application Support/JB Praise/Spacepad/libraries.json" 2>/dev/null
 exit 0

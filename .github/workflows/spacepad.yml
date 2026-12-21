@@ -96,6 +96,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path $pl | Out-Null
           Copy-Item build\Spacepad_artefacts\Release\Standalone\Spacepad.exe $pl\
           Copy-Item -Recurse build\Spacepad_artefacts\Release\VST3\Spacepad.vst3 $pl\
+          # pads livrés avec Spacepad (créés par le générateur, en boucle parfaite)
+          python -m pip install --quiet numpy soundfile
+          python -I spacepad\tools\padgen\padgen.py "$pl\Spacepad Pads" --factory 2>&1 | Tee-Object C:\splogs\03_pads.txt
+          if ($LASTEXITCODE -ne 0) { throw "pads : son à vérifier" }
+          if ((Get-ChildItem -Recurse "$pl\Spacepad Pads" -Filter *.ogg).Count -ne 288) { throw "pads incomplets" }
           Set-Location spacepad\installer\windows
           makensis /V3 "/DAPPVER=$env:SPVER" spacepad.nsi 2>&1 | Tee-Object C:\splogs\03_makensis.txt
           if (-not (Test-Path "Spacepad-Setup-$env:SPVER.exe")) { throw "installateur absent" }
@@ -108,7 +113,7 @@ jobs:
           "code installation: $($p.ExitCode)" | Tee-Object $log
           $pf = ${env:ProgramFiles}; $cf = ${env:CommonProgramW6432}
           $sm = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Spacepad"
-          foreach ($x in @("$pf\Spacepad\Spacepad.exe","$pf\Spacepad\Desinstaller.exe","$cf\VST3\Spacepad.vst3\Contents\x86_64-win\Spacepad.vst3","$env:PUBLIC\Desktop\Spacepad.lnk","$sm\Spacepad.lnk","$env:ProgramData\JB Praise\Spacepad")) {
+          foreach ($x in @("$pf\Spacepad\Spacepad.exe","$pf\Spacepad\Desinstaller.exe","$cf\VST3\Spacepad.vst3\Contents\x86_64-win\Spacepad.vst3","$env:PUBLIC\Desktop\Spacepad.lnk","$sm\Spacepad.lnk","$env:ProgramData\JB Praise\Spacepad","$env:ProgramData\JB Praise\Spacepad\Sons\Spacepad Pads\Shekinah Glory\Minor\Shekinah Glory - C#m.ogg")) {
             "{0} : {1}" -f $x, (Test-Path -LiteralPath $x) | Tee-Object -Append $log
           }
           Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Spacepad" | Select-Object DisplayName,DisplayVersion,Publisher | Format-List | Out-String | Tee-Object -Append $log

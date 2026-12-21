@@ -24,6 +24,9 @@ faire_le_menage() {
     pkgutil --forget "$id" >/dev/null 2>&1
   done
   killall -9 AudioComponentRegistrar 2>/dev/null
+  # pads livrés avec Spacepad (les sons de l'utilisateur ne sont jamais touchés)
+  rm -rf "$SHARED/Sons/Spacepad Pads"
+  rmdir "$SHARED/Sons" 2>/dev/null
   if [ "$DATA" = 1 ]; then
     rm -rf "$SHARED"
   fi

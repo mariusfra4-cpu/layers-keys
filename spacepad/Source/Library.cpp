@@ -619,6 +619,54 @@ namespace spacepad
 {
 juce::File soundsFolder() { return LibraryStore::storageFolder().getChildFile ("Sons"); }
 
+juce::File factoryPadsFolder() { return soundsFolder().getChildFile ("Spacepad Pads"); }
+
+int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop)
+{
+    const auto root = factoryPadsFolder();
+    if (! root.isDirectory()) return 0;
+    const auto doneFile = LibraryStore::storageFolder().getChildFile ("factory-libraries.txt");
+    juce::StringArray done;
+    done.addLines (doneFile.loadFileAsString());
+    done.trim();
+    done.removeEmptyStrings();
+
+    // ordre voulu (ordre.txt, une librairie par ligne), puis les autres dossiers par ordre alphabétique
+    juce::StringArray order;
+    order.addLines (root.getChildFile ("ordre.txt").loadFileAsString());
+    order.trim();
+    order.removeEmptyStrings();
+    auto dirs = root.findChildFiles (juce::File::findDirectories, false);
+    std::stable_sort (dirs.begin(), dirs.end(), [&] (const juce::File& a, const juce::File& b)
+    {
+        auto ia = order.indexOf (a.getFileName()), ib = order.indexOf (b.getFileName());
+        if (ia < 0) ia = 100000;
+        if (ib < 0) ib = 100000;
+        return ia != ib ? ia < ib : a.getFileName().compareNatural (b.getFileName()) < 0;
+    });
+
+    std::vector<Library> add;
+    juce::StringArray newly;
+    for (auto& d : dirs)
+    {
+        if (shouldStop && shouldStop()) return 0;
+        const auto id = makeLibraryId (d.getFullPathName());
+        if (done.contains (id)) continue;
+        if (store.find (id) == nullptr)
+        {
+            FolderAnalyzer fa (shouldStop);
+            for (auto& l : fa.analyzeAs (d, LibType::Pad))
+                if (l.numSounds() > 0) add.push_back (std::move (l));
+        }
+        newly.add (id);
+    }
+    if (newly.isEmpty() || (shouldStop && shouldStop())) return 0;
+    if (! add.empty() && ! store.addOrReplace (add)) return 0;   // pas écrit : on réessaiera au prochain lancement
+    done.addArray (newly);
+    writeSharedFile (doneFile, done.joinIntoString ("\n"));
+    return (int) add.size();
+}
+
 static juce::String safeName (const juce::String& n)
 {
     auto s = juce::File::createLegalFileName (n).trim();

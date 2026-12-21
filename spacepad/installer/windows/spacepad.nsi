@@ -165,6 +165,11 @@ Section "$(SEC_APP_NAME)" SecApp
   ReadEnvStr $1 "ProgramData"
   ${If} $1 != ""
     CreateDirectory "$1\JB Praise\Spacepad"
+    ; pads livrés avec Spacepad (ajoutés à la Pad Library au premier lancement)
+    RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
+    SetOutPath "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
+    File /r "${PAYLOAD}\Spacepad Pads\*.*"
+    SetOutPath "$INSTDIR"
     nsExec::Exec 'icacls "$1\JB Praise" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q'
     Pop $2
     ; langue de Spacepad = langue choisie dans l'installateur (seulement à la première installation)
@@ -242,6 +247,10 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\JB Praise\Spacepad"
   DeleteRegKey /ifempty HKLM "Software\JB Praise"
 
+  ; pads livrés avec Spacepad (les sons de l'utilisateur ne sont jamais touchés)
+  ReadEnvStr $1 "ProgramData"
+  RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
+  RMDir "$1\JB Praise\Spacepad\Sons"
   ; liste des librairies : jamais effacée sans demander (réponse par défaut « Non ») ; les sons eux-mêmes ne sont jamais touchés
   ReadEnvStr $1 "ProgramData"
   IfFileExists "$1\JB Praise\Spacepad\libraries.json" 0 fin

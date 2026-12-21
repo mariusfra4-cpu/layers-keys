@@ -1141,6 +1141,15 @@ void SpacepadProcessor::run()
 {
     // rythmes en temps réel (et non en tours de boucle : sous Windows une petite attente dure ~16 ms)
     juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0;
+   #if ! SPACEPAD_TESTS
+    // pads livrés avec Spacepad : ajoutés à la Pad Library au premier lancement (dans ce fil, jamais dans le fil audio)
+    try
+    {
+        if (installFactoryLibraries (store, [this] { return threadShouldExit(); }) > 0)
+            autoSelectLibraries();
+    }
+    catch (...) {}
+   #endif
     auto due = [] (juce::uint32& last, juce::uint32 now, juce::uint32 everyMs)
     {
         if (now - last < everyMs) return false;

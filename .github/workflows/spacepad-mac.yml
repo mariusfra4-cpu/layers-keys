@@ -105,12 +105,15 @@ jobs:
           mkdir -p /tmp/in
           A=build/Spacepad_artefacts/Release
           cp -R $A/Standalone/Spacepad.app $A/VST3/Spacepad.vst3 $A/AU/Spacepad.component /tmp/in/
+          python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
+          python3 -I spacepad/tools/padgen/padgen.py "/tmp/in/Spacepad Pads" --factory 2>&1 | tee /tmp/splogs/05_pads.txt
+          test "$(find "/tmp/in/Spacepad Pads" -name '*.ogg' | wc -l | tr -d ' ')" = 288
           spacepad/installer/mac/build_pkg.sh /tmp/in "$SPVER" 2>&1 | tee /tmp/splogs/05_pkg.txt
       - name: Test installation complète
         run: |
           {
             sudo installer -pkg spacepad/dist/Spacepad-$SPVER.pkg -target / 2>&1 | tail -5
-            for x in "/Applications/Spacepad.app/Contents/MacOS/Spacepad" "/Applications/Désinstaller Spacepad.app/Contents/Resources/desinstaller.sh" "/Library/Audio/Plug-Ins/VST3/Spacepad.vst3/Contents/MacOS/Spacepad" "/Library/Audio/Plug-Ins/Components/Spacepad.component/Contents/MacOS/Spacepad" "/Library/Application Support/JB Praise/Spacepad"; do
+            for x in "/Applications/Spacepad.app/Contents/MacOS/Spacepad" "/Applications/Désinstaller Spacepad.app/Contents/Resources/desinstaller.sh" "/Library/Audio/Plug-Ins/VST3/Spacepad.vst3/Contents/MacOS/Spacepad" "/Library/Audio/Plug-Ins/Components/Spacepad.component/Contents/MacOS/Spacepad" "/Library/Application Support/JB Praise/Spacepad" "/Library/Application Support/JB Praise/Spacepad/Sons/Spacepad Pads/Shekinah Glory/Minor/Shekinah Glory - C#m.ogg"; do
               [ -e "$x" ] && echo "présent : $x" || echo "ABSENT : $x"
             done
             ls -ld "/Library/Application Support/JB Praise/Spacepad"

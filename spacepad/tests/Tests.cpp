@@ -2107,6 +2107,47 @@ static juce::String b32test (const juce::uint8* d, int n)
     return parts.joinIntoString ("-");
 }
 
+static void testFactoryPads()
+{
+    section ("Pads livres avec Spacepad (ajoutes au premier lancement)");
+    const double sr = 44100;
+    auto root = factoryPadsFolder();
+    root.deleteRecursively();
+    for (auto name : { juce::String ("Little Angels"), juce::String ("Shekinah Glory") })
+        for (int k = 0; k < 12; ++k)
+        {
+            writeWav (root.getChildFile (name + "/Major/" + name + " - " + keyName (k) + ".wav"), padChord (triad (k, 0), sr, 1), sr);
+            writeWav (root.getChildFile (name + "/Minor/" + name + " - " + keyName (k) + "m.wav"), padChord (triad (k, 1), sr, 1), sr);
+        }
+    root.getChildFile ("ordre.txt").replaceWithText ("Shekinah Glory\nLittle Angels\n");
+    LibraryStore st;
+    const auto before = st.snapshot().size();
+    CHECK (installFactoryLibraries (st) == 2, "2 librairies ajoutees");
+    auto libs = st.snapshot();
+    CHECK (libs.size() == before + 2, "la Pad Library les contient");
+    for (auto& l : libs)
+    {
+        if (! l.folder.startsWith (root.getFullPathName())) continue;
+        CHECK (l.type == LibType::Pad, l.name << " est une Pad Library");
+        CHECK (l.exactSlots (0) == 12 && l.exactSlots (1) == 12, l.name << " : 12 tonalites majeures et 12 mineures a leur place ("
+               << l.exactSlots (0) << "/" << l.exactSlots (1) << ")");
+        for (int k = 0; k < 12; ++k)
+            for (int m = 0; m < 2; ++m)
+            {
+                auto s = l.slotFor (k, m);
+                auto* snd = l.sound (s.sound);
+                CHECK (s.exact && snd != nullptr && snd->name.endsWith (" - " + keyName (k) + (m ? "m" : "")),
+                       l.name << " : " << keyName (k) << (m ? "m" : "") << " joue son propre son");
+            }
+    }
+    CHECK (libs.size() >= 2 && libs[before].name == "Shekinah Glory", "ordre voulu respecte");
+    CHECK (installFactoryLibraries (st) == 0, "pas ajoutees deux fois");
+    st.remove (libs[before].id);
+    CHECK (installFactoryLibraries (st) == 0, "une librairie retiree par l'utilisateur ne revient pas");
+    for (auto& l : st.snapshot()) if (l.folder.startsWith (root.getFullPathName())) st.remove (l.id);
+    root.deleteRecursively();
+}
+
 static void testLicence (const juce::File& tmp)
 {
     section ("Licence (une cle par ordinateur, demo de 3 jours)");
@@ -2251,6 +2292,7 @@ int main (int argc, char** argv)
     testFolderName();
     testAbletonGestures();
     testDawRecording();
+    testFactoryPads();
     testLicence (tmp);
     if (argc > 1) snapshot (juce::File (juce::String (argv[1])), root);
     if (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_BENCH", {}).isNotEmpty()) benchPaint (root);

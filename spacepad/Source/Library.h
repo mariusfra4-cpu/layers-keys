@@ -95,6 +95,10 @@ private:
 // ---------------------------------------------------------------------------------------------
 using ProgressFn = std::function<bool (double)>;
 juce::File soundsFolder();                                                     // JB Praise/Spacepad/Sons
+// pads livrés avec Spacepad (posés par l'installateur dans Sons/Spacepad Pads) : ajoutés à la Pad Library
+// une seule fois chacun ; une librairie que l'utilisateur a retirée ne revient pas. Renvoie le nombre ajouté.
+juce::File factoryPadsFolder();
+int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop = {});
 bool copySoundsInto (std::vector<Library>& libs, const juce::File& destRoot, ProgressFn progress);
 bool exportLibraries (const std::vector<Library>& libs, const juce::File& dest, ProgressFn progress);   // écrit dest/Spacepad - librairies
 std::vector<Library> importLibraries (const juce::File& exportFolder, ProgressFn progress);            // copie dans Spacepad/Sons

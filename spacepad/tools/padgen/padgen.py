@@ -215,6 +215,15 @@ def loop_check(sig, sr=SR):
 
 def write(path, sig, fmt, quality):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        import soundfile as sf     # sans ffmpeg (machines de construction Windows et Mac)
+        if fmt in ("ogg", "wav"):
+            sf.write(path, np.clip(sig.T, -1, 1), SR, format="OGG" if fmt == "ogg" else "WAV",
+                     subtype="VORBIS" if fmt == "ogg" else "PCM_16",
+                     **({"compression_level": max(0.0, min(1.0, 1 - quality / 10))} if fmt == "ogg" else {}))
+            return
+    except ImportError:
+        pass
     pcm = (np.clip(sig.T, -1, 1) * 32767).astype("<i2").tobytes()
     codec = {"ogg": ["-c:a", "libvorbis", "-q:a", str(quality)],
              "mp3": ["-c:a", "libmp3lame", "-b:a", "192k"],
@@ -223,33 +232,56 @@ def write(path, sig, fmt, quality):
                     *codec, path], input=pcm, check=True)
 
 
+# pads livres avec Spacepad, dans l'ordre ou ils apparaissent dans la Pad Library
+FACTORY = ["Shekinah Glory", "Still Waters", "Cradle of Grace", "Holy of Holies", "Gentle Whisper", "Little Angels",
+           "Ruach", "Selah", "Living Water", "Abide", "Hosanna", "Eden"]
+
+
+def job(args):
+    out, name, si, key, minor, period, xfade, fmt, quality = args
+    st = STYLES[name]
+    k = NOTES.index(key)
+    for tryi in range(12):   # le hasard du mouvement peut creer un creux : on garde un tirage bien plein
+        sig = render(36 + k, minor, st, period, xfade, seed=1000 * si + 50 * k + minor + 7919 * tryi)
+        s, e, L = loop_check(sig)
+        ok = s == 0 and abs(e - L) < 0.06
+        if ok: break
+    folder = os.path.join(out, name, "Minor" if minor else "Major")
+    write(os.path.join(folder, f"{name} - {key}{'m' if minor else ''}.{fmt}"), sig, fmt, quality)
+    return f"{name:18s} {key:2s}{'m' if minor else ' '} plein {s:.2f}-{e:.2f}/{L:.2f}s {'OK' if ok else 'ATTENTION'}", ok
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--styles", default=",".join(STYLES))
+    ap.add_argument("--factory", action="store_true", help="les pads livres avec Spacepad (+ ordre.txt)")
     ap.add_argument("--keys", default=",".join(NOTES))
     ap.add_argument("--modes", default="major,minor")
     ap.add_argument("--period", type=float, default=24.0)
     ap.add_argument("--xfade", type=float, default=3.0)
     ap.add_argument("--fmt", default="ogg")
     ap.add_argument("--quality", type=int, default=4)
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     a = ap.parse_args()
-    for si, name in enumerate(a.styles.split(",")):
-        st = STYLES[name]
-        for mode in a.modes.split(","):
-            minor = mode == "minor"
-            for key in a.keys.split(","):
-                k = NOTES.index(key)
-                for tryi in range(12):   # le hasard du mouvement peut creer un creux : on garde un tirage bien plein
-                    sig = render(36 + k, minor, st, a.period, a.xfade, seed=1000 * si + 50 * k + minor + 7919 * tryi)
-                    s, e, L = loop_check(sig)
-                    if s == 0 and abs(e - L) < 0.06: break
-                folder = os.path.join(a.out, name, "Minor" if minor else "Major")
-                fname = f"{name} - {key}{'m' if minor else ''}.{a.fmt}"
-                write(os.path.join(folder, fname), sig, a.fmt, a.quality)
-                ok = s == 0 and abs(e - L) < 0.06
-                print(f"{name:18s} {key:2s}{'m' if minor else ' '} plein {s:.2f}-{e:.2f}/{L:.2f}s {'OK' if ok else 'ATTENTION'}", flush=True)
+    styles = FACTORY if a.factory else a.styles.split(",")
+    jobs = [(a.out, name, si, key, mode == "minor", a.period, a.xfade, a.fmt, a.quality)
+            for si, name in enumerate(styles) for mode in a.modes.split(",") for key in a.keys.split(",")]
+    bad = 0
+    if a.jobs > 1:
+        import multiprocessing as mp
+        with mp.Pool(a.jobs) as pool:
+            for line, ok in pool.imap(job, jobs):
+                print(line, flush=True); bad += not ok
+    else:
+        for j in jobs:
+            line, ok = job(j); print(line, flush=True); bad += not ok
+    if a.factory:
+        with open(os.path.join(a.out, "ordre.txt"), "w") as f:
+            f.write("\n".join(styles) + "\n")
+    print(f"{len(jobs)} sons, {bad} a verifier")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

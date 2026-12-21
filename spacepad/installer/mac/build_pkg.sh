@@ -27,6 +27,12 @@ chmod +x "$U/Contents/MacOS/Desinstaller" "$U/Contents/Resources/desinstaller.sh
 cp -R "$IN/Spacepad.app" "$P/app/Applications/"
 cp -R "$IN/Spacepad.vst3" "$P/vst3/Library/Audio/Plug-Ins/VST3/"
 cp -R "$IN/Spacepad.component" "$P/au/Library/Audio/Plug-Ins/Components/"
+# pads livrés avec Spacepad : dans le dossier commun, ajoutés à la Pad Library au premier lancement
+if [ -d "$IN/Spacepad Pads" ]; then
+  D="$P/app/Library/Application Support/JB Praise/Spacepad/Sons"
+  mkdir -p "$D"
+  cp -R "$IN/Spacepad Pads" "$D/"
+fi
 
 # un paquet par composant ; BundleIsRelocatable=false pour que macOS n'installe jamais ailleurs que prévu
 mk() { # nom identifiant
