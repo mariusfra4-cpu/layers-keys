@@ -123,6 +123,11 @@ private:
     void toggleCurrentFavorite();
 public:
     void updateFavButton();
+    // pour la vidéo de présentation : affiche un style de la bibliothèque intégrée
+    void showPackStyle(const juce::String& name) {
+        for (int i = 0; i < categories.size(); ++i)
+            if (categories[i] == name && i < (int)catKind.size() && catKind[(size_t)i] == kPack) { catList.selectRow(i); return; }
+    }
 private:
     // lignes de la liste des styles : favoris, toutes, puis les loops incluses et celles du client
     enum Kind { kFav, kAll, kHeadPack, kPack, kHeadUser, kUser, kChooseFolder };

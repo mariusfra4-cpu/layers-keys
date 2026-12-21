@@ -10,6 +10,7 @@
 #include "../Licence.h"
 #include "../SetLive.h"
 #include "../Settings.h"
+#include "../BuiltIn.h"
 
 #include <atomic>
 #include <cstdio>
@@ -17,6 +18,7 @@
 #include <cstdarg>
 #include <random>
 #include <mutex>
+#include <deque>
 
 namespace {
 
@@ -824,6 +826,195 @@ int video(const juce::File& outDir) {
 
 // --perf : coût du dessin de l'interface pendant la lecture (écran Retina, ×2). Compare ce que redessine un Mac
 // quand il fusionne les zones (un seul grand rectangle) et quand il redessine chaque zone à part.
+
+// --film fr|en : vidéo de présentation avec la vraie bibliothèque (AL_PACK), le vrai son et des légendes
+int filmPack(const juce::File& outDir, bool fr) {
+    auto* packPath = std::getenv("AL_PACK");
+    if (!packPath) { std::printf("AL_PACK manquant\n"); return 1; }
+    BuiltInPack::get().useFileForTests(juce::File(juce::String::fromUTF8(packPath)));
+    Licence::get().forceForTests(true);
+    const auto root = BuiltInPack::get().root();
+    auto f = [&](const char* p) { return root.getChildFile(juce::String::fromUTF8(p)); };
+    auto frames = outDir.getChildFile("frames");
+    frames.deleteRecursively();
+    frames.createDirectory();
+
+    lang::set(fr ? lang::Fr : lang::En);
+    AfricanLoopsProcessor proc;
+    proc.setPlayConfigDetails(0, 2, 48000, 512);
+    proc.prepareToPlay(48000, 512);
+    setParam(proc, ids::syncHost, 0);
+    waitFor([&] { return proc.builtInLibrary() != nullptr; }, 20000);
+    std::atomic<bool> run{true}, recording{false};
+    std::mutex mu;
+    std::vector<float> sound;
+    std::thread audio([&] {
+        juce::AudioBuffer<float> buf(2, 512);
+        juce::MidiBuffer midi;
+        auto next = std::chrono::steady_clock::now();
+        while (run) {
+            proc.processBlock(buf, midi);
+            if (recording) {
+                std::lock_guard<std::mutex> lk(mu);
+                for (int i = 0; i < 512; ++i) { sound.push_back(buf.getSample(0, i)); sound.push_back(buf.getSample(1, i)); }
+            }
+            next += std::chrono::microseconds(10667);
+            std::this_thread::sleep_until(next);
+        }
+    });
+    std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
+    ed->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+    pause(800);
+    auto* browser = findChild<BrowserPanel>(*ed);
+
+    juce::String concat, captions;
+    int n = 0;
+    double paintMs = 0;
+    // les images sont écrites par d'autres fils pour garder un film fluide
+    std::mutex qmu;
+    std::deque<std::pair<juce::Image, juce::File>> queue;
+    std::atomic<bool> writing{true};
+    std::vector<std::thread> writers;
+    for (int w = 0; w < 6; ++w)
+        writers.emplace_back([&] {
+            for (;;) {
+                std::pair<juce::Image, juce::File> job;
+                {
+                    std::lock_guard<std::mutex> lk(qmu);
+                    if (queue.empty()) {
+                        if (!writing) return;
+                    } else {
+                        job = queue.front();
+                        queue.pop_front();
+                    }
+                }
+                if (job.first.isNull()) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); continue; }
+                juce::FileOutputStream os(job.second);
+                juce::PNGImageFormat png;
+                png.writeImageToStream(job.first, os);
+            }
+        });
+    double t0 = 0, lastT = 0;
+    juce::File lastFrame;
+    auto film = [&](int ms) {
+        const double end = juce::Time::getMillisecondCounterHiRes() + ms;
+        while (juce::Time::getMillisecondCounterHiRes() < end) {
+            const double now = juce::Time::getMillisecondCounterHiRes();
+            const double p0 = juce::Time::getMillisecondCounterHiRes();
+            auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.6f);
+            paintMs += juce::Time::getMillisecondCounterHiRes() - p0;
+            auto out = frames.getChildFile(juce::String::formatted("f%05d.png", n++));
+            {
+                std::lock_guard<std::mutex> lk(qmu);
+                queue.push_back({img, out});
+            }
+            if (lastFrame != juce::File()) concat << "file '" << lastFrame.getFullPathName() << "'\nduration " << juce::String((now - lastT) / 1000.0, 3) << "\n";
+            lastFrame = out;
+            lastT = now;
+            const double wait = 100 - (juce::Time::getMillisecondCounterHiRes() - now);
+            if (wait > 0) pause((int)wait);
+        }
+    };
+    auto caption = [&](const char* en, const char* frText) {
+        captions << juce::String((juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0, 2) << "\t" << juce::String::fromUTF8(fr ? frText : en) << "\n";
+    };
+    auto play = [&](const char* style, const char* p, double bpm, int track = -1) {
+        setParam(proc, ids::bpm, (float)bpm);
+        if (browser && style) browser->showPackStyle(juce::String::fromUTF8(style));
+        if (track < 0) proc.chooseLoop(f(p));
+        else proc.loadLoopAsync(f(p), track);
+        waitFor([&] { return !proc.isLoading(); }, 10000);
+    };
+
+    play("Afro", "Afro/AFRO 105.ogg", 105);
+    pause(400);
+    t0 = juce::Time::getMillisecondCounterHiRes();
+    lastT = t0;
+    recording = true;
+    proc.setPlaying(true);
+    caption("360 African drum loops, ready to play", "360 loops de batterie africaines, prêtes à jouer");
+    film(5000);
+    caption("Sorted by style: High Life, Coupé-Décalé, Ndombolo, Ghana Praise, Worship…",
+            "Rangées par style : High Life, Coupé-Décalé, Ndombolo, Ghana Praise, Worship…");
+    play("High Life", "Highlife/Gome Praise 108BPM.ogg", 108);
+    film(3800);
+    play("Coupé-Décalé", "Coupé-Décalé/Couper decaler drumloop.ogg", 132);
+    film(3800);
+    caption("Always on the beat: switch loops live, with no gap", "Toujours sur le temps : changez de loop en direct, sans coupure");
+    play("Ndombolo & Seben", "Ndombolo & Seben/NDOMBOLO DRUM LOOP 120BPM.ogg", 120);
+    film(3800);
+    play("Ghana Praise", "Ghana Praise/GHANAIAN PRAISE GROOVE 134 BPM.ogg", 134);
+    film(3800);
+    play("Agbadja", "Agbadja/AGBADJA LOOPS 133.ogg", 133);
+    film(3800);
+    caption("Set the tempo you want, without changing the sound", "Réglez le tempo que vous voulez, sans changer le son");
+    play("Worship", "Worship/Ballad worship 80 BPM.ogg", 80);
+    film(2500);
+    setParam(proc, ids::bpm, 72.0f);
+    film(2500);
+    caption("8-track mixer: play several loops together", "Mixer 8 pistes : jouez plusieurs loops ensemble");
+    play("High Life", "Highlife/Gome Tempo 110.ogg", 110);
+    film(1800);
+    play("Perc", "Percussions/Congas Tempo 110.ogg", 110, 1);
+    film(1800);
+    play(nullptr, "Percussions/Maracas Tempo 110.ogg", 110, 2);
+    film(3000);
+    caption("Pro effects: EQ, compressor, reverb, echo, fades", "Effets pro : égaliseur, compresseur, réverbération, écho, fades");
+    if (auto* fx = findChild<FxPage>(*ed)) {
+        fx->setVisible(true);
+        fx->toFront(false);
+        for (auto t : {FxPage::Master, FxPage::Send, FxPage::Mod, FxPage::Fade}) {
+            fx->show(t);
+            film(1400);
+        }
+        fx->setVisible(false);
+    }
+    for (int t = 1; t < 8; ++t) proc.clearTrack(t);
+    caption("SET LIVE: prepare your whole service, one click per song", "SET LIVE : préparez tout votre culte, un clic par chant");
+    if (auto* live = findChild<SetLivePage>(*ed)) {
+        LiveSet set = LiveSet::starter(fr ? "Culte du dimanche" : "Sunday Service");
+        while (set.rows.size() < 4) set.rows.push_back({});
+        const char* rows[] = {"INTRO", "PRAISE", "WORSHIP", "OUT"};
+        for (int r = 0; r < 4; ++r) set.rows[(size_t)r].name = rows[r];
+        auto fp = [&](const char* p) { return f(p).getFullPathName(); };
+        set.rows[0].pads = {fp("Afro/AFRO 105.ogg"), fp("Highlife/Gome Praise 108BPM.ogg"), fp("Ndombolo & Seben/Seben Drum Loop 104bpm.ogg")};
+        set.rows[1].pads = {fp("Ghana Praise/GHANAIAN PRAISE GROOVE 134 BPM.ogg"), fp("Coupé-Décalé/Couper decaler drumloop.ogg"),
+                            fp("Afro Praise/Beat ivoirien louange.ogg"), fp("Agbadja/AGBADJA LOOPS 133.ogg"), fp("Afro Praise/African Praise 127BPM.ogg")};
+        set.rows[2].pads = {fp("Worship/Ballad worship 80 BPM.ogg"), fp("Agbadja/Agbara Olorun po 109BPM.ogg")};
+        set.rows[3].pads = {fp("Highlife/Gome Tempo 110.ogg"), fp("Ndombolo & Seben/NDOMBOLO DRUM LOOP 120BPM.ogg")};
+        live->set() = set;
+        live->setVisible(true);
+        live->toFront(false);
+        setParam(proc, ids::bpm, 128.0f);
+        film(1200);
+        live->launch(1, 0);
+        film(3000);
+        live->launch(1, 2);
+        film(3000);
+        live->setVisible(false);
+    }
+    caption("Add your own loops • Windows, Mac, VST3 and AU", "Ajoutez vos propres loops • Windows, Mac, VST3 et AU");
+    play("Afro", "Afro/AFRO 105.ogg", 105);
+    film(4500);
+    recording = false;
+    writing = false;
+    for (auto& w : writers) w.join();
+    std::printf("dessin moyen : %.0f ms\n", paintMs / juce::jmax(1, n));
+    concat << "file '" << lastFrame.getFullPathName() << "'\nduration 0.1\nfile '" << lastFrame.getFullPathName() << "'\n";
+    outDir.getChildFile("frames.txt").replaceWithText(concat);
+    outDir.getChildFile("captions.txt").replaceWithText(captions);
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        outDir.getChildFile("sound.f32").replaceWithData(sound.data(), sound.size() * sizeof(float));
+    }
+    std::printf("%d images, %.1f s\n", n, (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0);
+    run = false;
+    audio.join();
+    ed.reset();
+    lang::set(lang::Fr);
+    return 0;
+}
+
 int perf() {
     auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("Loops Perf");
     dir.deleteRecursively();
@@ -900,6 +1091,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && juce::String(argv[2]) == "--presentation") return presentation(shots);
     if (argc > 2 && juce::String(argv[2]) == "--audit") return audit(shots);
     if (argc > 2 && juce::String(argv[2]) == "--video") return video(shots);
+    if (argc > 3 && juce::String(argv[2]) == "--film") return filmPack(shots, juce::String(argv[3]) == "fr");
     if (argc > 2 && juce::String(argv[2]) == "--perf") return perf();
     if (argc > 2 && juce::String(argv[2]) == "--ecrans") return ecrans(shots, argc > 3 && juce::String(argv[3]) == "guide");
     if (argc > 3 && juce::String(argv[2]) == "--lecture") return lecture(shots, juce::File(juce::String::fromUTF8(argv[3])));
