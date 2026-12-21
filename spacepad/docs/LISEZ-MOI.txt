@@ -18,7 +18,10 @@ ACTIVER
    Ou « Essayer 3 jours » pour l'essai gratuit.
 
 VOS PADS
-Ajoutez le dossier de la librairie de pads JB Praise (lien donné avec votre
-achat) : onglet PADS > « Dossier... », ou glissez le dossier sur la fenêtre.
+1. Téléchargez la librairie de pads JB Praise :
+   https://www.swisstransfer.com/dl/01a29929-cf87-7893-bde4-7202b3f81d67
+2. Décompressez-la dans un dossier.
+3. Dans Spacepad : onglet PADS > « Dossier... », choisissez ce dossier
+   (ou glissez le dossier sur la fenêtre).
 
 Toutes les explications, avec les images : Guide-Spacepad.pdf
