@@ -8,7 +8,10 @@ namespace {
 constexpr int X0 = 34;  // largeur des joues en bois
 
 juce::String fileStem(const std::string& path) {
-    return juce::File::createFileWithoutCheckingPath(juce::String::fromUTF8(path.c_str())).getFileNameWithoutExtension();
+    // le chemin de la bibliothèque utilise "/" : sous Windows, juce::File ne le coupe pas,
+    // et le nom du dossier (style) restait collé devant le nom de la loop
+    auto name = juce::String::fromUTF8(path.c_str()).replaceCharacter('\\', '/').fromLastOccurrenceOf("/", false, false);
+    return name.containsChar('.') ? name.upToLastOccurrenceOf(".", false, false) : name;
 }
 
 juce::String bpmText(double bpm) {
