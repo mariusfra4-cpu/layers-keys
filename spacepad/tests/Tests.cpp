@@ -409,9 +409,23 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
     const int shotTS = juce::SystemStats::getEnvironmentVariable ("SPACEPAD_TEXTSIZE", "0").getIntValue();
     auto defaults = [shotTS] { UiSettings u; u.textSize = shotTS; return u; };
     setUiSettings (defaults());
+    // captures avec de vrais sons (SPACEPAD_SHOTSOUNDS=<dossier avec Pads/ et Crowds/>) : seulement ces librairies
+    const juce::File shotSounds (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_SHOTSOUNDS", {}));
+    if (shotSounds.isDirectory())
+    {
+        LibraryStore st;
+        for (auto& l : st.snapshot()) st.remove (l.id);
+        factoryPadsFolder().deleteRecursively();
+        factoryCrowdsFolder().deleteRecursively();
+        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
+        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
+        LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
+        installFactoryLibraries (st);
+    }
     SpacepadProcessor p;
     p.prepareToPlay (48000, 256);
-    for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
+    for (auto& l : p.libraries().snapshot()) if (l.name == (shotSounds.isDirectory() ? "Shekinah Pad" : "Warm Pad")) { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
     p.setMode (1);
     p.pressKey (4);
     p.waitIdleForTests (3000);
@@ -635,9 +649,23 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
 static void benchPaint (const juce::File& root)
 {
     section ("Vitesse de dessin (ms par image)");
+    // captures avec de vrais sons (SPACEPAD_SHOTSOUNDS=<dossier avec Pads/ et Crowds/>) : seulement ces librairies
+    const juce::File shotSounds (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_SHOTSOUNDS", {}));
+    if (shotSounds.isDirectory())
+    {
+        LibraryStore st;
+        for (auto& l : st.snapshot()) st.remove (l.id);
+        factoryPadsFolder().deleteRecursively();
+        factoryCrowdsFolder().deleteRecursively();
+        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
+        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
+        LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
+        installFactoryLibraries (st);
+    }
     SpacepadProcessor p;
     p.prepareToPlay (48000, 256);
-    for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
+    for (auto& l : p.libraries().snapshot()) if (l.name == (shotSounds.isDirectory() ? "Shekinah Pad" : "Warm Pad")) { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
     p.pressKey (4);
     p.waitIdleForTests (3000);
     juce::AudioBuffer<float> buf (2, 256); juce::MidiBuffer midi;
@@ -2026,9 +2054,23 @@ static void testFolderName()
     CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Em.wav"), root) == "Pads JB Praise", "son dans le dossier de la librairie : nom du dossier");
     CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Minor/Em.wav"), root) == "Pads JB Praise", "sous-dossier Minor saute");
     CHECK (SpacepadProcessor::displayFolder (juce::File (root + "/Celeste/Majeur/C.wav"), root) == "Celeste", "sous-dossier nomme (Celeste) affiche, Majeur saute");
+    // captures avec de vrais sons (SPACEPAD_SHOTSOUNDS=<dossier avec Pads/ et Crowds/>) : seulement ces librairies
+    const juce::File shotSounds (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_SHOTSOUNDS", {}));
+    if (shotSounds.isDirectory())
+    {
+        LibraryStore st;
+        for (auto& l : st.snapshot()) st.remove (l.id);
+        factoryPadsFolder().deleteRecursively();
+        factoryCrowdsFolder().deleteRecursively();
+        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
+        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
+        LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
+        installFactoryLibraries (st);
+    }
     SpacepadProcessor p;
     p.prepareToPlay (48000, 256);
-    for (auto& l : p.libraries().snapshot()) if (l.name == "Warm Pad") { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
+    for (auto& l : p.libraries().snapshot()) if (l.name == (shotSounds.isDirectory() ? "Shekinah Pad" : "Warm Pad")) { p.selectPadLibrary (l.id, 0); p.selectPadLibrary (l.id, 1); }
     p.setMode (0); p.pressKey (2);
     p.waitIdleForTests (3000);
     CHECK (p.padFolderName() == "Warm Pad", "en jeu : nom du dossier affiche (" << p.padFolderName() << "), pas le nom du son (" << p.padSoundName() << ")");

@@ -150,7 +150,7 @@ jobs:
           if ls spacepad/dist/Spacepad-*.pkg >/dev/null 2>&1; then
             mkdir -p /tmp/paquet/Spacepad
             cp spacepad/dist/Spacepad-*.pkg spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
-            Z=Spacepad-Mac.zip; [ "$EDITION" = perso ] && Z=Spacepad-Perso-Mac.zip
+            Z=Spacepad-Mac.zip; [ "$EDITION" = perso ] && Z=Spacepad-Mac.zip
             ditto -c -k --keepParent /tmp/paquet/Spacepad /tmp/o/$Z
           fi
           git config user.name ci; git config user.email ci@users.noreply.github.com
