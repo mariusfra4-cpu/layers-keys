@@ -2140,12 +2140,54 @@ static void testFactoryPads()
                        l.name << " : " << keyName (k) << (m ? "m" : "") << " joue son propre son");
             }
     }
-    CHECK (libs.size() >= 2 && libs[before].name == "Shekinah Glory", "ordre voulu respecte");
+    CHECK (libs.size() >= before + 2 && libs[before].name == "Shekinah Glory", "ordre voulu respecte");
+    if (libs.size() < before + 2) return;
     CHECK (installFactoryLibraries (st) == 0, "pas ajoutees deux fois");
     st.remove (libs[before].id);
     CHECK (installFactoryLibraries (st) == 0, "une librairie retiree par l'utilisateur ne revient pas");
     for (auto& l : st.snapshot()) if (l.folder.startsWith (root.getFullPathName())) st.remove (l.id);
     root.deleteRecursively();
+}
+
+static void testPersonalFolder (const juce::File& tmp)
+{
+    section ("Dossier Musique/Spacepad (librairies ajoutees toutes seules)");
+    const double sr = 44100;
+    auto my = tmp.getChildFile ("Musique Spacepad");
+   #if JUCE_WINDOWS
+    _putenv_s ("SPACEPAD_MYSOUNDS", my.getFullPathName().toRawUTF8());
+   #else
+    setenv ("SPACEPAD_MYSOUNDS", my.getFullPathName().toRawUTF8(), 1);
+   #endif
+    CHECK (personalSoundsFolder() == my, "dossier personnel trouve");
+    for (int k = 0; k < 12; ++k)
+    {
+        writeWav (my.getChildFile ("Pads/Glory Cloud/Major/Glory Cloud - " + keyName (k) + ".wav"), padChord (triad (k, 0), sr, 1), sr);
+        writeWav (my.getChildFile ("Pads/Glory Cloud/Minor/Glory Cloud - " + keyName (k) + "m.wav"), padChord (triad (k, 1), sr, 1), sr);
+    }
+    juce::AudioBuffer<float> noise (2, (int) sr);
+    juce::Random rnd (3);
+    for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < noise.getNumSamples(); ++i) noise.setSample (ch, i, rnd.nextFloat() * 0.2f - 0.1f);
+    writeWav (my.getChildFile ("Crowds/Mes Crowds/Rain/Light Rain.wav"), noise, sr);
+    writeWav (my.getChildFile ("Crowds/Mes Crowds/Applause/Church Applause.wav"), noise, sr);
+
+    LibraryStore st;
+    const auto before = st.snapshot().size();
+    CHECK (importPersonalFolder (st) == 0, "dossier vu pour la premiere fois : on attend qu'il ne bouge plus");
+    CHECK (importPersonalFolder (st) == 2, "pads et crowds ajoutes tout seuls");
+    bool padOk = false, crowdOk = false;
+    for (auto& l : st.snapshot())
+    {
+        if (l.name == "Glory Cloud") padOk = l.type == LibType::Pad && l.exactSlots (0) == 12 && l.exactSlots (1) == 12;
+        if (l.name == "Mes Crowds") crowdOk = l.type == LibType::Crowd && l.numSounds() == 2 && l.categories.size() == 2;
+    }
+    CHECK (padOk, "Glory Cloud : 12 majeurs et 12 mineurs a leur place");
+    CHECK (crowdOk, "Mes Crowds : une Crowd Library avec ses categories");
+    CHECK (st.snapshot().size() == before + 2, "rien en double");
+    CHECK (importPersonalFolder (st) == 0, "pas ajoutees deux fois");
+    for (auto& l : st.snapshot()) if (l.folder.startsWith (my.getFullPathName())) st.remove (l.id);
+    CHECK (importPersonalFolder (st) == 0, "une librairie retiree ne revient pas");
+    my.deleteRecursively();
 }
 
 static void testLicence (const juce::File& tmp)
@@ -2293,6 +2335,7 @@ int main (int argc, char** argv)
     testAbletonGestures();
     testDawRecording();
     testFactoryPads();
+    testPersonalFolder (tmp);
     testLicence (tmp);
     if (argc > 1) snapshot (juce::File (juce::String (argv[1])), root);
     if (juce::SystemStats::getEnvironmentVariable ("SPACEPAD_BENCH", {}).isNotEmpty()) benchPaint (root);

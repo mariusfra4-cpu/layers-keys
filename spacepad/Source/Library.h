@@ -99,6 +99,10 @@ juce::File soundsFolder();                                                     /
 // une seule fois chacun ; une librairie que l'utilisateur a retirée ne revient pas. Renvoie le nombre ajouté.
 juce::File factoryPadsFolder();
 int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop = {});
+// dossier personnel « Musique/Spacepad » : chaque dossier posé dans Pads ou Crowds devient une librairie, tout seul
+// (au lancement puis toutes les 20 s). Une librairie retirée dans Spacepad ne revient pas.
+juce::File personalSoundsFolder();
+int importPersonalFolder (LibraryStore& store, std::function<bool()> shouldStop = {});
 bool copySoundsInto (std::vector<Library>& libs, const juce::File& destRoot, ProgressFn progress);
 bool exportLibraries (const std::vector<Library>& libs, const juce::File& dest, ProgressFn progress);   // écrit dest/Spacepad - librairies
 std::vector<Library> importLibraries (const juce::File& exportFolder, ProgressFn progress);            // copie dans Spacepad/Sons

@@ -1140,12 +1140,13 @@ void SpacepadProcessor::controlStep()
 void SpacepadProcessor::run()
 {
     // rythmes en temps réel (et non en tours de boucle : sous Windows une petite attente dure ~16 ms)
-    juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0;
+    juce::uint32 lastLib = 0, lastFx = 0, lastPre = 0, lastPrefs = 0, lastFiles = 0, lastMySounds = juce::Time::getMillisecondCounter();
    #if ! SPACEPAD_TESTS
     // pads livrés avec Spacepad : ajoutés à la Pad Library au premier lancement (dans ce fil, jamais dans le fil audio)
     try
     {
-        if (installFactoryLibraries (store, [this] { return threadShouldExit(); }) > 0)
+        auto stopNow = [this] { return threadShouldExit(); };
+        if (installFactoryLibraries (store, stopNow) + importPersonalFolder (store, stopNow) > 0)
             autoSelectLibraries();
     }
     catch (...) {}
@@ -1163,6 +1164,11 @@ void SpacepadProcessor::run()
             const auto now = juce::Time::getMillisecondCounter();
             // librairie enregistrée dans l'application (ou un autre plugin) : reconnue ici en moins d'un quart de seconde
             if (due (lastLib, now, 250) && store.reloadIfChanged()) { autoSelectLibraries(); lastPreloadSig = {}; }
+           #if ! SPACEPAD_TESTS
+            // dossier Musique/Spacepad : un nouveau dossier posé dedans apparaît sans rien faire
+            if (due (lastMySounds, now, 20000) && importPersonalFolder (store, [this] { return threadShouldExit(); }) > 0)
+                { autoSelectLibraries(); lastPreloadSig = {}; }
+           #endif
             controlStep();
             dawFollow();
             if (due (lastFx, now, 200)) trackCrowdFx();

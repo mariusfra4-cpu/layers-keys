@@ -2,6 +2,7 @@
 #include "Lang.h"
 #include "AudioOpen.h"
 #include <map>
+#include <mutex>
 #include <set>
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
@@ -621,11 +622,11 @@ juce::File soundsFolder() { return LibraryStore::storageFolder().getChildFile ("
 
 juce::File factoryPadsFolder() { return soundsFolder().getChildFile ("Spacepad Pads"); }
 
-int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop)
+// ajoute chaque sous-dossier de root (une librairie par dossier) une seule fois ; doneName garde la liste
+static int autoImport (LibraryStore& store, const juce::File& root, LibType type, const juce::String& doneName, std::function<bool()> shouldStop, bool waitSettled)
 {
-    const auto root = factoryPadsFolder();
     if (! root.isDirectory()) return 0;
-    const auto doneFile = LibraryStore::storageFolder().getChildFile ("factory-libraries.txt");
+    const auto doneFile = LibraryStore::storageFolder().getChildFile (doneName);
     juce::StringArray done;
     done.addLines (doneFile.loadFileAsString());
     done.trim();
@@ -650,21 +651,63 @@ int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldSt
     for (auto& d : dirs)
     {
         if (shouldStop && shouldStop()) return 0;
+        if (d.getFileName().startsWithChar ('.')) continue;
         const auto id = makeLibraryId (d.getFullPathName());
         if (done.contains (id)) continue;
         if (store.find (id) == nullptr)
         {
+            // dossier en train d'être copié ou dézippé : on attend qu'il ne bouge plus (deux passages identiques)
+            bool settling = false;
+            if (waitSettled)
+            {
+                // même nombre de fichiers et même taille qu'au passage précédent : la copie est finie
+                juce::int64 total = 0;
+                const auto files = d.findChildFiles (juce::File::findFiles, true);
+                for (auto& f : files) total += f.getSize();
+                const auto sig = juce::String (files.size()) + ":" + juce::String (total);
+                static std::mutex sigLock;
+                static std::map<juce::String, juce::String> lastSig;
+                const std::lock_guard<std::mutex> g (sigLock);
+                auto& prev = lastSig[id];
+                settling = prev != sig;
+                prev = sig;
+            }
+            if (settling) continue;
             FolderAnalyzer fa (shouldStop);
-            for (auto& l : fa.analyzeAs (d, LibType::Pad))
+            auto libs = fa.analyzeAs (d, type);
+            if (shouldStop && shouldStop()) return 0;
+            if (libs.empty()) continue;            // dossier encore vide (copie en cours) : on regardera plus tard
+            for (auto& l : libs)
                 if (l.numSounds() > 0) add.push_back (std::move (l));
         }
         newly.add (id);
     }
     if (newly.isEmpty() || (shouldStop && shouldStop())) return 0;
-    if (! add.empty() && ! store.addOrReplace (add)) return 0;   // pas écrit : on réessaiera au prochain lancement
+    if (! add.empty() && ! store.addOrReplace (add)) return 0;   // pas écrit : on réessaiera plus tard
     done.addArray (newly);
     writeSharedFile (doneFile, done.joinIntoString ("\n"));
     return (int) add.size();
+}
+
+int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop)
+{
+    return autoImport (store, factoryPadsFolder(), LibType::Pad, "factory-libraries.txt", shouldStop, false);
+}
+
+juce::File personalSoundsFolder()
+{
+    if (auto env = juce::SystemStats::getEnvironmentVariable ("SPACEPAD_MYSOUNDS", {}); env.isNotEmpty())
+        return juce::File (env);
+    return juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile ("Spacepad");
+}
+
+int importPersonalFolder (LibraryStore& store, std::function<bool()> shouldStop)
+{
+    const auto root = personalSoundsFolder();
+    if (! root.isDirectory()) return 0;
+    int n = autoImport (store, root.getChildFile ("Pads"), LibType::Pad, "mes-sons-pads.txt", shouldStop, true);
+    n += autoImport (store, root.getChildFile ("Crowds"), LibType::Crowd, "mes-sons-crowds.txt", shouldStop, true);
+    return n;
 }
 
 static juce::String safeName (const juce::String& n)
