@@ -521,6 +521,13 @@ int main(int argc, char** argv) {
                 Audio cut;
                 CHECK(loadWAV(f2.getFullPathName().toStdString(), cut, err) && std::abs(cut.seconds() - 16 * beat) < 0.01 && cut.metaBPM == 72,
                       "loop enregistrée : %.3f s, %.2f BPM", cut.seconds(), cut.metaBPM);
+                CHECK(cut.handCut, "loop enregistrée sans la marque « coupée à la main »");
+                // relue par le lecteur : jouée exactement comme coupée (même longueur, même tempo, pas de recalage)
+                proc->loadLoopAsync(f2);
+                CHECK(waitFor([&] { return !proc->isLoading() && proc->current() && proc->current()->file == f2; }, 15000), "loop coupée : non chargée");
+                if (auto c = proc->current(); c && c->file == f2)
+                    CHECK(std::abs(c->info.seconds - 16 * beat) < 0.002 && c->info.tempo.beats == 16 && std::abs(c->info.tempo.bpm - 72) < 0.01,
+                          "loop coupée rejouée autrement : %.4f s (attendu %.4f), %d temps, %.2f BPM", c->info.seconds, 16 * beat, c->info.tempo.beats, c->info.tempo.bpm);
                 const auto other = dir.getChildFile("Afrobeats/Lagos Street.wav");
                 CHECK(le->open(other) && waitFor([&] { return !le->busy(); }, 15000) && le->current() == other,
                       "éditeur : impossible de modifier une autre loop après un enregistrement (éditeur : %s, joue : %s)",

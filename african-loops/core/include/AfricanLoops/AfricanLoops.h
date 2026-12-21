@@ -36,6 +36,8 @@ struct Audio {
     bool lengthUncertain = false;
     // calage sur le premier temps fait au chargement (alignToDownbeat) : début retiré et longueur gardée, en images
     int alignShift = 0, alignLen = 0;
+    // loop coupée à la main (page « Modifier une loop ») : jouée exactement telle quelle, sans recalage automatique
+    bool handCut = false;
 
     int frames() const { return (int)L.size(); }
     double seconds() const { return rate > 0 ? (double)L.size() / rate : 0; }
@@ -51,7 +53,8 @@ bool loadWAV(const std::string& path, Audio& out, std::string& error);
 // position et taille du MP3 à l'intérieur.
 bool wavMp3Payload(const std::vector<uint8_t>& wavFile, size_t& offset, size_t& length);
 // Fabrique un WAV stéréo 24 bits ; si bpm > 0 le tempo est écrit dans le fichier.
-std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats);
+// handCut : marque le fichier « coupé à la main » (il ne sera plus recalé automatiquement).
+std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats, bool handCut = false);
 bool isAudioFile(const std::string& path);  // .wav / .wave / .mp3
 
 // Prépare le son pour une boucle parfaite : garde seulement la zone de boucle

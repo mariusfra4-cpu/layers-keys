@@ -233,6 +233,28 @@ static void testWAVAndFileTempo() {
     CHECK(info.tempo.bpm == 87.5 && info.tempo.source == tempo_source::File, "tempo du fichier ignoré : %.2f %s", info.tempo.bpm, info.tempo.source.c_str());
 }
 
+// Loop coupée à la main (page « Modifier une loop ») : relue et jouée exactement comme coupée, sans recalage
+static void testHandCut() {
+    current = "loop coupée à la main";
+    Audio a = synthLoop(100, 2, 0);
+    // début volontairement décalé (une demi-seconde de silence) : le calage automatique la déplacerait
+    const int pad = kRate / 2;
+    a.L.insert(a.L.begin(), pad, 0.f);
+    a.R.insert(a.R.begin(), pad, 0.f);
+    std::string err;
+    Audio auto_, hand;
+    CHECK(parseWAV(encodeWAV(a, 100, 8), auto_, err) && parseWAV(encodeWAV(a, 100, 8, true), hand, err), "relecture : %s", err.c_str());
+    CHECK(hand.handCut && !auto_.handCut, "marque « coupée à la main » perdue");
+    prepareLoop(auto_, false);
+    prepareLoop(hand, false);
+    CHECK(hand.frames() == a.frames(), "loop coupée à la main raccourcie : %d au lieu de %d", hand.frames(), a.frames());
+    bool same = true;
+    for (int i = 0; i < a.frames(); i += 211) same &= std::abs(a.L[i] - hand.L[i]) < 1e-6;
+    CHECK(same, "loop coupée à la main déplacée");
+    auto info = analyse(hand, "x.wav");
+    CHECK(info.tempo.bpm == 100 && info.tempo.beats == 8, "tempo de la loop coupée : %.2f, %d temps", info.tempo.bpm, info.tempo.beats);
+}
+
 static std::set<std::string> kindsOf(const LoopInfo& info) {
     std::set<std::string> s;
     for (auto& p : info.percussions) s.insert(p.kind);
@@ -1338,6 +1360,7 @@ int main() {
     testTempoAnalysisOnly();
     testFilename();
     testWAVAndFileTempo();
+    testHandCut();
     testPercussions();
     testSeparation();
     testLibrary();

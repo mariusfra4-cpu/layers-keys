@@ -221,6 +221,8 @@ bool parseWAV(const std::vector<uint8_t>& b, Audio& a, std::string& err) {
             // première boucle : début (offset 44) et fin incluse (offset 48)
             const int st = (int)rd32(c + 44), en = (int)rd32(c + 48) + 1;
             if (st >= 0 && en > st) { a.loopStart = st; a.loopEnd = en; }
+        } else if (!std::memcmp(id, "ALhc", 4)) {
+            a.handCut = true;  // coupée à la main dans African Loops
         } else if (!std::memcmp(id, "acid", 4) && len >= 24) {
             // bloc ACID : nombre de temps (offset 12) et tempo (offset 20)
             int beats = (int)rd32(c + 12);
@@ -319,6 +321,8 @@ void prepareLoop(Audio& a, bool fromMp3) {
         (a.loopStart > 0 || a.loopEnd < n))
         crop(a.loopStart, a.loopEnd);
     a.loopStart = a.loopEnd = 0;
+    // coupée à la main : le début et la longueur choisis sont gardés au sample près
+    if (a.handCut) return;
     // décompte aux baguettes avant le beat : coupé, la boucle commence sur le vrai premier temps
     if (trimCountIn() && tKeepCountIn == 0)
         if (const int c = countInLength(a); c > 0 && c < a.frames() - a.rate) crop(c, a.frames());
@@ -379,9 +383,9 @@ double readMp3Bpm(const std::vector<uint8_t>& b) {
     return 0;
 }
 
-std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats) {
+std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats, bool handCut) {
     std::vector<uint8_t> o;
-    size_t n = a.L.size(), dataSize = n * 6, acidSize = bpm > 0 ? 8 + 24 : 0;
+    size_t n = a.L.size(), dataSize = n * 6, acidSize = (bpm > 0 ? 8 + 24 : 0) + (handCut ? 8 + 4 : 0);
     o.reserve(44 + acidSize + dataSize);
     auto s4 = [&](const char* t) { o.insert(o.end(), t, t + 4); };
     auto w32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); };
@@ -397,6 +401,7 @@ std::vector<uint8_t> encodeWAV(const Audio& a, double bpm, int beats) {
         w32((uint32_t)beats); w16(4); w16(4);
         float t = (float)bpm; uint32_t u; std::memcpy(&u, &t, 4); w32(u);
     }
+    if (handCut) { s4("ALhc"); w32(4); w32(1); }
     s4("data"); w32((uint32_t)dataSize);
     auto put = [&](float f) {
         f = std::clamp(f, -1.f, 1.f);

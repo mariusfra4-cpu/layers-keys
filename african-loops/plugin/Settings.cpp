@@ -674,7 +674,7 @@ void LoopEditorPage::preview(bool after) {
     dir.createDirectory();
     for (auto& old : dir.findChildFiles(juce::File::findFiles, false, "apercu*.wav")) old.deleteFile();
     auto f = dir.getChildFile("apercu " + juce::String(juce::Time::getMillisecondCounter()) + ".wav");
-    const auto bytes = africanloops::encodeWAV(selection(), bpm, (int)std::lround(bars * beatsPerBar()));
+    const auto bytes = africanloops::encodeWAV(selection(), bpm, (int)std::lround(bars * beatsPerBar()), true);
     f.replaceWithData(bytes.data(), bytes.size());
     proc.loadLoopAsync(f);
     if (!proc.isPlaying()) proc.setPlaying(true);
@@ -682,7 +682,7 @@ void LoopEditorPage::preview(bool after) {
 
 bool LoopEditorPage::save(bool asCopy, juce::File* written) {
     if (raw.frames() == 0 || file == juce::File() || busy()) return false;
-    const auto bytes = africanloops::encodeWAV(selection(), bpm, (int)std::lround(bars * beatsPerBar()));
+    const auto bytes = africanloops::encodeWAV(selection(), bpm, (int)std::lround(bars * beatsPerBar()), true);
     juce::File dest;
     if (asCopy) {
         dest = file.getParentDirectory().getNonexistentChildFile(file.getFileNameWithoutExtension() + juce::String::fromUTF8(" (calée)"), ".wav", false);
