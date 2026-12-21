@@ -240,9 +240,9 @@ jobs:
             if [ $(stat -f %z "$f") -gt 95000000 ]; then BIG="$BIG $f"; fi
           done
           if [ -n "$BIG" ]; then
-            gh release view african-loops-mac > /dev/null 2>&1 || gh release create african-loops-mac --title "African Loops Pro - Mac" --notes "Dernière version Mac" --prerelease
-            gh release upload african-loops-mac $BIG --clobber
-            echo "$BIG : publiés dans Releases (african-loops-mac)" >> run.txt
+            gh release view african-loops-mac-leger > /dev/null 2>&1 || gh release create african-loops-mac-leger --title "African Loops Pro - Mac (léger)" --notes "Version Mac légère (Ogg 256 kbit/s)" --prerelease
+            gh release upload african-loops-mac-leger $BIG --clobber
+            echo "$BIG : publiés dans Releases (african-loops-mac-leger)" >> run.txt
             git rm -q --cached $BIG 2>/dev/null || true
             mkdir -p /tmp/big && mv $BIG /tmp/big/
           fi

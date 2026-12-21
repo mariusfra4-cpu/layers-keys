@@ -196,9 +196,9 @@ jobs:
             if [ $(stat -c %s "$f") -gt 95000000 ]; then BIG="$BIG $f"; else git add "$f"; fi
           done
           if [ -n "$BIG" ]; then
-            gh release view african-loops-windows > /dev/null 2>&1 || gh release create african-loops-windows --title "African Loops Pro - Windows" --notes "Dernière version Windows" --prerelease
-            gh release upload african-loops-windows $BIG --clobber
-            echo "$BIG : publiés dans Releases (african-loops-windows)" >> run.txt
+            gh release view african-loops-windows-leger > /dev/null 2>&1 || gh release create african-loops-windows-leger --title "African Loops Pro - Windows (léger)" --notes "Version Windows légère (Ogg 256 kbit/s)" --prerelease
+            gh release upload african-loops-windows-leger $BIG --clobber
+            echo "$BIG : publiés dans Releases (african-loops-windows-leger)" >> run.txt
           fi
           git add run.txt
           git commit -qm "African Loops Pro Windows $GITHUB_RUN_ID"
