@@ -57,7 +57,7 @@ jobs:
           rm -rf build
           echo "run $GITHUB_RUN_ID" > run.txt
           git add -A && git commit -qm "tests spacepad $GITHUB_RUN_ID"
-          git push -f origin HEAD:refs/heads/ci-spacepad-tests
+          git push -f origin HEAD:refs/heads/ci-spacepad-tests || echo "journal des tests non publié (autre construction en même temps)"
 
   windows:
     runs-on: windows-latest
