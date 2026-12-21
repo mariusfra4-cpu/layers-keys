@@ -607,17 +607,17 @@ void LibraryPanel::resized()
         slotBtn[0].setBounds (sl.removeFromLeft (94).reduced (2, 0));
         slotBtn[1].setBounds (sl.reduced (2, 0));
         r.removeFromTop (8);
-        // filtres sur deux lignes au plus
+        // filtres sur quatre lignes au plus (toutes les catégories visibles)
         int x = r.getX(), y = r.getY(), lines = 1;
         for (auto& c : chips)
         {
-            const int w = juce::jmin (r.getWidth(), (int) juce::GlyphArrangement::getStringWidth (theme::ui (12.0f, 1), c->getButtonText()) + 26);
-            if (x + w > r.getRight() && x > r.getX()) { x = r.getX(); y += 36; ++lines; }
-            c->setVisible (lines <= 2);
-            c->setBounds (x, y, w, 30);
+            const int w = juce::jmin (r.getWidth(), (int) juce::GlyphArrangement::getStringWidth (theme::ui (12.0f, 1), c->getButtonText()) + 24);
+            if (x + w > r.getRight() && x > r.getX()) { x = r.getX(); y += 34; ++lines; }
+            c->setVisible (lines <= 4);
+            c->setBounds (x, y, w, 29);
             x += w + 6;
         }
-        if (! chips.empty()) r.removeFromTop (juce::jmin (lines, 2) * 36 + 4);
+        if (! chips.empty()) r.removeFromTop (juce::jmin (lines, 4) * 34 + 4);
     }
     viewport.setBounds (r);
     rows.setSize (viewport.getMaximumVisibleWidth(), juce::jmax (rows.contentHeight(), r.getHeight()));
