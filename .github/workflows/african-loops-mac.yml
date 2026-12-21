@@ -94,15 +94,9 @@ jobs:
             pkgbuild --root "$P/$part" --component-plist "$P/$part.plist" --identifier "com.jbpraise.africanloops.$part" --version "$VER" \
               --install-location / --scripts "$S/$part" "$P/AfricanLoops_$part.pkg"
           done
-          mkdir -p res
-          cat > res/welcome.html <<'HTML'
-          <html><body style="font-family:-apple-system,Helvetica;font-size:13px">
-          <h2>African Loops Pro</h2><p><b>For church musicians and producers.</b></p>
-          <p>African Loops Pro joue vos loops africaines (WAV et MP3) en boucle sur 8 pistes : tempo trouvé automatiquement,
-          percussions reconnues et séparées, bibliothèque classée par style, effets, setups.</p>
-          <p>Cet assistant installe le logiciel dans Applications, et les plugins VST3 (Ableton Live et autres) et Audio Unit (Logic Pro, GarageBand).</p>
-          <p>By JB Praise.</p></body></html>
-          HTML
+          # présentation dans la langue du Mac (anglais, français, espagnol, portugais)
+          rm -rf res && mkdir -p res && cp -R african-loops/installer/mac/*.lproj res/
+          cp res/English.lproj/welcome.html res/welcome.html
           cat > distribution.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <installer-gui-script minSpecVersion="2">
@@ -111,15 +105,15 @@ jobs:
             <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
             <domains enable_localSystem="true"/>
             <choices-outline><line choice="app"/><line choice="vst3"/><line choice="au"/></choices-outline>
-            <choice id="app" title="African Loops Pro (obligatoire)" description="Le logiciel African Loops Pro, dans le dossier Applications." enabled="false" selected="true"><pkg-ref id="com.jbpraise.africanloops.app"/></choice>
-            <choice id="vst3" title="Plugin VST3 (Ableton Live et autres)" description="Installé dans /Library/Audio/Plug-Ins/VST3." start_selected="true"><pkg-ref id="com.jbpraise.africanloops.vst3"/></choice>
-            <choice id="au" title="Plugin Audio Unit (Logic Pro, GarageBand)" description="Installé dans /Library/Audio/Plug-Ins/Components." start_selected="true"><pkg-ref id="com.jbpraise.africanloops.au"/></choice>
+            <choice id="app" title="APP" description="APPD" enabled="false" selected="true"><pkg-ref id="com.jbpraise.africanloops.app"/></choice>
+            <choice id="vst3" title="VST" description="VSTD" start_selected="true"><pkg-ref id="com.jbpraise.africanloops.vst3"/></choice>
+            <choice id="au" title="AU" description="AUD" start_selected="true"><pkg-ref id="com.jbpraise.africanloops.au"/></choice>
             <pkg-ref id="com.jbpraise.africanloops.app">AfricanLoops_app.pkg</pkg-ref>
             <pkg-ref id="com.jbpraise.africanloops.vst3">AfricanLoops_vst3.pkg</pkg-ref>
             <pkg-ref id="com.jbpraise.africanloops.au">AfricanLoops_au.pkg</pkg-ref>
           </installer-gui-script>
           XML
-          sed -i '' 's/^          //' res/welcome.html distribution.xml
+          sed -i '' 's/^          //' distribution.xml
           productbuild --distribution distribution.xml --resources res --package-path "$P" "African-Loops-Pro-$VER.pkg"
           pkgutil --check-signature "African-Loops-Pro-$VER.pkg" || true
           ls -la *.pkg

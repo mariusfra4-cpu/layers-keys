@@ -1,109 +1,94 @@
-AFRICAN LOOPS PRO - INSTALLATION
-================================
+AFRICAN LOOPS PRO 1.0
+by JB Praise
 
-WINDOWS
--------
-1. Copiez le dossier « African Loops Pro.vst3 » dans :
-       C:\Program Files\Common Files\VST3\
-2. Ouvrez votre logiciel de musique (FL Studio, Ableton, Cubase, Studio One,
-   Reaper...) et lancez une recherche de nouveaux plugins si besoin.
-   African Loops Pro apparaît dans les instruments.
-3. « African Loops Pro.exe » fonctionne aussi tout seul, sans logiciel de musique.
+======================================================================
+FRANÇAIS
+======================================================================
+Les rythmes du continent africain, prêts à jouer.
 
-MAC
----
-1. Copiez :
-     « African Loops Pro.vst3 »      dans  Bibliothèque/Audio/Plug-Ins/VST3/
-     « African Loops Pro.component » dans  Bibliothèque/Audio/Plug-Ins/Components/
-     « African Loops Pro.app »       dans  Applications
-2. Les fichiers ne sont pas encore signés par Apple : la première fois, faites
-   clic droit > Ouvrir sur l'application, ou dans le Terminal :
-       xattr -cr ~/Library/Audio/Plug-Ins/VST3/"African Loops Pro.vst3"
-       xattr -cr ~/Library/Audio/Plug-Ins/Components/"African Loops Pro.component"
-       xattr -cr /Applications/"African Loops Pro.app"
+African Loops Pro réunit 378 loops de batterie et de percussions :
+Afrobeat, Highlife, Coupé-Décalé, Ndombolo & Seben, Agbadja, Ghana et
+Nigeria Praise, Amapiano, Worship, 6/8 et bien d'autres. Chaque loop est
+calée sur le temps, prête pour l'église, la scène et le studio.
 
-LICENCE
--------
-- Au premier lancement, l'écran « Autoriser le logiciel » affiche le code de
-  l'ordinateur (JBA-XXXX-XXXX-XXXX-XXXX). Envoyez-le à JB Praise : vous
-  recevez une clé de licence. Collez-la et cliquez sur ACTIVER.
-- Une clé = un ordinateur. Pas besoin d'Internet. La même clé active la
-  version seule et les plugins.
-- ESSAYER 3 JOURS : tout le logiciel fonctionne pendant 3 jours (une seule
-  fois par ordinateur). Le temps restant est affiché en haut à gauche, avec
-  le bouton ACTIVER.
+- Tempo réglable de 40 à 240 BPM, sans changer la hauteur du son.
+- Mesure reconnue automatiquement (4/4, 3/4, 6/8).
+- Mixer 8 pistes : plusieurs loops ensemble, toujours sur le même tempo.
+- Effets professionnels : Mix Bus (égaliseur, compresseur, limiteur),
+  réverbération, écho, égaliseur par piste, fondus.
+- Set Live : préparez vos cultes et concerts, lancez les loops en direct.
+- Ajoutez vos propres loops WAV et MP3.
+- Logiciel autonome et plugin VST3 (Windows, Mac) et AU (Mac).
 
-UTILISATION
------------
-- DOSSIER : choisissez le dossier de vos loops (WAV ou MP3). Elles sont toutes
-  analysées une seule fois (tempo, percussions) et classées par style :
-  le nom du dossier décide (« Worship », « Gospel »...).
-  Clic droit sur une loop : la ranger dans un autre style.
-  Clic droit sur un style : le renommer, ou le supprimer (ses loops vont
-  dans « Non classés », aucun fichier n'est effacé).
-- ★ : cliquez sur l'étoile d'une loop pour la mettre dans « ★ Favoris ».
-- + STYLE : crée un style (et son dossier). IMPORTER : copie des WAV / MP3
-  dans un style. Glissez une loop sur un style pour l'y ranger.
-  Clic droit sur un style : renommer, supprimer, importer, ouvrir le dossier.
-- + FICHIER, ou glissez un WAV / MP3 sur la fenêtre : ouvre une seule loop.
-- Chaque percussion reconnue arrive sur sa piste : volume, pan, M (couper),
-  S (écouter seule).
-- Attrapez la forme d'onde et déposez-la sur une piste de votre logiciel :
-  la boucle est copiée telle que vous l'entendez (tempo, mix).
-  Attrapez le numéro « ☰ 1 », « ☰ 2 »... sous un fader : cette piste seule.
-- TEMPO : glissez vers le haut / bas, ou double-cliquez pour taper.
-  LOOP TEMPO > ORIGINAL allumé : la loop joue à son tempo d'origine.
-- RHYTHM > FEEL : NORMAL, DOUBLE TIME (deux fois plus vite), HALF TIME (deux
-  fois plus lent).
-- RHYTHM > TIME SIG. (signature rythmique) : 4/4 joue la loop telle quelle ; 3/4 rejoue chaque mesure
-  en valse (temps 1, 2, 3) ; 6/8 lui donne un balancement ternaire.
-- CLICK : le métronome (ON) et son volume.
-- En pleine lecture, la loop choisie entre à la PROCHAINE MESURE, sur le
-  temps 1 : jamais de décalage.
-- DANS ABLETON (plugin VST3 / AU) : le plugin suit toujours le Play / Stop
-  (barre d'espace comprise) et les mesures d'Ableton, même fenêtre du plugin
-  fermée.
-  ENREGISTRER DANS ABLETON :
-  * Le son : créez une piste audio, mettez son entrée sur la piste d'African
-    Loops Pro (« Audio From » > la piste du plugin), armez-la et enregistrez.
-    Tout ce que vous entendez est enregistré, changements de loop compris.
-  * Les changements de loop : chaque loop choisie (bibliothèque, flèches,
-    fichier, SET LIVE) est notée dans l'automation « Loop » du plugin.
-    Ableton : bouton « Automation Arm » allumé, puis enregistrement. Logic :
-    automation en mode « Latch » ou « Touch ». À la relecture, chaque loop
-    revient toute seule à sa place, même projet fermé puis rouvert.
-  * ● REC (à côté de STOP) : enregistre ce que joue le plugin dans un WAV
-    (Documents / African Loops / Enregistrements), calé sur les mesures.
-    Glissez ensuite le bouton REC vers une piste d'Ableton pour y déposer
-    le dernier enregistrement.
-  * Avec un clavier MIDI, une pédale ou un clip MIDI : la note do 1 (C1) lance
-    la case 1 de la rangée 1, les notes suivantes les cases suivantes (8 par
-    rangée). Ces notes s'enregistrent dans un clip MIDI comme d'habitude.
-- LINK (dans le plugin seulement) : les loops prennent le tempo de votre
-  logiciel de musique (Ableton, Logic, FL Studio...) et suivent son Play / Stop
-  et ses mesures. Votre logiciel reste toujours le maître du tempo.
-  LINK éteint, ORIGINAL allumé : chaque loop joue à son propre tempo.
-- ENREGISTRER SETUP (en haut à droite) : garde la loop, le tempo, le mixer et
-  tous les effets sous un nom. MES SETUPS : les rappeler, les renommer, les
-  supprimer. Fonctionne dans le VST3 et dans la version seule.
-- SET LIVE (en haut à gauche) : vos loops en rangées (Entrée, Louange,
-  Adoration, Sortie…). Un clic sur une case : la loop part à la prochaine
-  mesure, calée sur le tempo. La case clignote tant
-  qu'elle attend sa mesure, puis devient verte.
-  ✎ REMPLIR : la bibliothèque reste visible au-dessus, glissez les loops dans
-  les cases (ou des fichiers WAV / MP3 depuis l'ordinateur). ★ MES FAVORIS :
-  une rangée avec vos loops étoilées. Clic droit : renommer, monter,
-  descendre, vider. MES SETS : un set par culte ou concert. Tout s'enregistre
-  tout seul et se retrouve dans la version seule comme dans le plugin.
-- EFFECTS : chaque bouton ouvre la page des effets à la place du mixer
-  (« RETOUR AU MIXER » ou Échap pour revenir). Bouton allumé = effet actif.
-  MIX BUS : égaliseur 4 bandes, compresseur, limiteur.
-  REVERB : réverbération (Studio, Salle, Église, Plaque) et envoi par piste.
-  MOTION : chorus, flanger, phaser, trémolo + écho calé sur le tempo.
-  EQ PAR PISTE : graves / médium / aigus de chaque piste.
-  FADES : fondus au départ / à l'arrêt (en mesures) et fondu enchaîné entre
-  deux loops.
-- ⚙ (en haut à droite) : la langue du logiciel - Français, English, Español,
-  Português. Le changement est immédiat et gardé pour la prochaine fois.
-- Clavier : Espace = lecture / arrêt ; flèches haut / bas = loop précédente /
-  suivante.
+LICENCE : au premier lancement, cliquez COPIER et envoyez le code de
+votre ordinateur à JB Praise. Collez la clé reçue, puis cliquez ACTIVER.
+Une clé = un ordinateur, sans Internet, licence à vie.
+
+======================================================================
+ENGLISH
+======================================================================
+The rhythms of the African continent, ready to play.
+
+African Loops Pro brings together 378 drum and percussion loops:
+Afrobeat, Highlife, Coupé-Décalé, Ndombolo & Seben, Agbadja, Ghana and
+Nigeria Praise, Amapiano, Worship, 6/8 and more. Every loop is on the
+beat, ready for church, stage and studio.
+
+- Tempo from 40 to 240 BPM, without changing pitch.
+- Time signature recognised automatically (4/4, 3/4, 6/8).
+- 8-track mixer: several loops together, always at the same tempo.
+- Professional effects: Mix Bus (equaliser, compressor, limiter),
+  reverb, echo, per-track equaliser, fades.
+- Set Live: prepare your services and concerts, launch loops live.
+- Add your own WAV and MP3 loops.
+- Standalone app and VST3 plugin (Windows, Mac) and AU (Mac).
+
+LICENCE: on first launch, click COPY and send your computer's code to
+JB Praise. Paste the key you receive, then click ACTIVATE.
+One key = one computer, no Internet needed, lifetime licence.
+
+======================================================================
+ESPAÑOL
+======================================================================
+Los ritmos del continente africano, listos para tocar.
+
+African Loops Pro reúne 378 loops de batería y percusión: Afrobeat,
+Highlife, Coupé-Décalé, Ndombolo & Seben, Agbadja, Ghana y Nigeria
+Praise, Amapiano, Worship, 6/8 y mucho más. Cada loop está a tiempo,
+listo para la iglesia, el escenario y el estudio.
+
+- Tempo de 40 a 240 BPM, sin cambiar el tono.
+- Compás reconocido automáticamente (4/4, 3/4, 6/8).
+- Mezclador de 8 pistas: varios loops juntos, siempre al mismo tempo.
+- Efectos profesionales: Mix Bus (ecualizador, compresor, limitador),
+  reverberación, eco, ecualizador por pista, fundidos.
+- Set en vivo: prepare sus cultos y conciertos, lance los loops en directo.
+- Añada sus propios loops WAV y MP3.
+- Programa independiente y plugin VST3 (Windows, Mac) y AU (Mac).
+
+LICENCIA: al primer inicio, haga clic en COPIAR y envíe el código de su
+ordenador a JB Praise. Pegue la clave recibida y haga clic en ACTIVAR.
+Una clave = un ordenador, sin Internet, licencia de por vida.
+
+======================================================================
+PORTUGUÊS
+======================================================================
+Os ritmos do continente africano, prontos a tocar.
+
+O African Loops Pro reúne 378 loops de bateria e percussão: Afrobeat,
+Highlife, Coupé-Décalé, Ndombolo & Seben, Agbadja, Ghana e Nigeria
+Praise, Amapiano, Worship, 6/8 e muito mais. Cada loop está no tempo,
+pronto para a igreja, o palco e o estúdio.
+
+- Tempo de 40 a 240 BPM, sem mudar a afinação.
+- Compasso reconhecido automaticamente (4/4, 3/4, 6/8).
+- Mesa de 8 pistas: vários loops juntos, sempre no mesmo tempo.
+- Efeitos profissionais: Mix Bus (equalizador, compressor, limitador),
+  reverberação, eco, equalizador por pista, fades.
+- Set ao vivo: prepare os seus cultos e concertos, lance os loops ao vivo.
+- Adicione os seus próprios loops WAV e MP3.
+- Programa independente e plugin VST3 (Windows, Mac) e AU (Mac).
+
+LICENÇA: no primeiro arranque, clique em COPIAR e envie o código do seu
+computador para JB Praise. Cole a chave recebida e clique em ATIVAR.
+Uma chave = um computador, sem Internet, licença vitalícia.

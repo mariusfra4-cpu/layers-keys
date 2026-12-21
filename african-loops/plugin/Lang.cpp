@@ -419,6 +419,10 @@ std::atomic<int>& state() {
     static std::atomic<int> s{[] {
         // choix déjà fait sur cet ordinateur, sinon la langue du système
         auto l = fromCode(settingsFile().loadFileAsString());
+        // sinon la langue choisie dans l'installateur (dossier commun à tous les utilisateurs)
+        if (l == Count)
+            l = fromCode(juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
+                             .getChildFile("JB Praise/African Loops/langue.txt").loadFileAsString());
         if (l == Count) l = fromCode(juce::SystemStats::getUserLanguage());
         if (l == Count) l = En;
         return (int)l;

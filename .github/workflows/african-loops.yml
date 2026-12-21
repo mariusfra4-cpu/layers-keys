@@ -144,6 +144,9 @@ jobs:
             if ((Get-Item $pk).Length -ne (Get-Item "african-loops\pack\AfricanLoops.alpack").Length) { throw "bibliothèque de loops incomplète" }
             "Bibliothèque de loops installée : OK"
           }
+          $lg = "C:\ProgramData\JB Praise\African Loops\langue.txt"
+          if (-not (Test-Path -LiteralPath $lg)) { throw "langue choisie dans l'installateur non enregistrée" }
+          "Langue choisie : " + (Get-Content $lg)
           "Installé : OK"
           & build/AfricanLoopsHostTest_artefacts/Release/AfricanLoopsHostTest.exe $vst
           if ($LASTEXITCODE -ne 0) { throw "le plugin installé ne fonctionne pas" }
