@@ -9,10 +9,16 @@ on:
   push:
     paths: ['spacepad/**', '.github/workflows/spacepad.yml']
   workflow_dispatch:
+    inputs:
+      edition:
+        description: "public (à vendre) ou perso (avec ta librairie personnelle, dépôt privé seulement)"
+        default: public
+        required: false
 permissions:
   contents: write
 env:
   SPVER: "1.0.0"
+  EDITION: ${{ inputs.edition || 'public' }}
 jobs:
   tests:
     runs-on: ubuntu-24.04
@@ -101,6 +107,11 @@ jobs:
           python -I spacepad\tools\padgen\padgen.py "$pl\Spacepad Pads" --factory 2>&1 | Tee-Object C:\splogs\03_pads.txt
           if ($LASTEXITCODE -ne 0) { throw "pads : son à vérifier" }
           if ((Get-ChildItem -Recurse "$pl\Spacepad Pads" -Filter *.ogg).Count -ne 288) { throw "pads incomplets" }
+          if ($env:EDITION -eq "perso") {
+            if ("${{ github.event.repository.private }}" -ne "true") { throw "édition perso : seulement dans un dépôt privé" }
+            bash spacepad/tools/perso_merge.sh ($pl -replace '\\','/') 2>&1 | Tee-Object C:\splogs\03_perso.txt
+            if ($LASTEXITCODE -ne 0) { throw "librairie perso absente" }
+          }
           Set-Location spacepad\installer\windows
           makensis /V3 "/DAPPVER=$env:SPVER" spacepad.nsi 2>&1 | Tee-Object C:\splogs\03_makensis.txt
           if (-not (Test-Path "Spacepad-Setup-$env:SPVER.exe")) { throw "installateur absent" }
@@ -148,7 +159,8 @@ jobs:
           if ls spacepad/installer/windows/Spacepad-Setup-*.exe >/dev/null 2>&1; then
             mkdir -p /tmp/paquet/Spacepad
             cp spacepad/installer/windows/Spacepad-Setup-*.exe spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
-            (cd /tmp/paquet && 7z a -tzip /tmp/o/Spacepad-Windows.zip Spacepad > /dev/null)
+            Z=Spacepad-Windows.zip; [ "$EDITION" = perso ] && Z=Spacepad-Perso-Windows.zip
+            (cd /tmp/paquet && 7z a -tzip /tmp/o/$Z Spacepad > /dev/null)
           fi
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-spacepad-win-tmp
@@ -160,6 +172,7 @@ jobs:
           # sans nouvel installeur (un test a échoué) : on publie seulement les journaux ailleurs,
           # le lien de téléchargement garde la dernière version qui a tout réussi
           target=ci-spacepad-win
-          ls Spacepad-Setup-*.exe >/dev/null 2>&1 || target=ci-spacepad-win-echec
+          [ "$EDITION" = perso ] && target=ci-spacepad-perso-win
+          ls Spacepad-Setup-*.exe >/dev/null 2>&1 || target=$target-echec
           git push -f origin HEAD:refs/heads/$target
 

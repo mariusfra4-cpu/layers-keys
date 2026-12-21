@@ -689,9 +689,12 @@ static int autoImport (LibraryStore& store, const juce::File& root, LibType type
     return (int) add.size();
 }
 
+juce::File factoryCrowdsFolder() { return soundsFolder().getChildFile ("Spacepad Crowds"); }
+
 int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop)
 {
-    return autoImport (store, factoryPadsFolder(), LibType::Pad, "factory-libraries.txt", shouldStop, false);
+    return autoImport (store, factoryPadsFolder(), LibType::Pad, "factory-libraries.txt", shouldStop, false)
+         + autoImport (store, factoryCrowdsFolder(), LibType::Crowd, "factory-crowds.txt", shouldStop, false);
 }
 
 juce::File personalSoundsFolder()

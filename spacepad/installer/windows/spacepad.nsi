@@ -169,6 +169,11 @@ Section "$(SEC_APP_NAME)" SecApp
     RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
     SetOutPath "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
     File /r "${PAYLOAD}\Spacepad Pads\*.*"
+    RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Crowds"
+    !if /FileExists "${PAYLOAD}\Spacepad Crowds\*.*"
+      SetOutPath "$1\JB Praise\Spacepad\Sons\Spacepad Crowds"
+      File /r "${PAYLOAD}\Spacepad Crowds\*.*"
+    !endif
     SetOutPath "$INSTDIR"
     nsExec::Exec 'icacls "$1\JB Praise" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q'
     Pop $2
@@ -250,6 +255,7 @@ Section "Uninstall"
   ; pads livrés avec Spacepad (les sons de l'utilisateur ne sont jamais touchés)
   ReadEnvStr $1 "ProgramData"
   RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
+  RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Crowds"
   RMDir "$1\JB Praise\Spacepad\Sons"
   ; liste des librairies : jamais effacée sans demander (réponse par défaut « Non ») ; les sons eux-mêmes ne sont jamais touchés
   ReadEnvStr $1 "ProgramData"

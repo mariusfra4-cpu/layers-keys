@@ -32,6 +32,7 @@ if [ -d "$IN/Spacepad Pads" ]; then
   D="$P/app/Library/Application Support/JB Praise/Spacepad/Sons"
   mkdir -p "$D"
   cp -R "$IN/Spacepad Pads" "$D/"
+  [ -d "$IN/Spacepad Crowds" ] && cp -R "$IN/Spacepad Crowds" "$D/"
 fi
 
 # un paquet par composant ; BundleIsRelocatable=false pour que macOS n'installe jamais ailleurs que prévu

@@ -26,6 +26,7 @@ faire_le_menage() {
   killall -9 AudioComponentRegistrar 2>/dev/null
   # pads livrés avec Spacepad (les sons de l'utilisateur ne sont jamais touchés)
   rm -rf "$SHARED/Sons/Spacepad Pads"
+  rm -rf "$SHARED/Sons/Spacepad Crowds"
   rmdir "$SHARED/Sons" 2>/dev/null
   if [ "$DATA" = 1 ]; then
     rm -rf "$SHARED"

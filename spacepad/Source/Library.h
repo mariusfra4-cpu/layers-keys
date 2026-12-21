@@ -98,6 +98,7 @@ juce::File soundsFolder();                                                     /
 // pads livrés avec Spacepad (posés par l'installateur dans Sons/Spacepad Pads) : ajoutés à la Pad Library
 // une seule fois chacun ; une librairie que l'utilisateur a retirée ne revient pas. Renvoie le nombre ajouté.
 juce::File factoryPadsFolder();
+juce::File factoryCrowdsFolder();                // Sons/Spacepad Crowds : une Crowd Library par dossier
 int installFactoryLibraries (LibraryStore& store, std::function<bool()> shouldStop = {});
 // dossier personnel « Musique/Spacepad » : chaque dossier posé dans Pads ou Crowds devient une librairie, tout seul
 // (au lancement puis toutes les 20 s). Une librairie retirée dans Spacepad ne revient pas.

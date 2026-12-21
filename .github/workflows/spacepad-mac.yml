@@ -11,10 +11,15 @@ on:
         description: "Machine Mac de GitHub (macos-15-intel, macos-15, macos-14, macos-latest…)"
         default: macos-15-intel
         required: false
+      edition:
+        description: "public (à vendre) ou perso (avec ta librairie personnelle, dépôt privé seulement)"
+        default: public
+        required: false
 permissions:
   contents: write
 env:
   SPVER: "1.0.0"
+  EDITION: ${{ inputs.edition || 'public' }}
 jobs:
   mac:
     runs-on: ${{ inputs.runner || 'macos-15-intel' }}
@@ -108,6 +113,10 @@ jobs:
           python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
           python3 -I spacepad/tools/padgen/padgen.py "/tmp/in/Spacepad Pads" --factory 2>&1 | tee /tmp/splogs/05_pads.txt
           test "$(find "/tmp/in/Spacepad Pads" -name '*.ogg' | wc -l | tr -d ' ')" = 288
+          if [ "$EDITION" = perso ]; then
+            [ "${{ github.event.repository.private }}" = true ] || { echo "édition perso : seulement dans un dépôt privé"; exit 1; }
+            spacepad/tools/perso_merge.sh /tmp/in 2>&1 | tee /tmp/splogs/05_perso.txt
+          fi
           spacepad/installer/mac/build_pkg.sh /tmp/in "$SPVER" 2>&1 | tee /tmp/splogs/05_pkg.txt
       - name: Test installation complète
         run: |
@@ -139,7 +148,8 @@ jobs:
           if ls spacepad/dist/Spacepad-*.pkg >/dev/null 2>&1; then
             mkdir -p /tmp/paquet/Spacepad
             cp spacepad/dist/Spacepad-*.pkg spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
-            ditto -c -k --keepParent /tmp/paquet/Spacepad /tmp/o/Spacepad-Mac.zip
+            Z=Spacepad-Mac.zip; [ "$EDITION" = perso ] && Z=Spacepad-Perso-Mac.zip
+            ditto -c -k --keepParent /tmp/paquet/Spacepad /tmp/o/$Z
           fi
           git config user.name ci; git config user.email ci@users.noreply.github.com
           git checkout --orphan ci-spacepad-mac-tmp
@@ -150,5 +160,6 @@ jobs:
           git add -A && git commit -qm "spacepad mac $GITHUB_RUN_ID"
           # sans installateur (un test a échoué) : seulement les journaux, le lien de téléchargement reste intact
           target=ci-spacepad-mac
-          ls Spacepad-*.pkg >/dev/null 2>&1 || target=ci-spacepad-mac-echec
+          [ "$EDITION" = perso ] && target=ci-spacepad-perso-mac
+          ls Spacepad-*.pkg >/dev/null 2>&1 || target=$target-echec
           git push -f origin HEAD:refs/heads/$target
