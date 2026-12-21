@@ -36,6 +36,16 @@ jobs:
       - name: Tests
         run: |
           xvfb-run -a build/SpacepadTests_artefacts/Release/SpacepadTests /tmp/sp 2>&1 | tee /tmp/sp/02_tests.txt
+      - name: Pads livrés avec Spacepad (pour l'installateur Windows)
+        run: |
+          python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
+          python3 -I spacepad/tools/padgen/padgen.py "/tmp/pads/Spacepad Pads" --factory 2>&1 | tee /tmp/sp/03_pads.txt
+          test "$(find "/tmp/pads/Spacepad Pads" -name '*.ogg' | wc -l)" -eq 288
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spacepad-pads
+          path: /tmp/pads
+          retention-days: 3
       - name: Publier
         if: always()
         run: |
@@ -51,6 +61,7 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    needs: tests
     steps:
       - uses: actions/checkout@v4
       - name: Construction (application + VST3 + tests)
@@ -94,15 +105,15 @@ jobs:
             choco install nsis -y --no-progress --force
             if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { Start-Sleep -Seconds (15 * $i) }
           }
+      - uses: actions/download-artifact@v4
+        with:
+          name: spacepad-pads
+          path: spacepad/installer/windows/payload
       - name: Pads livrés avec Spacepad
         shell: bash
-        timeout-minutes: 20
         run: |
-          PL="$GITHUB_WORKSPACE/spacepad/installer/windows/payload"
-          mkdir -p "$PL" /c/splogs
-          python --version
-          python -m pip install --quiet numpy soundfile 2>&1 | tail -3
-          python -u -I spacepad/tools/padgen/padgen.py "$PL/Spacepad Pads" --factory --jobs 4 2>&1 | tee /c/splogs/03_pads.txt
+          PL="spacepad/installer/windows/payload"
+          mkdir -p /c/splogs
           test "$(find "$PL/Spacepad Pads" -name '*.ogg' | wc -l)" -eq 288
           if [ "$EDITION" = perso ]; then
             [ "${{ github.event.repository.private }}" = true ] || { echo "édition perso : seulement dans un dépôt privé"; exit 1; }
