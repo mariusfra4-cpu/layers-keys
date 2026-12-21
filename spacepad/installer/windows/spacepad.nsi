@@ -22,7 +22,7 @@ RequestExecutionLevel admin
 InstallDir "$PROGRAMFILES64\Spacepad"
 InstallDirRegKey HKLM "Software\JB Praise\Spacepad" "InstallDir"
 BrandingText "Spacepad by JB Praise"
-SetCompressor /SOLID lzma
+SetCompressor lzma   ; sans /SOLID : les sons (déjà compressés) sont copiés tels quels, bien plus vite
 ShowInstDetails show
 ShowUninstDetails show
 
@@ -168,12 +168,14 @@ Section "$(SEC_APP_NAME)" SecApp
     ; pads livrés avec Spacepad (ajoutés à la Pad Library au premier lancement)
     RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
     SetOutPath "$1\JB Praise\Spacepad\Sons\Spacepad Pads"
+    SetCompress off
     File /r "${PAYLOAD}\Spacepad Pads\*.*"
     RMDir /r "$1\JB Praise\Spacepad\Sons\Spacepad Crowds"
     !if /FileExists "${PAYLOAD}\Spacepad Crowds\*.*"
       SetOutPath "$1\JB Praise\Spacepad\Sons\Spacepad Crowds"
       File /r "${PAYLOAD}\Spacepad Crowds\*.*"
     !endif
+    SetCompress auto
     SetOutPath "$INSTDIR"
     nsExec::Exec 'icacls "$1\JB Praise" /grant *S-1-5-32-545:(OI)(CI)M /T /C /Q'
     Pop $2
