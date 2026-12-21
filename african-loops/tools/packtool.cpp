@@ -171,7 +171,7 @@ int index(const std::string& list, const std::string& out) {
         Entry e;
         e.path = t[1];
         e.category = t[2];
-        e.info = analyse(a, t[3]);
+        e.info = analyse(a, t[1]);  // chemin complet : le dossier du style (« 6-8/ ») aide à reconnaître la mesure
         e.size = 1;  // toujours à jour : la bibliothèque intégrée ne change pas
         e.mtime = 0;
         e.manualStyle = true;
