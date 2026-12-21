@@ -52,6 +52,11 @@ STYLES = {
         voicing=[(0, -2), (12, 0), (19, -4), (24, -7), ("T+24", -11)],
         fc=750, slope=5, bw0=0.10, bwk=0.0012, shimmer=-36, air=-62, evolve=0.25, sub=-7, babies=-22),
 }
+# noms uniques dans la librairie : les deux premiers styles sont aussi livres sous ces noms
+STYLES["Hosanna"] = STYLES["Presence of God"]
+STYLES["Eden"] = STYLES["In Your Presence"]
+# bebes heureux encore plus doux, plus lointains, sur un pad tres doux
+STYLES["Little Angels"] = dict(STYLES["Gentle Whisper"], babies=-26, sub=-10)
 
 
 def coo(rng, f0, dur, kind):
