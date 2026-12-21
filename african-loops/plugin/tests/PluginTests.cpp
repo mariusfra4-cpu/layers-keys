@@ -986,6 +986,35 @@ int main(int argc, char** argv) {
         }
     }
 
+    // tempo lent : 70, 60, 45 BPM doivent être possibles (le bouton de tempo et le son)
+    {
+        auto p = std::make_unique<AfricanLoopsProcessor>();
+        p->setPlayConfigDetails(0, 2, 48000, 512);
+        p->prepareToPlay(48000, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> e(p->createEditor());
+        e->setSize(AfricanLoopsEditor::kW, AfricanLoopsEditor::kH);
+        BpmDisplay* bd = nullptr;
+        std::function<void(juce::Component&)> find = [&](juce::Component& c) {
+            for (auto* ch : c.getChildren()) {
+                if (auto* x = dynamic_cast<BpmDisplay*>(ch)) bd = x;
+                find(*ch);
+            }
+        };
+        find(*e);
+        CHECK(bd != nullptr, "bouton de tempo introuvable");
+        if (bd) {
+            CHECK(bd->getMinimum() <= 40.0, "tempo minimum du bouton : %.0f", bd->getMinimum());
+            for (double v : {70.0, 60.0, 45.0}) {
+                bd->setValue(v, juce::sendNotificationSync);
+                juce::AudioBuffer<float> buf(2, 512);
+                juce::MidiBuffer midi;
+                for (int i = 0; i < 4; ++i) p->processBlock(buf, midi);
+                std::printf("tempo réglé à %.0f : affiché %.1f\n", v, p->displayedBPM());
+                CHECK(std::abs(p->displayedBPM() - v) < 0.5, "tempo %.0f refusé (affiché %.1f)", v, p->displayedBPM());
+            }
+        }
+    }
+
     // gros dossier (AL_GROS=1) : 650 loops, affichage au fur et à mesure, interface fluide pendant et après
     if (std::getenv("AL_GROS")) {
         auto big = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("al-gros-" + juce::String(juce::Random::getSystemRandom().nextInt(1 << 30)));
