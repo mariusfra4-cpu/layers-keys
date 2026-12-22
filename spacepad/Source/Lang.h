@@ -40,7 +40,7 @@ struct UiSettings
     int fxPage = 0;           // panneau des effets : 0 PAD, 1 CROWD
     int dawRecord = 0;        // enregistrer avec le logiciel de musique : 0 automatique, 1 désactivé
     int textSize = 0;         // taille des écritures : 0 normale, 1 grande, 2 très grande (comme Layers Keys)
-    bool leftPanel = true, rightPanel = true;   // côtés sortis (librairies à gauche, effets à droite)
+    bool leftPanel = false, rightPanel = false;   // côtés sortis (librairies à gauche, effets à droite)
     int crowdBg = 0;          // fond du mode CROWD : 0 photo douce, 1 photo naturelle, 2 photo teinte Spacepad, 3 salle dessinée
 };
 

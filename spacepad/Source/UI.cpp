@@ -311,6 +311,24 @@ void Knob::paint (juce::Graphics& g)
 // ============================================================================================
 // Header
 // ============================================================================================
+void Header::mouseUp (const juce::MouseEvent& e)
+{
+    if (demoPill.contains (e.position)) { if (onLicence) onLicence(); return; }
+    if (! onStep) return;
+    const int dx = e.getDistanceFromDragStartX();
+    if (lcdArea.contains (e.mouseDownPosition) && std::abs (dx) > 30 && std::abs (dx) > std::abs (e.getDistanceFromDragStartY()))
+        onStep (dx < 0 ? 1 : -1);                       // glisser vers la gauche : librairie suivante
+    else if (prevArea.expanded (4).contains (e.position)) onStep (-1);
+    else if (nextArea.expanded (4).contains (e.position)) onStep (1);
+}
+
+void Header::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    if (! onStep || ! lcdArea.contains (e.position)) return;
+    wheelAcc += std::abs (w.deltaX) > std::abs (w.deltaY) ? -w.deltaX : -w.deltaY;
+    if (std::abs (wheelAcc) >= 0.25) { onStep (wheelAcc > 0 ? 1 : -1); wheelAcc = 0; }
+}
+
 void Header::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
@@ -338,6 +356,22 @@ void Header::paint (juce::Graphics& g)
     // écran
     auto lcd = juce::Rectangle<float> (300, 16, r.getWidth() - 300 - 460, 52);
     insetBox (g, lcd, 14.0f, theme::lcd);
+    lcdArea = lcd;
+    // ‹ › : librairie précédente / suivante (on peut aussi glisser ou tourner la molette sur l'écran)
+    prevArea = juce::Rectangle<float> (lcd.getX() + 40, lcd.getY() + 6, 40, lcd.getHeight() - 12);
+    nextArea = juce::Rectangle<float> (lcd.getRight() - 46, lcd.getY() + 6, 40, lcd.getHeight() - 12);
+    for (int i = 0; i < 2; ++i)
+    {
+        auto a = (i == 0 ? prevArea : nextArea);
+        g.setColour (theme::ink.withAlpha (0.06f));
+        g.fillRoundedRectangle (a, 10.0f);
+        const auto c = a.getCentre();
+        juce::Path ch;
+        const float dx = i == 0 ? 4.0f : -4.0f;
+        ch.startNewSubPath (c.x + dx, c.y - 8); ch.lineTo (c.x - dx, c.y); ch.lineTo (c.x + dx, c.y + 8);
+        g.setColour (theme::accentLight.withAlpha (0.9f));
+        g.strokePath (ch, juce::PathStrokeType (2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
     const bool sounding = proc.padSounding() || proc.crowdSounding();
     auto dot = juce::Rectangle<float> (lcd.getX() + 20, lcd.getCentreY() - 5, 10, 10);
     if (sounding) softGlow (g, dot.getCentre(), 4, 13, theme::green.withAlpha (0.6f));
@@ -357,7 +391,7 @@ void Header::paint (juce::Graphics& g)
     // nom et tonalité bien centrés au milieu de la barre
     auto f1 = theme::ui (17.0f, 1);
     auto fs = theme::ui (13.0f);
-    const auto full = lcd.reduced (44, 0);
+    const auto full = lcd.reduced (92, 0);
     const float w1 = juce::jmin (full.getWidth() * 0.55f, juce::GlyphArrangement::getStringWidth (f1, libName) + 4);
     const float ws = sub.isEmpty() ? 0.0f : juce::jmin (full.getWidth() - w1 - 16, juce::GlyphArrangement::getStringWidth (fs, sub) + 4);
     const float gap = sub.isEmpty() ? 0.0f : 16.0f;

@@ -53,8 +53,8 @@ static void loadSetting()
             u.solfegeNames = gb ("solfege", false);
             u.scale = gi ("scale", 100, 90, 150);
             u.textSize = gi ("textSize", 0, 0, 2);
-            u.leftPanel = gb ("leftPanel", true);
-            u.rightPanel = gb ("rightPanel", true);
+            u.leftPanel = gb ("leftPanel2", false);   // interface simple : côtés rentrés
+            u.rightPanel = gb ("rightPanel2", false);
             u.animations = gb ("animations", true);
             u.keepAwake = gb ("keepAwake", true);
             u.midiKeyMode = gi ("midiKeyMode", 0, 0, 2);
@@ -102,8 +102,8 @@ static void saveAll()
     o->setProperty ("solfege", ui.solfegeNames);
     o->setProperty ("scale", ui.scale);
     o->setProperty ("textSize", ui.textSize);
-    o->setProperty ("leftPanel", ui.leftPanel);
-    o->setProperty ("rightPanel", ui.rightPanel);
+    o->setProperty ("leftPanel2", ui.leftPanel);
+    o->setProperty ("rightPanel2", ui.rightPanel);
     o->setProperty ("animations", ui.animations);
     o->setProperty ("keepAwake", ui.keepAwake);
     o->setProperty ("midiKeyMode", ui.midiKeyMode);

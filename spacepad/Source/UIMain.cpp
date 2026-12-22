@@ -40,7 +40,7 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     playBtn.getProperties().set ("icon", "play");
     stopBtn.getProperties().set ("icon", "stop");
     playBtn.onClick = [this] { proc.playPad(); };
-    stopBtn.onClick = [this] { proc.stopPad(); };
+    stopBtn.onClick = [this] { proc.stopAll(); };          // le carré arrête tout (pad et crowds)
     stopAllBtn.getProperties().set ("fontSize", 12.5f);
     stopAllBtn.getProperties().set ("kerning", 0.1f);
     stopAllBtn.onClick = [this] { proc.stopAll(); };
@@ -61,7 +61,16 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     }
     loopBtn.setColour (juce::TextButton::buttonOnColourId, theme::amber);
     loopBtn.setColour (juce::TextButton::textColourOnId, juce::Colour (0xff2a1300));
-    for (auto* b : { &playBtn, &stopBtn, &loopBtn, &stopAllBtn, &finBtn }) addAndMakeVisible (*b);
+    // interface simple : le pad joue toujours en boucle, un seul bouton (carré) pour tout arrêter
+    addAndMakeVisible (stopBtn);
+    for (auto* b : { &playBtn, &loopBtn, &stopAllBtn, &finBtn }) addChildComponent (*b);
+    header.onStep = [this] (int d) { stepLibrary (d); };
+    // en bas : seulement les effets essentiels (tous les effets restent dans le panneau de droite)
+    struct Q { const char* id; const char* name; juce::uint32 col; };
+    const Q qp[] = { { "reverb", "Reverb", 0xffa78bfa }, { "shimmer", "Shimmer", 0xffbdf1ff }, { "warm", "Warm", 0xffffb86b }, { "padvol", "Vol. Pad", 0xff5cc8ff } };
+    const Q qc[] = { { "c1reverb", "Reverb", 0xffa78bfa }, { "c1dist", "Distance", 0xffffcf8a }, { "c1width", "Width", 0xff5cc8ff }, { "crowdvol", "Vol. Crowd", 0xffffb86b } };
+    for (auto& q : qp) { quickPad.push_back (std::make_unique<Knob> (proc, q.id, U (q.name), juce::Colour (q.col))); addAndMakeVisible (*quickPad.back()); }
+    for (auto& q : qc) { quickCrowd.push_back (std::make_unique<Knob> (proc, q.id, U (q.name), juce::Colour (q.col))); addChildComponent (*quickCrowd.back()); }
     loopAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.params, "loop", loopBtn);
     lastScale = uiSettings().scale;
     leftOpen = uiSettings().leftPanel; rightOpen = uiSettings().rightPanel;   // côtés comme à la dernière ouverture
@@ -331,10 +340,27 @@ void MainView::setCenterView (int v)
     ring.setVisible (! crowdView);
     hook.setVisible (! crowdView);
     hall.setVisible (crowdView);
+    for (auto& k : quickPad) k->setVisible (! crowdView);
+    for (auto& k : quickCrowd) k->setVisible (crowdView);
     crowdStage.setVisible (crowdView);
     if (crowdView) crowdStage.refreshTiles();
     if (uiSettings().centerView != v) { auto u = uiSettings(); u.centerView = v; setUiSettings (u); lastSettings = settingsVersion(); }
     repaint();
+}
+
+// écran du haut : passer d'une librairie de pads à l'autre (mode en cours), sans ouvrir la liste
+void MainView::stepLibrary (int dir)
+{
+    const int mode = proc.currentMode();
+    std::vector<juce::String> ids;
+    for (auto& l : proc.libraries().snapshot()) if (l.type == LibType::Pad && l.countMode (mode) > 0) ids.push_back (l.id);
+    if (ids.empty()) return;
+    int i = 0;
+    for (int k = 0; k < (int) ids.size(); ++k) if (ids[(size_t) k] == proc.padLibraryId (mode)) i = k;
+    const auto id = ids[(size_t) (((i + dir) % (int) ids.size() + (int) ids.size()) % (int) ids.size())];
+    proc.selectPadLibrary (id, mode);
+    if (proc.padLibraryIdB (mode) == id) proc.selectPadLibraryB ({}, mode);
+    header.repaint();
 }
 
 void MainView::animateForTests (float seconds)
@@ -424,7 +450,7 @@ void MainView::resized()
     hall.setBounds (r);
     centerSwitch.setBounds (r.getX() + 16, r.getY() + 14, 196, 38);   // en haut à gauche : ne cache jamais la tonalité C
     auto c = r.reduced (20, 10);
-    auto bottom = c.removeFromBottom (170);
+    auto bottom = c.removeFromBottom (200);
     const int d = juce::jmin (c.getWidth(), c.getHeight());
     ring.setBounds (c.withSizeKeepingCentre (d, d));
     const float coreR = ring.coreRadius();
@@ -433,17 +459,23 @@ void MainView::resized()
     space.coreRadius = coreR;
     const auto hp = rc + juce::Point<float> (std::cos (juce::MathConstants<float>::pi / 4), std::sin (juce::MathConstants<float>::pi / 4)) * coreR * 1.02f;
     hook.setBounds (juce::Rectangle<int> (58, 58).withCentre (hp.toInt()));
-    crowdStage.setBounds (r.withTrimmedBottom (170 + 10));
-    auto row = bottom.removeFromBottom (60);
-    bottom.removeFromBottom (8);
+    crowdStage.setBounds (r.withTrimmedBottom (200 + 10));
+    // en bas : 2 effets · arrêt · 2 effets
+    auto row = bottom.removeFromBottom (104);
+    bottom.removeFromBottom (4);
     mixBar.setBounds (bottom.removeFromBottom (32).withSizeKeepingCentre (380, 32));
-    viz.setBounds (bottom.withSizeKeepingCentre (380, 70).translated (0, -2));
-    auto tr = row.withSizeKeepingCentre (56 + 12 + 56 + 14 + 110 + 12 + 120 + 12 + 160, 56);
-    playBtn.setBounds (tr.removeFromLeft (56)); tr.removeFromLeft (12);
-    stopBtn.setBounds (tr.removeFromLeft (56)); tr.removeFromLeft (14);
-    loopBtn.setBounds (tr.removeFromLeft (110).withSizeKeepingCentre (110, 48)); tr.removeFromLeft (12);
-    finBtn.setBounds (tr.removeFromLeft (120).withSizeKeepingCentre (120, 48)); tr.removeFromLeft (12);
-    stopAllBtn.setBounds (tr.withSizeKeepingCentre (160, 48));
+    viz.setBounds (bottom.withSizeKeepingCentre (380, juce::jmin (70, bottom.getHeight())));
+    const int kw = 104;
+    auto tr = row.withSizeKeepingCentre (4 * kw + 56 + 2 * 28, 104);
+    juce::Rectangle<int> slots[4];
+    slots[0] = tr.removeFromLeft (kw); slots[1] = tr.removeFromLeft (kw); tr.removeFromLeft (28);
+    stopBtn.setBounds (tr.removeFromLeft (56).withSizeKeepingCentre (56, 56)); tr.removeFromLeft (28);
+    slots[2] = tr.removeFromLeft (kw); slots[3] = tr.removeFromLeft (kw);
+    for (int i = 0; i < 4; ++i)
+    {
+        if (i < (int) quickPad.size()) quickPad[(size_t) i]->setBounds (slots[i]);
+        if (i < (int) quickCrowd.size()) quickCrowd[(size_t) i]->setBounds (slots[i]);
+    }
     if (scan) scan->setBounds (getLocalBounds());
     if (stage) stage->setBounds (getLocalBounds());
     if (task) task->setBounds (getLocalBounds());

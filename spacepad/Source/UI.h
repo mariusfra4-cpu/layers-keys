@@ -165,10 +165,13 @@ public:
     explicit Header (SpacepadProcessor& p) : proc (p) {}
     void paint (juce::Graphics&) override;
     void invalidate() { logoImg = {}; nameImg = {}; }
-    void mouseUp (const juce::MouseEvent& e) override { if (demoPill.contains (e.position) && onLicence) onLicence(); }
+    void mouseUp (const juce::MouseEvent& e) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     std::function<void()> onLicence;          // le bandeau de démo ouvre l'écran d'activation
+    std::function<void (int)> onStep;         // librairie précédente (-1) / suivante (+1), depuis l'écran du haut
 private:
-    juce::Rectangle<float> demoPill;
+    juce::Rectangle<float> demoPill, prevArea, nextArea, lcdArea;
+    double wheelAcc = 0;
     SpacepadProcessor& proc;
     juce::Image logoImg, nameImg;            // lueurs préparées une fois
     float logoScale = 0, nameScale = 0;
@@ -578,6 +581,8 @@ private:
     HookButton hook { proc };
     Visualizer viz { proc, anim };
     juce::TextButton playBtn, stopBtn, loopBtn { "LOOP" }, stopAllBtn, finBtn;
+    std::vector<std::unique_ptr<Knob>> quickPad, quickCrowd;   // les effets essentiels, en bas
+    void stepLibrary (int dir);
     MixBar mixBar { proc };
     MasterBar masterBar { proc };
     FxPanel fxPanel { proc };
