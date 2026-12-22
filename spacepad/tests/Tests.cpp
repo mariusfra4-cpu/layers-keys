@@ -2188,6 +2188,16 @@ static void testFactoryPads()
     CHECK (libs.size() >= before + 2 && libs[before].name == "Shekinah Glory", "ordre voulu respecte");
     if (libs.size() < before + 2) return;
     CHECK (installFactoryLibraries (st) == 0, "pas ajoutees deux fois");
+    {
+        // une mise à jour renomme un son livré : la librairie est relue, pas cassée, pas en double
+        auto f = root.getChildFile ("Little Angels/Major/Little Angels - C.wav");
+        f.moveFileTo (root.getChildFile ("Little Angels/Major/Angels - C.wav"));
+        CHECK (installFactoryLibraries (st) == 1, "librairie relue apres un renommage");
+        auto la = st.find (libs[before + 1].id);
+        bool found = false;
+        if (la != nullptr) for (int i = 0; i < la->numSounds(); ++i) if (auto* snd = la->sound (i)) found |= snd->name == "Angels - C";
+        CHECK (la != nullptr && found && la->numSounds() == 24 && st.snapshot().size() == before + 2, "son renomme repris, rien en double");
+    }
     st.remove (libs[before].id);
     CHECK (installFactoryLibraries (st) == 0, "une librairie retiree par l'utilisateur ne revient pas");
     for (auto& l : st.snapshot()) if (l.folder.startsWith (root.getFullPathName())) st.remove (l.id);

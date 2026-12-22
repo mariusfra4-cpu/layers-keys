@@ -385,9 +385,16 @@ void Header::paint (juce::Graphics& g)
     juce::String libName = lib ? (folder.isNotEmpty() ? folder : lib->name).toUpperCase()
                                : (mode == 1 ? L ("AUCUNE LIBRAIRIE DE PADS MINEURS", "NO MINOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MENORES")
                                             : L ("AUCUNE LIBRAIRIE DE PADS MAJEURS", "NO MAJOR PAD LIBRARY", "NINGUNA LIBRER\xc3\x8d""A DE PADS MAYORES"));
+    // vue Crowd : en haut, le crowd qui joue (un seul crowd)
+    const bool crowdView = uiSettings().centerView == 1;
+    if (crowdView)
+    {
+        libName = proc.crowdSounding (0) ? proc.crowdSoundName (0).toUpperCase() : L ("TOUCHEZ UN CROWD", "TAP A CROWD", "TOCA UN CROWD");
+        lib = nullptr;
+    }
     // en haut : seulement le nom du dossier, bien au milieu (rien à côté)
     juce::String sub;
-    if (! lib) sub = L ("Choisissez-en une dans la Pad Library", "Pick one in the Pad Library", "Elige una en la Pad Library");
+    if (! lib && ! crowdView) sub = L ("Choisissez-en une dans la Pad Library", "Pick one in the Pad Library", "Elige una en la Pad Library");
     // nom et tonalité bien centrés au milieu de la barre
     auto f1 = theme::ui (17.0f, 1);
     auto fs = theme::ui (13.0f);
@@ -398,7 +405,7 @@ void Header::paint (juce::Graphics& g)
     const float x0 = juce::jmax (full.getX(), lcd.getCentreX() - (w1 + gap + ws) / 2);
     auto nameArea = juce::Rectangle<float> (x0, full.getY(), w1, full.getHeight());
     auto tr = juce::Rectangle<float> (x0 + w1, full.getY(), gap + ws, full.getHeight());
-    const auto nameCol = lib ? theme::accentLight : theme::amber;
+    const auto nameCol = crowdView ? theme::amber : (lib ? theme::accentLight : theme::amber);
     const juce::String key = libName + juce::String ((int) nameCol.getARGB());
     if (key != nameText || ! nameImg.isValid() || std::abs (nameScale - px) > 0.01f || nameW != juce::roundToInt (nameArea.getWidth()))
     {

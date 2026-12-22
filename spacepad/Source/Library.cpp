@@ -653,8 +653,17 @@ static int autoImport (LibraryStore& store, const juce::File& root, LibType type
         if (shouldStop && shouldStop()) return 0;
         if (d.getFileName().startsWithChar ('.')) continue;
         const auto id = makeLibraryId (d.getFullPathName());
-        if (done.contains (id)) continue;
-        if (store.find (id) == nullptr)
+        bool refresh = false;
+        if (done.contains (id))
+        {
+            // sons livrés renommés ou changés par une mise à jour : la librairie (toujours là) est relue
+            auto have = waitSettled ? nullptr : store.find (id);
+            if (have == nullptr) continue;
+            for (int i = 0; i < have->numSounds() && ! refresh; ++i)
+                if (auto* snd = have->sound (i)) refresh = ! juce::File (snd->path).existsAsFile();
+            if (! refresh) continue;
+        }
+        if (refresh || store.find (id) == nullptr)
         {
             // dossier en train d'être copié ou dézippé : on attend qu'il ne bouge plus (deux passages identiques)
             bool settling = false;
@@ -680,8 +689,9 @@ static int autoImport (LibraryStore& store, const juce::File& root, LibType type
             for (auto& l : libs)
                 if (l.numSounds() > 0) add.push_back (std::move (l));
         }
-        newly.add (id);
+        if (! done.contains (id)) newly.add (id);
     }
+    if (newly.isEmpty() && ! add.empty() && ! (shouldStop && shouldStop())) return store.addOrReplace (add) ? (int) add.size() : 0;
     if (newly.isEmpty() || (shouldStop && shouldStop())) return 0;
     if (! add.empty() && ! store.addOrReplace (add)) return 0;   // pas écrit : on réessaiera plus tard
     done.addArray (newly);

@@ -481,7 +481,8 @@ juce::Rectangle<float> CrowdStage::orbRect (int s) const
     const float w = (float) getWidth(), h = (float) getHeight();
     const float r = juce::jmin (w * 0.136f, h * 0.17f);
     const float cy = juce::jmax (r + 104.0f, h * 0.43f);
-    const float cx = w * 0.5f + (s == 0 ? -1.0f : 1.0f) * (r + 30);
+    juce::ignoreUnused (s);
+    const float cx = w * 0.5f;                       // un seul crowd, bien au milieu
     return { cx - r, cy - r, r * 2, r * 2 };
 }
 
@@ -521,15 +522,14 @@ void CrowdStage::refreshTiles()
         return false;
     });
     tiles.clear();
-    for (size_t i = 0; i < all.size() && i < 6; ++i) tiles.push_back ({ all[i].lib, all[i].name, all[i].sub, all[i].index, all[i].fav, {} });
+    for (size_t i = 0; i < all.size() && i < 9; ++i) tiles.push_back ({ all[i].lib, all[i].name, all[i].sub, all[i].index, all[i].fav, {} });
     repaint();
 }
 
 bool CrowdStage::hitTest (int x, int y)
 {
     const juce::Point<float> p ((float) x, (float) y);
-    if (linkRect().contains (p)) return true;
-    for (int s = 0; s < 2; ++s) if (orbRect (s).expanded (14).contains (p)) return true;
+    if (orbRect (0).expanded (14).contains (p)) return true;
     for (auto& t : tiles) if (t.r.contains (p)) return true;
     return false;
 }
@@ -537,25 +537,15 @@ bool CrowdStage::hitTest (int x, int y)
 void CrowdStage::mouseUp (const juce::MouseEvent& e)
 {
     const auto p = e.position;
-    if (linkRect().contains (p))
-    {
-        auto* prm = proc.params.getParameter ("crowdlink");
-        prm->setValueNotifyingHost (prm->getValue() > 0.5f ? 0.0f : 1.0f);
-        repaint();
-        return;
-    }
-    for (int s = 0; s < 2; ++s)
-    {
-        if (proc.crowdSounding (s) && stopRect (s).expanded (4).contains (p)) { proc.stopCrowd (s); repaint(); return; }
-        if (orbRect (s).expanded (14).contains (p)) { proc.setCrowdTarget (s); repaint(); return; }
-    }
+    // un seul crowd : toucher un son le joue en boucle (fondu avec le précédent), le retoucher l'arrête
+    if (proc.crowdSounding (0) && (stopRect (0).expanded (4).contains (p) || orbRect (0).contains (p))) { proc.stopCrowd (0); repaint(); return; }
     for (auto& t : tiles)
         if (t.r.contains (p))
         {
-            int slot = proc.crowdTarget();
-            for (int s = 0; s < 2; ++s)
-                if (proc.crowdSounding (s) && proc.crowdLibraryId (s) == t.libId && proc.crowdSoundIndex (s) == t.index) slot = s;
-            proc.playCrowd (t.libId, t.index, slot);
+            if (proc.crowdSounding (1)) proc.stopCrowd (1);
+            proc.setCrowdTarget (0);
+            if (proc.crowdSounding (0) && proc.crowdLibraryId (0) == t.libId && proc.crowdSoundIndex (0) == t.index) proc.stopCrowd (0);
+            else proc.playCrowd (t.libId, t.index, 0);
             repaint();
             return;
         }
@@ -575,8 +565,7 @@ void CrowdStage::paint (juce::Graphics& g)
         g.setFont (theme::ui (12.5f, 1));
         g.drawText (info, juce::Rectangle<float> (0, orbRect (0).getY() - 64, w, 20), juce::Justification::centred);
     }
-    const bool linked = proc.params.getRawParameterValue ("crowdlink")->load() > 0.5f;
-    for (int s = 0; s < 2; ++s)
+    for (int s = 0; s < 1; ++s)
     {
         auto o = orbRect (s);
         const auto c = o.getCentre();
@@ -602,7 +591,7 @@ void CrowdStage::paint (juce::Graphics& g)
             g.strokePath (arc, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
         // crowd qui recevra le prochain son
-        if (proc.crowdTarget() == s)
+        if (false)
         {
             auto f = theme::ui (10.0f, 2); f.setExtraKerningFactor (0.14f);
             g.setFont (f);
@@ -618,7 +607,7 @@ void CrowdStage::paint (juce::Graphics& g)
         auto f = theme::ui (10.5f, 2); f.setExtraKerningFactor (0.22f);
         g.setFont (f);
         g.setColour (col);
-        g.drawText ("CROWD " + juce::String (s + 1), juce::Rectangle<float> (c.x - r, c.y - r * 0.56f, r * 2, 16), juce::Justification::centred);
+        g.drawText ("CROWD", juce::Rectangle<float> (c.x - r, c.y - r * 0.56f, r * 2, 16), juce::Justification::centred);
         g.setColour (juce::Colours::white.withAlpha (on ? 1.0f : 0.55f));
         g.setFont (theme::ui (juce::jmin (21.0f, r * 0.23f), 2));
         g.drawFittedText (on ? proc.crowdSoundName (s) : L ("Aucun son", "No sound", "Sin sonido"), juce::Rectangle<float> (c.x - r * 0.82f, c.y - r * 0.36f, r * 1.64f, r * 0.3f).toNearestInt(), juce::Justification::centred, 1, 0.75f);
@@ -640,20 +629,6 @@ void CrowdStage::paint (juce::Graphics& g)
             g.fillRoundedRectangle (sr.withSizeKeepingCentre (11, 11), 2.0f);
         }
     }
-    // pastille LIÉ
-    {
-        auto lr = linkRect();
-        if (linked)
-        {
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8ff5c4), lr.getX(), lr.getY(), juce::Colour (0xff3fd68e), lr.getX(), lr.getBottom(), false));
-            g.fillRoundedRectangle (lr, lr.getHeight() * 0.5f);
-        }
-        else glassShape (g, lr, lr.getHeight() * 0.5f, false);
-        auto f = theme::ui (11.0f, 2); f.setExtraKerningFactor (0.1f);
-        g.setFont (f);
-        g.setColour (linked ? juce::Colour (0xff06210f) : juce::Colours::white);
-        g.drawText (linked ? L ("LI\xc3\x89 AU PAD", "LINKED", "UNIDO") : L ("LIBRE", "FREE", "LIBRE"), lr, juce::Justification::centred);
-    }
     // sons à toucher
     const float tw = (w - 2 * 40 - 2 * 12) / 3, th = 48;
     const float y0 = orbRect (0).getBottom() + 34;
@@ -662,8 +637,7 @@ void CrowdStage::paint (juce::Graphics& g)
         auto& t = tiles[(size_t) i];
         t.r = { 40 + (i % 3) * (tw + 12), y0 + (i / 3) * (th + 10), tw, th };
         int inSlot = -1;
-        for (int s = 0; s < 2; ++s)
-            if (proc.crowdSounding (s) && proc.crowdLibraryId (s) == t.libId && proc.crowdSoundIndex (s) == t.index) inSlot = s;
+        if (proc.crowdSounding (0) && proc.crowdLibraryId (0) == t.libId && proc.crowdSoundIndex (0) == t.index) inSlot = 0;
         if (inSlot >= 0)
         {
             g.setColour (crowdCol[inSlot].withAlpha (0.24f)); g.fillRoundedRectangle (t.r, th * 0.5f);

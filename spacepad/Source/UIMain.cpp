@@ -351,6 +351,28 @@ void MainView::setCenterView (int v)
 // écran du haut : passer d'une librairie de pads à l'autre (mode en cours), sans ouvrir la liste
 void MainView::stepLibrary (int dir)
 {
+    if (uiSettings().centerView == 1)
+    {
+        // vue Crowd : son de crowd précédent / suivant, joué tout de suite (un seul crowd)
+        std::vector<std::pair<juce::String, int>> all;
+        for (auto& l : proc.libraries().snapshot())
+        {
+            if (l.type != LibType::Crowd) continue;
+            int flat = 0;
+            for (auto& c : l.categories) for (auto& s : c.sounds) { juce::ignoreUnused (s); all.push_back ({ l.id, flat++ }); }
+        }
+        if (all.empty()) return;
+        int i = dir > 0 ? -1 : 0;
+        for (int k = 0; k < (int) all.size(); ++k)
+            if (proc.crowdSounding (0) && all[(size_t) k].first == proc.crowdLibraryId (0) && all[(size_t) k].second == proc.crowdSoundIndex (0)) i = k;
+        const int n = (int) all.size();
+        const auto& t = all[(size_t) (((i + dir) % n + n) % n)];
+        if (proc.crowdSounding (1)) proc.stopCrowd (1);
+        proc.playCrowd (t.first, t.second, 0);
+        header.repaint();
+        crowdStage.repaint();
+        return;
+    }
     const int mode = proc.currentMode();
     std::vector<juce::String> ids;
     for (auto& l : proc.libraries().snapshot()) if (l.type == LibType::Pad && l.countMode (mode) > 0) ids.push_back (l.id);
