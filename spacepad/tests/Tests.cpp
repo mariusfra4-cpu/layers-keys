@@ -417,8 +417,9 @@ static void snapshot (const juce::File& outDir, const juce::File& root)
         for (auto& l : st.snapshot()) st.remove (l.id);
         factoryPadsFolder().deleteRecursively();
         factoryCrowdsFolder().deleteRecursively();
-        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
-        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        auto sub = [&] (const char* a, const char* b) { auto d = shotSounds.getChildFile (a); return d.isDirectory() ? d : shotSounds.getChildFile (b); };
+        sub ("Pads", "Spacepad Pads").copyDirectoryTo (factoryPadsFolder());
+        sub ("Crowds", "Spacepad Crowds").copyDirectoryTo (factoryCrowdsFolder());
         LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
         LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
         installFactoryLibraries (st);
@@ -657,8 +658,9 @@ static void benchPaint (const juce::File& root)
         for (auto& l : st.snapshot()) st.remove (l.id);
         factoryPadsFolder().deleteRecursively();
         factoryCrowdsFolder().deleteRecursively();
-        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
-        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        auto sub = [&] (const char* a, const char* b) { auto d = shotSounds.getChildFile (a); return d.isDirectory() ? d : shotSounds.getChildFile (b); };
+        sub ("Pads", "Spacepad Pads").copyDirectoryTo (factoryPadsFolder());
+        sub ("Crowds", "Spacepad Crowds").copyDirectoryTo (factoryCrowdsFolder());
         LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
         LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
         installFactoryLibraries (st);
@@ -2062,8 +2064,9 @@ static void testFolderName()
         for (auto& l : st.snapshot()) st.remove (l.id);
         factoryPadsFolder().deleteRecursively();
         factoryCrowdsFolder().deleteRecursively();
-        shotSounds.getChildFile ("Pads").copyDirectoryTo (factoryPadsFolder());
-        shotSounds.getChildFile ("Crowds").copyDirectoryTo (factoryCrowdsFolder());
+        auto sub = [&] (const char* a, const char* b) { auto d = shotSounds.getChildFile (a); return d.isDirectory() ? d : shotSounds.getChildFile (b); };
+        sub ("Pads", "Spacepad Pads").copyDirectoryTo (factoryPadsFolder());
+        sub ("Crowds", "Spacepad Crowds").copyDirectoryTo (factoryCrowdsFolder());
         LibraryStore::storageFolder().getChildFile ("factory-libraries.txt").deleteFile();
         LibraryStore::storageFolder().getChildFile ("factory-crowds.txt").deleteFile();
         installFactoryLibraries (st);

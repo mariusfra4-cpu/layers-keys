@@ -119,6 +119,14 @@ jobs:
             [ "${{ github.event.repository.private }}" = true ] || { echo "édition perso : seulement dans un dépôt privé"; exit 1; }
             bash spacepad/tools/perso_merge.sh "$PL" 2>&1 | tee /c/splogs/03_perso.txt
           fi
+      - name: Captures avec la librairie (Windows)
+        if: env.EDITION == 'perso'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\splogs\captures_librairie | Out-Null
+          $env:SPACEPAD_SHOTSOUNDS = "$env:GITHUB_WORKSPACE\spacepad\installer\windows\payload"
+          & build\SpacepadTests_artefacts\Release\SpacepadTests.exe C:\splogs\captures_librairie 2>&1 | Out-File C:\splogs\02c_captures.txt
+          exit 0
       - name: Installateur
         shell: pwsh
         timeout-minutes: 30
