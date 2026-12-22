@@ -114,6 +114,12 @@ SpacepadProcessor::SpacepadProcessor()
             r.dfb = g (crowdParam (s, "dfb")); r.reverb = g (crowdParam (s, "reverb")); r.width = g (crowdParam (s, "width"));
             r.dist = g (crowdParam (s, "dist")); r.move = g (crowdParam (s, "move")); r.lowcut = g (crowdParam (s, "lowcut"));
         }
+       #if ! SPACEPAD_TESTS
+        // effets retirés du panneau : coupés pour de bon, jamais actifs en cachette (même depuis un ancien réglage)
+        static std::atomic<float> off { 0.0f };
+        raw.motion = raw.sub = raw.chorus = raw.delay = &off;
+        for (auto& r : raw.c) r.chorus = r.delay = r.move = &off;
+       #endif
     }
     prefs.load();
    #if ! SPACEPAD_TESTS

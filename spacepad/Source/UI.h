@@ -58,6 +58,7 @@ public:
     void paint (juce::Graphics&) override;
     juce::Slider slider;
     void setLabel (const juce::String& l) { label = l; repaint(); }
+    const juce::String& paramId() const { return id; }
     void setColour (juce::Colour c) { slider.setColour (juce::Slider::rotarySliderFillColourId, c); repaint(); }
     bool usesAccent = false;
     std::function<juce::String()> valueText;     // texte de la valeur (sinon celui du paramètre)

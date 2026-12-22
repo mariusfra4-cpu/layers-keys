@@ -140,7 +140,7 @@ def build_spectrum(root, minor, st, P, bright):
     n = int(P * SR)
     pw = np.zeros(n // 2 + 1)
     third = 3 if minor else 4
-    fc = st["fc"] * (1.0 + 0.9 * bright)
+    fc = min(st["fc"], 1400) * (1.0 + 0.5 * bright)
     for semis, gdb in st["voicing"]:
         if isinstance(semis, str):   # "T+24"
             semis = third + int(semis.split("+")[1])
@@ -149,21 +149,22 @@ def build_spectrum(root, minor, st, P, bright):
         h = 1
         while h * f0 < 14000:
             f = h * f0
-            a = g / h ** 0.85 / np.sqrt(1 + (f / fc) ** (2 * st["slope"]))
+            # harmoniques qui baissent vite + filtre doux global vers 4,5 kHz : jamais agressif
+            a = g / h ** 1.25 / np.sqrt(1 + (f / fc) ** (2 * st["slope"])) / np.sqrt(1 + (f / 4500) ** 4)
             bw = st["bw0"] + st["bwk"] * f
             add_partial(pw, f, a, bw, P)
             h += 1
     # couche shimmer : octaves hautes, larges et douces
-    sh = 10 ** (st["shimmer"] / 20) * (0.6 + 0.8 * bright)
+    sh = 10 ** (min(st["shimmer"], -24) / 20) * (0.6 + 0.6 * bright)
     for semis in (24, 31, 36, 40 - (1 if minor else 0), 43):
         f = midi_hz(root + semis)
         for h in (1, 2):
-            add_partial(pw, f * h, sh / h / np.sqrt(1 + (f * h / 9000) ** 4), 1.5 + 0.01 * f, P)
+            add_partial(pw, f * h, sh / h / np.sqrt(1 + (f * h / 5000) ** 4), 1.5 + 0.01 * f, P)
     # sub : fondu doux de la fondamentale grave
     add_partial(pw, midi_hz(root), 10 ** (st["sub"] / 20), 0.08, P)
     # souffle : bruit tres doux dans les aigus
     freqs = np.arange(len(pw)) / P
-    air = 10 ** (st["air"] / 20)
+    air = 10 ** (min(st["air"], -58) / 20)
     band = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1) / 6500) / 0.9) ** 2)
     pw += (air ** 2) * band / max(band.sum(), 1) * 40
     return pw
@@ -188,7 +189,7 @@ def render(root, minor, st, P, X, seed):
         out[1] += R * env
     # niveau : RMS -18 dBFS puis limite douce
     rms = np.sqrt(np.mean(out ** 2))
-    out *= 10 ** (-18 / 20) / max(rms, 1e-9)
+    out *= 10 ** (-20 / 20) / max(rms, 1e-9)
     if st.get("babies") is not None:
         out += babies_layer(rng, root, minor, P, st["babies"])
     out = np.tanh(out * 1.05) / 1.05

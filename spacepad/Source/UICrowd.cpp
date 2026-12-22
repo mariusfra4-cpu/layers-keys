@@ -13,11 +13,10 @@ static const juce::Colour crowdCol[2] = { juce::Colour (0xffffb86b), juce::Colou
 FxPanel::FxPanel (SpacepadProcessor& p) : proc (p)
 {
     struct K { const char* id; const char* name; juce::uint32 col; bool accent; };
-    const K pk[] = { { "shimmer", "Shimmer", 0xffbdf1ff, false }, { "warm", "Warm", 0xffffb86b, false }, { "air", "Air", 0, true },
-                     { "reverb", "Reverb", 0xffa78bfa, false }, { "chorus", "Chorus", 0xffff9ecf, false }, { "delay", "Delay", 0xff7fd6ff, false },
-                     { "motion", "Motion", 0xff5cffb0, false }, { "width", "Width", 0, true }, { "sub", "Sub oct.", 0xff3d7bff, false },
-                     { "lowcut", "Low cut", 0xff9aa6bd, false }, { "attack", "Attack", 0xffffb3d9, false }, { "xfade", "Fondu", 0xffffcf8a, false },
-                     { "dtime", "Temps", 0xff7fd6ff, false }, { "padvol", "Vol. Pad", 0, true }, { "crowdvol", "Vol. Crowd", 0xffffb86b, false } };
+    // l'essentiel seulement : ce qui sert vraiment en live
+    const K pk[] = { { "reverb", "Reverb", 0xffa78bfa, false }, { "shimmer", "Shimmer", 0xffbdf1ff, false }, { "warm", "Warm", 0xffffb86b, false },
+                     { "air", "Air", 0, true }, { "width", "Width", 0, true }, { "lowcut", "Low cut", 0xff9aa6bd, false },
+                     { "attack", "Attack", 0xffffb3d9, false }, { "xfade", "Fondu", 0xffffcf8a, false }, { "padvol", "Vol. Pad", 0, true } };
     auto tempoText = [this] (const char* id)
     {
         return [this, id = juce::String (id)]
@@ -33,10 +32,8 @@ FxPanel::FxPanel (SpacepadProcessor& p) : proc (p)
         if (juce::String (k.id) == "dtime") padKnobs.back()->valueText = tempoText ("dtime");
         addChildComponent (*padKnobs.back());
     }
-    const K ck[] = { { "chorus", "Chorus", 0xffff9ecf, false }, { "delay", "Delay", 0xff7fd6ff, false }, { "dtime", "Temps", 0xff7fd6ff, false },
-                     { "dfb", "R\xc3\xa9p\xc3\xa9titions", 0xff7fd6ff, false }, { "reverb", "Reverb", 0xffa78bfa, false }, { "width", "Width", 0xff5cc8ff, false },
-                     { "dist", "Distance", 0xffffcf8a, false }, { "move", "Mouvement", 0xff5cffb0, false }, { "lowcut", "Low cut", 0xff9aa6bd, false },
-                     { "attack", "Attack", 0xffffb3d9, false }, { "fade", "Fondu", 0xffffcf8a, false }, { "vol", "Vol. Crowd", 0xffffb86b, false } };
+    const K ck[] = { { "reverb", "Reverb", 0xffa78bfa, false }, { "dist", "Distance", 0xffffcf8a, false }, { "width", "Width", 0xff5cc8ff, false },
+                     { "lowcut", "Low cut", 0xff9aa6bd, false }, { "fade", "Fondu", 0xffffcf8a, false }, { "vol", "Vol. Crowd", 0xffffb86b, false } };
     for (int s = 0; s < 2; ++s)
         for (auto& k : ck)
         {
@@ -70,22 +67,17 @@ FxPanel::FxPanel (SpacepadProcessor& p) : proc (p)
 
 void FxPanel::retranslate()
 {
-    if (padKnobs.size() >= 15)
+    auto relabel = [] (std::vector<std::unique_ptr<Knob>>& ks, const juce::String& id, const juce::String& txt)
     {
-        padKnobs[10]->setLabel (L ("Attack", "Attack", "Ataque"));
-        padKnobs[11]->setLabel (L ("Fondu", "Crossfade", "Fundido"));
-        padKnobs[12]->setLabel (L ("Temps", "Time", "Tiempo"));
-    }
+        for (auto& k : ks) if (k->paramId() == id) k->setLabel (txt);
+    };
+    relabel (padKnobs, "attack", L ("Attack", "Attack", "Ataque"));
+    relabel (padKnobs, "xfade", L ("Fondu", "Crossfade", "Fundido"));
     for (int s = 0; s < 2; ++s)
-        if (crowdKnobs[s].size() >= 12)
-        {
-            crowdKnobs[s][2]->setLabel (L ("Temps", "Time", "Tiempo"));
-            crowdKnobs[s][3]->setLabel (L ("R\xc3\xa9p\xc3\xa9titions", "Repeats", "Repeticiones"));
-            crowdKnobs[s][6]->setLabel (L ("Distance", "Distance", "Distancia"));
-            crowdKnobs[s][7]->setLabel (L ("Mouvement", "Movement", "Movimiento"));
-            crowdKnobs[s][9]->setLabel (L ("Attack", "Attack", "Ataque"));
-            crowdKnobs[s][10]->setLabel (L ("Fondu", "Fade", "Fundido"));
-        }
+    {
+        relabel (crowdKnobs[s], SpacepadProcessor::crowdParam (s, "dist"), L ("Distance", "Distance", "Distancia"));
+        relabel (crowdKnobs[s], SpacepadProcessor::crowdParam (s, "fade"), L ("Fondu", "Fade", "Fundido"));
+    }
     soloBtn.setButtonText (L ("\xc3\x89""COUTER SEUL", "SOLO", "ESCUCHAR SOLO"));
     soloBtn.setTooltip (L ("Coupe le pad pour entendre les crowds pendant le r\xc3\xa9glage", "Mutes the pad so you hear the crowds while adjusting", "Silencia el pad para o\xc3\xadr los crowds"));
     tapBtn.setTooltip (L ("Tapez le tempo du chant (pour le delay)", "Tap the song tempo (for the delay)", "Marca el tempo de la canci\xc3\xb3n (para el delay)"));
@@ -105,7 +97,7 @@ void FxPanel::showPage (int pg)
     for (int s = 0; s < 2; ++s) for (auto& k : crowdKnobs[s]) k->setVisible (pageNow == 1 && s == slot);
     freezeBtn.setVisible (pageNow == 0);
     swellBtn.setVisible (pageNow == 0);
-    tapBtn.setVisible (pageNow == 1);
+    tapBtn.setVisible (false);   // plus de delay dans le panneau
     soloBtn.setVisible (pageNow == 1);
     if (pageNow == 0 && proc.solo()) { proc.setSolo (false); soloBtn.setToggleState (false, juce::dontSendNotification); }
     if (uiSettings().fxPage != pageNow) { auto u = uiSettings(); u.fxPage = pageNow; setUiSettings (u); }
@@ -135,11 +127,12 @@ void FxPanel::resized()
     r.removeFromTop (8);
     auto bottom = r.removeFromBottom (50);
     r.removeFromBottom (8);
+    const auto fullBottom = bottom.reduced (5, 0);
     auto left = bottom.removeFromLeft (bottom.getWidth() / 2).reduced (5, 0);
     freezeBtn.setBounds (left);
     tapBtn.setBounds (left);
     swellBtn.setBounds (bottom.reduced (5, 0));
-    soloBtn.setBounds (bottom.reduced (5, 0));
+    soloBtn.setBounds (fullBottom);
     slotArea = nameArea = {};
     if (pageNow == 1)
     {
@@ -149,7 +142,7 @@ void FxPanel::resized()
     }
     auto& list = pageNow == 0 ? padKnobs : crowdKnobs[slot];
     const int rowsN = ((int) list.size() + 2) / 3;
-    const int cw = r.getWidth() / 3, ch = r.getHeight() / juce::jmax (1, rowsN);
+    const int cw = r.getWidth() / 3, ch = juce::jmin (150, r.getHeight() / juce::jmax (1, rowsN));
     for (int i = 0; i < (int) list.size(); ++i)
         list[(size_t) i]->setBounds (r.getX() + (i % 3) * cw, r.getY() + (i / 3) * ch, cw, juce::jmin (ch, 116));
     // l'autre page garde des positions valides (elle est cachée)
