@@ -77,7 +77,7 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     lastSettings = settingsVersion();
     retranslate();
     setSize (W, H);
-    for (auto* t : { &leftTgl, &rightTgl }) addAndMakeVisible (*t);   // au-dessus de l'espace et des côtés
+    for (auto* t : { &leftTgl, &rightTgl }) addChildComponent (*t);   // interface simple : plus de poignées sur les côtés
     lastMs = juce::Time::getMillisecondCounter();
     // dans un logiciel de musique, l'écran est partagé avec lui : un peu moins d'images, le DAW reste fluide
     baseHz = currentHz = proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone ? 30 : 24;
