@@ -67,7 +67,7 @@ MainView::MainView (SpacepadProcessor& p) : proc (p)
     header.onStep = [this] (int d) { stepLibrary (d); };
     // en bas : seulement les effets essentiels (tous les effets restent dans le panneau de droite)
     struct Q { const char* id; const char* name; juce::uint32 col; };
-    const Q qp[] = { { "reverb", "Reverb", 0xffa78bfa }, { "shimmer", "Shimmer", 0xffbdf1ff }, { "warm", "Warm", 0xffffb86b }, { "padvol", "Vol. Pad", 0xff5cc8ff } };
+    const Q qp[] = { { "reverb", "Reverb", 0xffa78bfa }, { "shimmer", "Shimmer", 0xffbdf1ff }, { "warm", "Warm", 0xffffb86b }, { "sub", "Sub oct.", 0xff3d7bff }, { "padvol", "Vol. Pad", 0xff5cc8ff } };
     const Q qc[] = { { "c1reverb", "Reverb", 0xffa78bfa }, { "c1dist", "Distance", 0xffffcf8a }, { "c1width", "Width", 0xff5cc8ff }, { "crowdvol", "Vol. Crowd", 0xffffb86b } };
     for (auto& q : qp) { quickPad.push_back (std::make_unique<Knob> (proc, q.id, U (q.name), juce::Colour (q.col))); addAndMakeVisible (*quickPad.back()); }
     for (auto& q : qc) { quickCrowd.push_back (std::make_unique<Knob> (proc, q.id, U (q.name), juce::Colour (q.col))); addChildComponent (*quickCrowd.back()); }
@@ -342,6 +342,7 @@ void MainView::setCenterView (int v)
     hall.setVisible (crowdView);
     for (auto& k : quickPad) k->setVisible (! crowdView);
     for (auto& k : quickCrowd) k->setVisible (crowdView);
+    resized();
     crowdStage.setVisible (crowdView);
     if (crowdView) crowdStage.refreshTiles();
     if (uiSettings().centerView != v) { auto u = uiSettings(); u.centerView = v; setUiSettings (u); lastSettings = settingsVersion(); }
@@ -487,17 +488,20 @@ void MainView::resized()
     bottom.removeFromBottom (4);
     mixBar.setBounds (bottom.removeFromBottom (32).withSizeKeepingCentre (380, 32));
     viz.setBounds (bottom.withSizeKeepingCentre (380, juce::jmin (70, bottom.getHeight())));
+    // effets de part et d'autre du carré : la moitié à gauche (une de plus s'ils sont impairs), le reste à droite
     const int kw = 104;
-    auto tr = row.withSizeKeepingCentre (4 * kw + 56 + 2 * 28, 104);
-    juce::Rectangle<int> slots[4];
-    slots[0] = tr.removeFromLeft (kw); slots[1] = tr.removeFromLeft (kw); tr.removeFromLeft (28);
-    stopBtn.setBounds (tr.removeFromLeft (56).withSizeKeepingCentre (56, 56)); tr.removeFromLeft (28);
-    slots[2] = tr.removeFromLeft (kw); slots[3] = tr.removeFromLeft (kw);
-    for (int i = 0; i < 4; ++i)
+    auto place = [&] (std::vector<std::unique_ptr<Knob>>& ks, bool withStop)
     {
-        if (i < (int) quickPad.size()) quickPad[(size_t) i]->setBounds (slots[i]);
-        if (i < (int) quickCrowd.size()) quickCrowd[(size_t) i]->setBounds (slots[i]);
-    }
+        // le carré reste au milieu, sous la tonalité
+        const int n = (int) ks.size(), nl = (n + 1) / 2;
+        const int cx = row.getCentreX();
+        if (withStop) stopBtn.setBounds (juce::Rectangle<int> (56, 56).withCentre ({ cx, row.getCentreY() }));
+        for (int i = 0; i < nl; ++i) ks[(size_t) i]->setBounds (cx - 28 - 28 - (nl - i) * kw, row.getY(), kw, 104);
+        for (int i = nl; i < n; ++i) ks[(size_t) i]->setBounds (cx + 28 + 28 + (i - nl) * kw, row.getY(), kw, 104);
+    };
+    const bool crowdView = uiSettings().centerView == 1;
+    place (quickPad, ! crowdView);
+    place (quickCrowd, crowdView);
     if (scan) scan->setBounds (getLocalBounds());
     if (stage) stage->setBounds (getLocalBounds());
     if (task) task->setBounds (getLocalBounds());

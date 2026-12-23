@@ -1,0 +1,23 @@
+SPACEPAD by JB Praise - version 1.0.0
+=====================================
+
+Lecteur de pads et de crowds pour les musiciens en direct et la louange.
+Application, plugin VST3 (Windows et Mac) et Audio Unit (Mac).
+
+INSTALLER
+- Windows : double-cliquez sur Spacepad-Setup-1.0.0.exe.
+  Si Windows dit « Windows a protégé votre ordinateur » :
+  « Informations complémentaires » puis « Exécuter quand même ».
+- Mac : double-cliquez sur Spacepad-1.0.0.pkg (Apple Silicon et Intel).
+  Si le Mac refuse : clic droit (ou Ctrl + clic) sur le fichier, puis « Ouvrir ».
+
+VOS PADS ET VOS CROWDS
+Vos librairies de pads et de crowds sont déjà dans Spacepad,
+chacune à sa place. Rien à activer : ouvrez et jouez.
+Pour ajouter les vôtres :
+- glissez le dossier sur la fenêtre de Spacepad (vue PAD pour des pads,
+  vue CROWD pour des crowds),
+- ou mettez-le dans Musique > Spacepad > Pads (ou Crowds) :
+  Spacepad l'ajoute tout seul.
+
+Toutes les explications, avec les images : Guide-Spacepad.pdf

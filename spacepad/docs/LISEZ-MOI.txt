@@ -17,11 +17,12 @@ ACTIVER
 3. Collez la clé reçue et appuyez sur ACTIVER.
    Ou « Essayer 3 jours » pour l'essai gratuit.
 
-VOS PADS
-1. Téléchargez la librairie de pads JB Praise :
-   https://www.swisstransfer.com/dl/01a29929-cf87-7893-bde4-7202b3f81d67
-2. Décompressez-la dans un dossier.
-3. Dans Spacepad : onglet PADS > « Dossier... », choisissez ce dossier
-   (ou glissez le dossier sur la fenêtre).
+VOS PADS ET VOS CROWDS
+Spacepad arrive avec ses pads, déjà rangés, chacun dans sa tonalité.
+Pour ajouter les vôtres :
+- glissez le dossier sur la fenêtre de Spacepad (vue PAD pour des pads,
+  vue CROWD pour des crowds),
+- ou mettez-le dans Musique > Spacepad > Pads (ou Crowds) :
+  Spacepad l'ajoute tout seul.
 
 Toutes les explications, avec les images : Guide-Spacepad.pdf

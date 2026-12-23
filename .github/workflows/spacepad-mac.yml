@@ -149,7 +149,8 @@ jobs:
           # paquet complet (comme African Loops) : installateur + guide d'utilisation + lisez-moi
           if ls spacepad/dist/Spacepad-*.pkg >/dev/null 2>&1; then
             mkdir -p /tmp/paquet/Spacepad
-            cp spacepad/dist/Spacepad-*.pkg spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
+            DOCS=.; [ "$EDITION" = perso ] && DOCS=perso
+            cp spacepad/dist/Spacepad-*.pkg "spacepad/docs/$DOCS/Guide-Spacepad.pdf" "spacepad/docs/$DOCS/LISEZ-MOI.txt" /tmp/paquet/Spacepad/
             Z=Spacepad-Mac.zip; [ "$EDITION" = perso ] && Z=Spacepad-Mac.zip
             ditto -c -k --keepParent /tmp/paquet/Spacepad /tmp/o/$Z
           fi

@@ -117,7 +117,7 @@ SpacepadProcessor::SpacepadProcessor()
        #if ! SPACEPAD_TESTS
         // effets retirés du panneau : coupés pour de bon, jamais actifs en cachette (même depuis un ancien réglage)
         static std::atomic<float> off { 0.0f };
-        raw.motion = raw.sub = raw.chorus = raw.delay = &off;
+        raw.motion = raw.chorus = raw.delay = &off;      // Sub oct. reste (bouton en bas)
         static std::atomic<float> on { 1.0f };
         raw.loop = &on;                               // le pad joue toujours en boucle
         for (auto& r : raw.c) r.chorus = r.delay = r.move = &off;

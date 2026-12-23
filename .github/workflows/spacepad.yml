@@ -185,7 +185,8 @@ jobs:
           # paquet complet (comme African Loops) : installateur + guide d'utilisation + lisez-moi
           if ls spacepad/installer/windows/Spacepad-Setup-*.exe >/dev/null 2>&1; then
             mkdir -p /tmp/paquet/Spacepad
-            cp spacepad/installer/windows/Spacepad-Setup-*.exe spacepad/docs/Guide-Spacepad.pdf spacepad/docs/LISEZ-MOI.txt /tmp/paquet/Spacepad/
+            DOCS=.; [ "$EDITION" = perso ] && DOCS=perso
+            cp spacepad/installer/windows/Spacepad-Setup-*.exe "spacepad/docs/$DOCS/Guide-Spacepad.pdf" "spacepad/docs/$DOCS/LISEZ-MOI.txt" /tmp/paquet/Spacepad/
             Z=Spacepad-Windows.zip; [ "$EDITION" = perso ] && Z=Spacepad-Windows.zip
             (cd /tmp/paquet && 7z a -tzip /tmp/o/$Z Spacepad > /dev/null)
           fi
