@@ -269,6 +269,9 @@ void Licence::startDemo()
 
 Licence::Status Licence::status()
 {
+   #if SPACEPAD_FREE
+    { Status st; st.state = State::Licensed; return st; }   // version complète : ni démo ni activation
+   #endif
     {
         const juce::ScopedLock sl (lock);
         if (! checked || ! licensed) { licensed = readLicence(); checked = true; }

@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p /tmp/splogs
           sw_vers | tee /tmp/splogs/00_systeme.txt
-          cmake -S spacepad -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPACEPAD_HOSTTEST=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" 2>&1 | tail -3
+          cmake -S spacepad -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPACEPAD_HOSTTEST=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DSPACEPAD_FREE=$([ "$EDITION" = perso ] && echo ON || echo OFF) 2>&1 | tail -3
           cmake --build build --target Spacepad_Standalone Spacepad_VST3 Spacepad_AU SpacepadTests SpacepadHostTest 2>&1 | tee /tmp/splogs/01_construction.txt | grep -E " error|FAILED" || true
           A=build/Spacepad_artefacts/Release
           ls -la $A/Standalone $A/VST3 $A/AU | tee -a /tmp/splogs/01_construction.txt

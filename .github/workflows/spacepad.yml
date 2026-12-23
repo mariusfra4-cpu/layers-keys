@@ -68,7 +68,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path C:\splogs | Out-Null
-          cmake -S spacepad -B build -A x64 -DSPACEPAD_HOSTTEST=ON 2>&1 | Select-Object -Last 5
+          cmake -S spacepad -B build -A x64 -DSPACEPAD_HOSTTEST=ON "-DSPACEPAD_FREE=$(if ($env:EDITION -eq 'perso') { 'ON' } else { 'OFF' })" 2>&1 | Select-Object -Last 5
           if ($LASTEXITCODE -ne 0) { throw "configuration CMake en échec" }
           cmake --build build --config Release --target Spacepad_Standalone Spacepad_VST3 SpacepadTests SpacepadHostTest -- /m /v:minimal 2>&1 | Tee-Object C:\splogs\01_construction.txt | Select-String -Pattern " error |Spacepad\." | Select-Object -Last 30
           if (-not (Test-Path build\Spacepad_artefacts\Release\Standalone\Spacepad.exe)) { Get-Content C:\splogs\01_construction.txt -Tail 60; throw "construction en échec" }

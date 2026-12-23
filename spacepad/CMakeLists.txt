@@ -88,6 +88,12 @@ target_sources(Spacepad PRIVATE
   Source/UICrowd.cpp
   Source/UIMain.cpp)
 
+# Spacepad complet sans démo ni activation (pour l'usage personnel de JB Praise) : -DSPACEPAD_FREE=ON
+option(SPACEPAD_FREE "Sans démo de 3 jours ni activation" OFF)
+if(SPACEPAD_FREE)
+  target_compile_definitions(Spacepad PUBLIC SPACEPAD_FREE=1)
+endif()
+
 target_compile_definitions(Spacepad PUBLIC
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
