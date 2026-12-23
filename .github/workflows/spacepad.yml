@@ -41,11 +41,13 @@ jobs:
           python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
           python3 spacepad/tools/padgen/padgen.py "/tmp/pads/Spacepad Pads" --factory 2>&1 | tee /tmp/sp/03_pads.txt
           test "$(find "/tmp/pads/Spacepad Pads" -name '*.ogg' | wc -l)" -eq 288
-      - uses: actions/upload-artifact@v4
-        with:
-          name: spacepad-pads
-          path: /tmp/pads
-          retention-days: 3
+      - name: Pads vers la machine Windows (fichier de publication, pas d'artefact)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -C /tmp/pads -cf "/tmp/pads-${{ github.run_id }}.tar" "Spacepad Pads"
+          gh release view ci-spacepad-pads -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create ci-spacepad-pads -R "$GITHUB_REPOSITORY" --title "Pads (transfert CI)" --notes "Transfert interne" --prerelease
+          gh release upload ci-spacepad-pads "/tmp/pads-${{ github.run_id }}.tar" -R "$GITHUB_REPOSITORY" --clobber
       - name: Publier
         if: always()
         run: |
@@ -105,10 +107,15 @@ jobs:
             choco install nsis -y --no-progress --force
             if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { Start-Sleep -Seconds (15 * $i) }
           }
-      - uses: actions/download-artifact@v4
-        with:
-          name: spacepad-pads
-          path: spacepad/installer/windows/payload
+      - name: Récupérer les pads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p spacepad/installer/windows/payload
+          gh release download ci-spacepad-pads -R "$GITHUB_REPOSITORY" -p "pads-${{ github.run_id }}.tar" -D /tmp --clobber
+          tar -C spacepad/installer/windows/payload -xf "/tmp/pads-${{ github.run_id }}.tar"
+          gh release delete-asset ci-spacepad-pads "pads-${{ github.run_id }}.tar" -R "$GITHUB_REPOSITORY" -y || true
       - name: Pads livrés avec Spacepad
         shell: bash
         run: |
@@ -169,10 +176,6 @@ jobs:
             "{0} encore présent : {1}" -f $x, (Test-Path -LiteralPath $x) | Tee-Object -Append $log
           }
           "librairies conservées après désinstallation (attendu True) : " + (Test-Path "$env:ProgramData\JB Praise\Spacepad\libraries.json") | Tee-Object -Append $log
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Spacepad_Windows
-          path: spacepad/installer/windows/Spacepad-Setup-*.exe
       - name: Publier (branche ci-spacepad-win)
         if: always()
         shell: bash

@@ -134,10 +134,6 @@ jobs:
           } 2>&1 | tee /tmp/splogs/06_installation.txt
           if grep -q "ABSENT\|ERREUR" /tmp/splogs/06_installation.txt; then exit 1; fi
           grep -q "AU VALIDATION SUCCEEDED" /tmp/splogs/06_installation.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Spacepad_Mac
-          path: spacepad/dist/Spacepad-*.pkg
       - name: Publier (branche ci-spacepad-mac)
         if: always()
         env:
