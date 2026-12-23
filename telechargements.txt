@@ -1,0 +1,2 @@
+Spacepad-1.0.0.pkg
+Spacepad-Mac.zip
