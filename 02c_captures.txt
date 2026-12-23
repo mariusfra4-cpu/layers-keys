@@ -1,0 +1,257 @@
+
+== Tonalite dans les noms de fichiers
+
+== Tonalite a l'ecoute
+  accords reconnus : 24 / 24
+  bruit (foule/ambiance) : force tonale 0
+
+== Analyse d'un dossier complet
+  - Mes Crowds [CROWD] 4 sounds · 2 categories
+  - Pad Mystere [PAD] 2 sounds · 2/24 keys
+  - Warm Pad [PAD] 18 sounds · 18/24 keys
+
+== Enregistrement commun (application + VST3 + AU)
+
+== Boucle sans clic
+  plus grand saut entre deux echantillons : 0.0232415 (sinus seul : ~0.019)
+  crowd : boucle de 1.25 s a 6.60 s, fondu 1.78 s
+  crowd en boucle : niveau mini / maxi = 0.98
+
+== Moteur complet (comme dans Logic / Ableton)
+  niveau apres 2 s : 0.0385804, crete 0.123787
+
+== Pads et crowds separes, majeur / mineur independants
+
+== Chaque effet, mesure
+  Low cut : basses x0.005
+  Air : aigus x5.91
+  Warm : aigus x0.14
+  Sub oct. : octave grave x84171120.7
+  Shimmer : octave aigue x206884453.5
+  Reverb : queue apres l'arret 0.00491 (sans : 0.00000)
+  Freeze : son tenu 3,5 s apres l'arret 0.01256 (sans : 0.00000)
+  Swell : ecart de volume x2.30 (sans : x1.20)
+  Motion : variation des aigus 1.00 (sans : 0.04)
+  Width : stereo 0.000 (mono) / 1.012 (normal) / 2.024 (large)
+  Attack : niveau a 1 s = 14.4161 % (lent) / 99.4323 % (rapide)
+  Fondu : note de depart a mi-fondu 33.6662 %, a la fin 0.1 %
+  Vol. Pad : 40 % / 80 % = 0.50
+  Vol. Crowd : 40 % / 80 % = 0.50
+
+== Setlist, pedales MIDI, 2 pads, 2 crowds, combinaison, fin du chant, sorties
+  Master : 0 dB 0.0780964 / -6 dB 0.0398979 (x0.51) / muet 0
+
+== Chorus, delay au tempo et effets des crowds, mesures
+  Chorus : largeur 0 (sans) / 0.36443 (avec)
+  Delay 250 ms : echo 1 a 12000 (gauche 0.85), echo 2 a 24000 (droite 0.189187), echo 3 0.0467274
+  Distance : aigus x0.001
+  Mouvement : gauche/droite de 0.278956 a 3.57011
+  Chorus du pad : difference 0.5823, Delay du pad : difference 0.283051
+
+== Tous les WAV acceptes (en-tetes inhabituels, formats speciaux)
+  10 / 10 WAV difficiles lus
+
+== Enregistrement dans le logiciel de musique (automation)
+
+== Play instantane (sons prepares d'avance)
+  montee (50 ms) : 0.00 0.03 0.09 0.19 0.32 0.47 0.63 0.78 0.85 0.87 0.87 0.86
+
+== Stabilite : son + actions rapides en meme temps
+  3033 actions, 5990 blocs audio, crete max 0.516871
+
+== Librairie reconnue tout de suite, touches rapides
+  librairie enregistree dans l'application, vue par le plugin apres 98 ms
+  5 touches enchainees : la derniere (A) joue apres 19 ms
+
+== Valeurs du logiciel de musique gardees telles quelles (auval)
+
+== Nom du dossier en haut de l'ecran
+  ECHEC : en jeu : nom du dossier affiche (Shekinah Pad), pas le nom du son (Shekinah Pad - D)
+
+== Enregistrement Ableton : actions MIDI / pedales envoyees comme un geste
+  gestes recus sur le fil principal : 1 (ailleurs : 0)
+
+== Enregistrement automatique avec le logiciel de musique
+
+== Pads livres avec Spacepad (ajoutes au premier lancement)
+  ECHEC : la Pad Library les contient
+  ECHEC : Shekinah Pad : 12 tonalites majeures et 12 mineures a leur place (12/0)
+  ECHEC : Shekinah Pad : Cm joue son propre son
+  ECHEC : Shekinah Pad : C#m joue son propre son
+  ECHEC : Shekinah Pad : Dm joue son propre son
+  ECHEC : Shekinah Pad : Eb joue son propre son
+  ECHEC : Shekinah Pad : Ebm joue son propre son
+  ECHEC : Shekinah Pad : Em joue son propre son
+  ECHEC : Shekinah Pad : Fm joue son propre son
+  ECHEC : Shekinah Pad : F#m joue son propre son
+  ECHEC : Shekinah Pad : Gm joue son propre son
+  ECHEC : Shekinah Pad : Ab joue son propre son
+  ECHEC : Shekinah Pad : Abm joue son propre son
+  ECHEC : Shekinah Pad : Am joue son propre son
+  ECHEC : Shekinah Pad : Bb joue son propre son
+  ECHEC : Shekinah Pad : Bbm joue son propre son
+  ECHEC : Shekinah Pad : Bm joue son propre son
+  ECHEC : Shekinah Halo : 12 tonalites majeures et 12 mineures a leur place (12/0)
+  ECHEC : Shekinah Halo : Cm joue son propre son
+  ECHEC : Shekinah Halo : C#m joue son propre son
+  ECHEC : Shekinah Halo : Dm joue son propre son
+  ECHEC : Shekinah Halo : Eb joue son propre son
+  ECHEC : Shekinah Halo : Ebm joue son propre son
+  ECHEC : Shekinah Halo : Em joue son propre son
+  ECHEC : Shekinah Halo : Fm joue son propre son
+  ECHEC : Shekinah Halo : F#m joue son propre son
+  ECHEC : Shekinah Halo : Gm joue son propre son
+  ECHEC : Shekinah Halo : Ab joue son propre son
+  ECHEC : Shekinah Halo : Abm joue son propre son
+  ECHEC : Shekinah Halo : Am joue son propre son
+  ECHEC : Shekinah Halo : Bb joue son propre son
+  ECHEC : Shekinah Halo : Bbm joue son propre son
+  ECHEC : Shekinah Halo : Bm joue son propre son
+  ECHEC : Presence of God : 12 tonalites majeures et 12 mineures a leur place (12/0)
+  ECHEC : Presence of God : Cm joue son propre son
+  ECHEC : Presence of God : C#m joue son propre son
+  ECHEC : Presence of God : Dm joue son propre son
+  ECHEC : Presence of God : Eb joue son propre son
+  ECHEC : Presence of God : Ebm joue son propre son
+  ECHEC : Presence of God : Em joue son propre son
+  ECHEC : Presence of God : Fm joue son propre son
+  ECHEC : Presence of God : F#m joue son propre son
+  ECHEC : Presence of God : Gm joue son propre son
+  ECHEC : Presence of God : Ab joue son propre son
+  ECHEC : Presence of God : Abm joue son propre son
+  ECHEC : Presence of God : Am joue son propre son
+  ECHEC : Presence of God : Bb joue son propre son
+  ECHEC : Presence of God : Bbm joue son propre son
+  ECHEC : Presence of God : Bm joue son propre son
+  ECHEC : In Your Presence : 12 tonalites majeures et 12 mineures a leur place (0/12)
+  ECHEC : In Your Presence : C joue son propre son
+  ECHEC : In Your Presence : C# joue son propre son
+  ECHEC : In Your Presence : D joue son propre son
+  ECHEC : In Your Presence : Eb joue son propre son
+  ECHEC : In Your Presence : Ebm joue son propre son
+  ECHEC : In Your Presence : E joue son propre son
+  ECHEC : In Your Presence : F joue son propre son
+  ECHEC : In Your Presence : F# joue son propre son
+  ECHEC : In Your Presence : G joue son propre son
+  ECHEC : In Your Presence : Ab joue son propre son
+  ECHEC : In Your Presence : Abm joue son propre son
+  ECHEC : In Your Presence : A joue son propre son
+  ECHEC : In Your Presence : Bb joue son propre son
+  ECHEC : In Your Presence : Bbm joue son propre son
+  ECHEC : In Your Presence : B joue son propre son
+  ECHEC : Mercy Seat : 12 tonalites majeures et 12 mineures a leur place (12/0)
+  ECHEC : Mercy Seat : Cm joue son propre son
+  ECHEC : Mercy Seat : C#m joue son propre son
+  ECHEC : Mercy Seat : Dm joue son propre son
+  ECHEC : Mercy Seat : Eb joue son propre son
+  ECHEC : Mercy Seat : Ebm joue son propre son
+  ECHEC : Mercy Seat : Em joue son propre son
+  ECHEC : Mercy Seat : Fm joue son propre son
+  ECHEC : Mercy Seat : F#m joue son propre son
+  ECHEC : Mercy Seat : Gm joue son propre son
+  ECHEC : Mercy Seat : Ab joue son propre son
+  ECHEC : Mercy Seat : Abm joue son propre son
+  ECHEC : Mercy Seat : Am joue son propre son
+  ECHEC : Mercy Seat : Bb joue son propre son
+  ECHEC : Mercy Seat : Bbm joue son propre son
+  ECHEC : Mercy Seat : Bm joue son propre son
+  ECHEC : Glory Cloud : 12 tonalites majeures et 12 mineures a leur place (12/0)
+  ECHEC : Glory Cloud : Cm joue son propre son
+  ECHEC : Glory Cloud : C#m joue son propre son
+  ECHEC : Glory Cloud : Dm joue son propre son
+  ECHEC : Glory Cloud : Eb joue son propre son
+  ECHEC : Glory Cloud : Ebm joue son propre son
+  ECHEC : Glory Cloud : Em joue son propre son
+  ECHEC : Glory Cloud : Fm joue son propre son
+  ECHEC : Glory Cloud : F#m joue son propre son
+  ECHEC : Glory Cloud : Gm joue son propre son
+  ECHEC : Glory Cloud : Ab joue son propre son
+  ECHEC : Glory Cloud : Abm joue son propre son
+  ECHEC : Glory Cloud : Am joue son propre son
+  ECHEC : Glory Cloud : Bb joue son propre son
+  ECHEC : Glory Cloud : Bbm joue son propre son
+  ECHEC : Glory Cloud : Bm joue son propre son
+  ECHEC : Holy Ground : Eb joue son propre son
+  ECHEC : Holy Ground : Ebm joue son propre son
+  ECHEC : Holy Ground : Ab joue son propre son
+  ECHEC : Holy Ground : Abm joue son propre son
+  ECHEC : Holy Ground : Bb joue son propre son
+  ECHEC : Holy Ground : Bbm joue son propre son
+  ECHEC : Holy Ground Fifth : Eb joue son propre son
+  ECHEC : Holy Ground Fifth : Ebm joue son propre son
+  ECHEC : Holy Ground Fifth : Ab joue son propre son
+  ECHEC : Holy Ground Fifth : Abm joue son propre son
+  ECHEC : Holy Ground Fifth : Bb joue son propre son
+  ECHEC : Holy Ground Fifth : Bbm joue son propre son
+  ECHEC : Still Waters : Eb joue son propre son
+  ECHEC : Still Waters : Ebm joue son propre son
+  ECHEC : Still Waters : Ab joue son propre son
+  ECHEC : Still Waters : Abm joue son propre son
+  ECHEC : Still Waters : Bb joue son propre son
+  ECHEC : Still Waters : Bbm joue son propre son
+  ECHEC : Cradle of Grace : Eb joue son propre son
+  ECHEC : Cradle of Grace : Ebm joue son propre son
+  ECHEC : Cradle of Grace : Ab joue son propre son
+  ECHEC : Cradle of Grace : Abm joue son propre son
+  ECHEC : Cradle of Grace : Bb joue son propre son
+  ECHEC : Cradle of Grace : Bbm joue son propre son
+  ECHEC : Holy of Holies : Eb joue son propre son
+  ECHEC : Holy of Holies : Ebm joue son propre son
+  ECHEC : Holy of Holies : Ab joue son propre son
+  ECHEC : Holy of Holies : Abm joue son propre son
+  ECHEC : Holy of Holies : Bb joue son propre son
+  ECHEC : Holy of Holies : Bbm joue son propre son
+  ECHEC : Gentle Whisper : Eb joue son propre son
+  ECHEC : Gentle Whisper : Ebm joue son propre son
+  ECHEC : Gentle Whisper : Ab joue son propre son
+  ECHEC : Gentle Whisper : Abm joue son propre son
+  ECHEC : Gentle Whisper : Bb joue son propre son
+  ECHEC : Gentle Whisper : Bbm joue son propre son
+  ECHEC : Ruach : Eb joue son propre son
+  ECHEC : Ruach : Ebm joue son propre son
+  ECHEC : Ruach : Ab joue son propre son
+  ECHEC : Ruach : Abm joue son propre son
+  ECHEC : Ruach : Bb joue son propre son
+  ECHEC : Ruach : Bbm joue son propre son
+  ECHEC : Selah : Eb joue son propre son
+  ECHEC : Selah : Ebm joue son propre son
+  ECHEC : Selah : Ab joue son propre son
+  ECHEC : Selah : Abm joue son propre son
+  ECHEC : Selah : Bb joue son propre son
+  ECHEC : Selah : Bbm joue son propre son
+  ECHEC : Living Water : Eb joue son propre son
+  ECHEC : Living Water : Ebm joue son propre son
+  ECHEC : Living Water : Ab joue son propre son
+  ECHEC : Living Water : Abm joue son propre son
+  ECHEC : Living Water : Bb joue son propre son
+  ECHEC : Living Water : Bbm joue son propre son
+  ECHEC : Abide : Eb joue son propre son
+  ECHEC : Abide : Ebm joue son propre son
+  ECHEC : Abide : Ab joue son propre son
+  ECHEC : Abide : Abm joue son propre son
+  ECHEC : Abide : Bb joue son propre son
+  ECHEC : Abide : Bbm joue son propre son
+  ECHEC : Hosanna : Eb joue son propre son
+  ECHEC : Hosanna : Ebm joue son propre son
+  ECHEC : Hosanna : Ab joue son propre son
+  ECHEC : Hosanna : Abm joue son propre son
+  ECHEC : Hosanna : Bb joue son propre son
+  ECHEC : Hosanna : Bbm joue son propre son
+  ECHEC : Eden : Eb joue son propre son
+  ECHEC : Eden : Ebm joue son propre son
+  ECHEC : Eden : Ab joue son propre son
+  ECHEC : Eden : Abm joue son propre son
+  ECHEC : Eden : Bb joue son propre son
+  ECHEC : Eden : Bbm joue son propre son
+  ECHEC : ordre voulu respecte
+
+== Dossier Musique/Spacepad (librairies ajoutees toutes seules)
+
+== Licence (une cle par ordinateur, demo de 3 jours)
+  ECHEC : sans licence ni demo : silence ; en demo : le son sort (0 / 0 / 0)
+
+== Capture de l'interface
+  images : C:\splogs\captures_librairie
+
+698 / 870 verifications reussies
+ECHECS
