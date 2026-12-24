@@ -1,0 +1,28 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.jbpraise.layersremote/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.jbpraise.layersremote/.MainActivity
+TotalTime: 1940
+WaitTime: 1944
+Complete
+écran : 640x320, densité 160
+capture 1_ecran
+capture 1b_renommer
+renommage : OK touché
+capture 1c_renomme
+capture 2_apres_gestes
+capture 3_sustain
+capture 5_reglages
+capture 6_retour
+application en marche : OK
+12-24 14:35:37.204   359   359 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-24 14:35:37.211   359   359 I AndroidRuntime: Using default boot image
+12-24 14:35:37.211   359   359 I AndroidRuntime: Leaving lock profiling enabled
+12-24 14:35:49.403   856   856 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 14:36:06.976  2384  2384 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 14:36:06.978  2384  2384 I AndroidRuntime: Using default boot image
+12-24 14:36:06.978  2384  2384 I AndroidRuntime: Leaving lock profiling enabled
+12-24 14:36:07.060  2384  2384 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 14:36:08.083  2384  2384 D AndroidRuntime: Shutting down VM
