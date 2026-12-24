@@ -41,7 +41,7 @@ $r.sansJeton = (Invoke-WebRequest "$u/api/library" -SkipHttpErrorCheck).StatusCo
 $r.encoreEnMarche = -not $p.HasExited
 [void]$p.CloseMainWindow(); Start-Sleep 3; $r.fermeture = $p.HasExited; if (-not $p.HasExited) { $p.Kill() }
 # l'installateur livré : installation, ouverture d'un fichier .jbpilot, mise à jour, désinstallation
-$setup = "$PSScriptRoot\nsis\JB-ChordPilot-Setup-1.3.0.exe"; $d = "$env:ProgramFiles\JB ChordPilot"; $lib = "$env:APPDATA\JB ChordPilot\library.json"
+$setup = "$PSScriptRoot\nsis\JB-ChordPilot-Setup-1.0.0.exe"; $d = "$env:ProgramFiles\JB ChordPilot"; $lib = "$env:APPDATA\JB ChordPilot\library.json"
 $r.instCode = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
 $r.instExe = Test-Path "$d\JBChordPilot.exe"; $r.raccourci = Test-Path "$env:PUBLIC\Desktop\JB ChordPilot.lnk"
 Set-Content $lib '{"test":1}'

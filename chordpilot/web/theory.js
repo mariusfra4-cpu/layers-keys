@@ -9,9 +9,23 @@ const Q={
 '6/9':['6/9',[0,4,7,9,2],[4,7,9,2],[4,9],'M'],'maj9#11':['maj9♯11',[0,4,7,11,2,6],[4,11,2,6],[4,11,6],'M'],
 m:['m',[0,3,7],[0,3,7],[3],'m'],m6:['m6',[0,3,7,9],[0,3,7,9],[3,9],'m'],m7:['m7',[0,3,7,10],[0,3,7,10],[3,10],'m'],m9:['m9',[0,3,7,10,2],[3,7,10,2],[3,10],'m'],m11:['m11',[0,3,7,10,2,5],[3,10,2,5],[3,10,5],'m'],
 7:['7',[0,4,7,10],[0,4,7,10],[4,10],'7'],9:['9',[0,4,7,10,2],[4,7,10,2],[4,10],'7'],13:['13',[0,4,7,10,2,9],[4,10,2,9],[4,10],'7'],
-'7b9':['7♭9',[0,4,7,10,1],[4,7,10,1],[4,10],'7'],'7#9':['7♯9',[0,4,7,10,3],[4,7,10,3],[4,10],'7'],'7#5#9':['7♯5♯9',[0,4,8,10,3],[4,8,10,3],[4,10],'7'],'13b9':['13♭9',[0,4,7,10,1,9],[4,10,1,9],[4,10],'7'],
+'7b9':['7♭9',[0,4,7,10,1],[4,7,10,1],[4,10],'7'],'7#9':['7♯9',[0,4,7,10,3],[4,7,10,3],[4,10],'7'],'7#5#9':['7♯9♯5',[0,4,8,10,3],[4,8,10,3],[4,10],'7'],'13b9':['13♭9',[0,4,7,10,1,9],[4,10,1,9],[4,10],'7'],
 sus4:['sus4',[0,5,7],[0,5,7],[5],'s'],'7sus':['7sus4',[0,5,7,10],[0,5,7,10],[5,10],'s'],'9sus':['9sus4',[0,5,7,10,2],[5,7,10,2],[5,10],'s'],
-dim:['dim',[0,3,6],[0,3,6],[3,6],'o'],dim7:['dim7',[0,3,6,9],[0,3,6,9],[3,6],'o'],m7b5:['m7♭5',[0,3,6,10],[0,3,6,10],[3,6,10],'h'],aug:['aug',[0,4,8],[0,4,8],[4,8],'+']};
+dim:['dim',[0,3,6],[0,3,6],[3,6],'o'],dim7:['dim7',[0,3,6,9],[0,3,6,9],[3,6],'o'],m7b5:['m7♭5',[0,3,6,10],[0,3,6,10],[3,6,10],'h'],aug:['aug',[0,4,8],[0,4,8],[4,8],'+'],
+// couleurs ajoutées pour la précision ; le dernier champ liste les notes facultatives (la quinte l'est par défaut)
+5:['5',[0,7],[0,7],[7],'M',[]],6:['6',[0,4,7,9],[0,4,7,9],[4,9],'M'],sus2:['sus2',[0,2,7],[0,2,7],[2],'s',[]],'add#11':['add♯11',[0,4,7,6],[4,6,7],[4,6],'M',[]],add11:['add11',[0,4,7,5],[4,5,7],[4,5],'M',[]],
+'maj7#11':['maj7♯11',[0,4,7,11,6],[4,6,7,11],[4,11,6],'M'],maj13:['maj13',[0,4,7,11,2,9],[4,11,2,9],[4,11],'M',[7,2]],'maj13#11':['maj13♯11',[0,4,7,11,2,6,9],[4,6,9,11],[4,11,6],'M',[7,2]],
+'maj7#5':['maj7♯5',[0,4,8,11],[0,4,8,11],[4,8,11],'+'],'maj9#5':['maj9♯5',[0,4,8,11,2],[4,8,11,2],[4,8,11],'+'],
+madd9:['madd9',[0,3,7,2],[2,3,7],[3,2],'m'],'m6/9':['m6/9',[0,3,7,9,2],[3,7,9,2],[3,9],'m'],m13:['m13',[0,3,7,10,2,5,9],[3,10,2,9],[3,10,9],'m',[7,2,5]],m7b9:['m7♭9',[0,3,7,10,1],[3,7,10,1],[3,10,1],'m'],m7b13:['m7♭13',[0,3,7,10,8],[3,7,8,10],[3,10,8],'m',[]],
+mMaj7:['m(maj7)',[0,3,7,11],[0,3,7,11],[3,11],'m'],mMaj9:['m(maj9)',[0,3,7,11,2],[3,7,11,2],[3,11],'m'],m9b5:['m9♭5',[0,3,6,10,2],[3,6,10,2],[3,6,10],'h',[]],m11b5:['m11♭5',[0,3,6,10,5,2],[3,6,10,5],[3,6,10,5],'h',[2]],
+'7b5':['7♭5',[0,4,6,10],[0,4,6,10],[4,6,10],'7'],'7#11':['7♯11',[0,4,7,10,6],[4,6,7,10],[4,10,6],'7',[]],'9#11':['9♯11',[0,4,7,10,2,6],[4,10,2,6],[4,10,6],'7'],'13#11':['13♯11',[0,4,7,10,2,6,9],[4,10,6,9],[4,10,6],'7',[7,2]],
+11:['11',[0,4,7,10,2,5],[4,10,2,5],[4,10,5],'7',[7,2]],'7#5':['7♯5',[0,4,8,10,7],[0,4,8,10],[4,8,10],'7'],'9#5':['9♯5',[0,4,8,10,2,7],[4,8,10,2],[4,8,10],'7'],
+'7b9#5':['7♭9♯5',[0,4,8,10,1,7],[4,8,10,1],[4,10],'7'],'7b9#9':['7♭9♯9',[0,4,7,10,1,3],[4,10,1,3],[4,10],'7'],'7b9#9#5':['7♭9♯9♯5',[0,4,8,10,1,3,7],[4,8,10,1,3],[4,10],'7'],
+'7b9#11':['7♭9♯11',[0,4,7,10,1,6],[4,10,1,6],[4,10],'7'],'7#9#11':['7♯9♯11',[0,4,7,10,3,6],[4,10,3,6],[4,10],'7'],'13b9#11':['13♭9♯11',[0,4,7,10,1,6,9],[4,10,1,6,9],[4,10],'7'],'13#9':['13♯9',[0,4,7,10,3,9],[4,10,3,9],[4,10],'7'],
+'7#9#5#11':['7♯9♯5♯11',[0,4,8,10,3,6,7],[4,8,10,3,6],[4,10],'7'],
+'13sus':['13sus4',[0,5,7,10,2,9],[5,10,2,9],[5,10],'s',[7,2]],'7susb9':['7sus4♭9',[0,5,7,10,1],[5,7,10,1],[5,10,1],'s'],dimMaj7:['dim(maj7)',[0,3,6,11],[0,3,6,11],[3,6,11],'o']};
+// notes facultatives des couleurs de départ
+Object.entries({13:[7,2],m11:[7,2],'7#5#9':[7]}).forEach(([q,o])=>Q[q][5]=o);Q['7#5#9'][1]=[0,4,8,10,3,7];
 // sur quelle « marche » de la gamme s'écrit chaque intervalle (pour l'orthographe)
 const STEP={0:0,1:1,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6};
 const mod=n=>((n%12)+12)%12;
@@ -24,7 +38,9 @@ const okChord=s=>{if(typeof s!='string'||s.length>20)return false;const c=parse(
 const str=c=>c.d+(c.b?'/'+c.b:'')+(c.q?':'+c.q:'');
 // p = préférences d'affichage {fr: Do Ré Mi, rom: chiffres romains}
 const noteTxt=(n,p)=>(p.fr?SOL[LET.indexOf(n[0])]:n[0])+pretty(n.slice(1));
-function spellStep(key,pc,step,p){const l=(LET.indexOf(KEYS[key][0])+step)%7;let x=mod(pc-LPC[l]);if(x>6)x-=12;return noteTxt(Math.abs(x)>1?KEYS[pc]:LET[l]+(x<0?'b':x>0?'#':''),p)}
+function spellStep(key,pc,step,p){const l=(LET.indexOf(KEYS[key][0])+step)%7;let x=mod(pc-LPC[l]);if(x>6)x-=12;
+ // Do♭, Fa♭, Mi♯, Si♯ : seulement s'ils sont dans la gamme, sinon le nom simple
+ if(x&&LPC.includes(pc)&&LPC[step%7]!=mod(pc-key))return noteTxt(KEYS[pc],p);return noteTxt(Math.abs(x)>1?KEYS[pc]:LET[l]+(x<0?'b':x>0?'#':''),p)}
 const degNote=(d,key,p)=>spellStep(key,mod(key+degSemi(d)),+d.slice(-1)-1,p);
 const cname=(c,key,p)=>degNote(c.d,key,p)+Q[c.q][0]+(c.b?'/'+degNote(c.b,key,p):'');
 const keyName=(k,p)=>noteTxt(KEYS[k],p);
@@ -35,7 +51,7 @@ const bassTxt=(c,p)=>c.b?'/'+degTxt(c.b,'',p):'';
 const degShort=(c,p)=>degTxt(c.d,c.q,p)+bassTxt(c,p);
 const degHTML=(c,p)=>{const s=sufTxt(c.q,p);return degTxt(c.d,c.q,p)+(s?`<sup>${s}</sup>`:'')+bassTxt(c,p)};
 function noteIn(n,c,key,p){const r=degSemi(c.d),iv=mod(n-key-r);let st=STEP[iv];
- if(iv==3&&Q[c.q][4]=='7')st=1;if(iv==9&&c.q=='dim7')st=6;if(iv==6&&c.q=='maj9#11')st=3;
+ if(iv==3&&Q[c.q][4]=='7')st=1;if(iv==9&&c.q=='dim7')st=6;if(iv==6&&c.q.includes('#11'))st=3;
  return spellStep(key,mod(n),(+c.d.slice(-1)-1+st)%7,p)}
 // ---- positions : la main droite bouge le moins possible
 function voice(c,key,prev){const r=mod(key+degSemi(c.d)),b=mod(key+degSemi(c.b||c.d)),pcs=[...new Set(Q[c.q][2].map(i=>mod(r+i)))].sort((x,y)=>x-y);let best,bs=1e9;
@@ -49,11 +65,19 @@ function moves(a,b,ca,cb,key,p){const from=a.R.filter(n=>!b.R.includes(n)),to=b.
  if(from.length==to.length)return{n:from.length,rh:from.map((x,i)=>noteIn(x,ca,key,p)+' → '+noteIn(to[i],cb,key,p)),lh:bass};
  return{n:-1,rh:[b.R.map(n=>noteIn(n,cb,key,p)).join(' ')],lh:bass}}
 // ---- reconnaissance
-function detect(notes,key){if(notes.length<3)return null;const bass=mod(Math.min(...notes)-key),set=new Set(notes.map(n=>mod(n-key)));if(set.size<3)return null;
- let best=null,bs=-1e9;for(let r=0;r<12;r++)for(const q in Q){let s=r==bass?1.5:0;const t=Q[q][1].map(i=>mod(r+i));for(const x of set)s+=t.includes(x)?1:-2;
-  for(const i of Q[q][1])if(!set.has(mod(r+i)))s-=i==0?1.2:i==7?.3:Q[q][3].includes(i)?2:.7;
-  if(s>bs+.001){bs=s;best={d:DEG[r],q,b:r==bass?undefined:DEG[bass]}}}
- return bs>1?best:null}
+// Toutes les fondamentales et toutes les couleurs sont comparées. Une note jouée que le nom n'explique pas coûte très cher :
+// on préfère toujours le nom qui dit tout. S'il reste une note en trop, elle est donnée dans « x » et affichée.
+const QL=Object.keys(Q).map(q=>{const[,all,,,,o]=Q[q],opt=o||[7];return{q,all:new Set(all),need:all.filter(i=>i&&!opt.includes(i)&&!(i==7&&all.includes(8))),opt:opt.filter(i=>all.includes(i)&&!(i==7&&all.includes(8))),w:all.length*.12}});
+function detect(notes,key){if(notes.length<3)return null;const bass=mod(Math.min(...notes)-key),set=[...new Set(notes.map(n=>mod(n-key)))];if(set.length<2)return null;
+ let best=null,bs=1e9;for(let r=0;r<12;r++){const iv=set.map(x=>mod(x-r)),has=new Set(iv);for(const t of QL){let s=t.w+(r==bass?0:has.has(0)?1.7:6);
+   for(const i of iv)if(!t.all.has(i))s+=3;for(const i of t.need)if(!has.has(i))s+=3.6;for(const i of t.opt)if(!has.has(i))s+=.35;
+   if(!has.has(7)&&!t.opt.includes(7)&&t.all.has(7)&&!t.all.has(8))s+=2;
+   if(s<bs-.001){bs=s;best={d:DEG[r],q:t.q,b:r==bass?undefined:DEG[bass],x:iv.filter(i=>!t.all.has(i))}}}}
+ if(set.length==2&&best.q!='5')return null;return best}
+const IVN=['1','♭9','9','♯9','3','11','♯11','5','♯5','13','♭7','7'];
+// rôle d'une note dans l'accord, pour l'affichage
+function role(n,c,key){const i=mod(n-key-degSemi(c.d)),t=Q[c.q],f=t[4];if(i==3&&f!='7'&&f!='M')return'♭3';if(i==6&&!c.q.includes('#11')&&'oh7'.includes(f)&&t[1].includes(6))return'♭5';if(i==9&&['6','6/9','m6','m6/9'].includes(c.q))return'6';if(i==9&&c.q=='dim7')return'°7';if(i==5&&f=='s')return'4';if(i==2&&c.q=='sus2')return'2';if(i==8&&c.q=='m7b13')return'♭13';return IVN[i]}
+const heard=(c,key,p)=>cname(c,key,p)+(c.x?.length?' ('+c.x.map(i=>'+'+noteTxt(KEYS[mod(key+degSemi(c.d)+i)],p)).join(' ')+')':'');
 function matches(c,notes,key,noBass){if(notes.length<(noBass?2:3))return false;const r=degSemi(c.d),set=new Set(notes.map(n=>mod(n-key)));
  if(!Q[c.q][3].every(i=>set.has(mod(r+i))))return false;
  if(!noBass&&mod(Math.min(...notes)-key)!=degSemi(c.b||c.d))return false;
