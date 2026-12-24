@@ -293,7 +293,7 @@ final class RemoteView: UIView {
         GOLD.setFill()
         UIBezierPath(roundedRect: CGRect(x: tx0, y: ty - 3, width: kx - tx0, height: 6), cornerRadius: 3).fill()
         grad(CGRect(x: kx - 8, y: ty - 12, width: 16, height: 24), 4, RemoteView.rgb(0xeef1f7), RemoteView.rgb(0x9aa3b4), edge: GOLD)
-        button(setR, st.page == 2 ? "◀  MIXEUR" : "RÉGLAGES", st.page == 2, GOLD, min(setR.height * 0.34, 14))
+        button(setR, st.page == 2 ? "‹  MIXEUR" : "RÉGLAGES", st.page == 2, GOLD, min(setR.height * 0.34, 14))
     }
 
     // ---- RÉGLAGES

@@ -411,7 +411,7 @@ public final class RemoteView extends View {
         c.drawRoundRect(rf, dp(4), dp(4), p);
         p.setShader(null);
         stroke(c, rf, dp(4), GOLD);
-        button(c, ix, pSetY(), iw, pSetH(), st.page == PAGE_SET ? "◀  MIXEUR" : "RÉGLAGES", st.page == PAGE_SET, GOLD, Math.min(pSetH() * 0.34f, dp(14)));
+        button(c, ix, pSetY(), iw, pSetH(), st.page == PAGE_SET ? "‹  MIXEUR" : "RÉGLAGES", st.page == PAGE_SET, GOLD, Math.min(pSetH() * 0.34f, dp(14)));
     }
 
     // ---- RÉGLAGES
