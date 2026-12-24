@@ -21,9 +21,14 @@ function Snap($n) {
   [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $bmp.Save("C:\cp\$n.png"); $bmp
 }
-$bmp = Snap 'fenetre'
-# le bouton jaune du logo prouve que l'interface est dessinée dans la fenêtre
-$gold = 0; for ($x = 0; $x -lt $bmp.Width; $x += 4) { for ($y = 0; $y -lt $bmp.Height; $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.R -gt 235 -and $c.G -gt 175 -and $c.G -lt 200 -and $c.B -lt 50) { $gold++ } } }
+# l'interface dessinée contient beaucoup plus de jaune que l'écran d'accueil : on l'attend, 40 s au plus
+$t0 = Get-Date
+do {
+  $bmp = Snap 'fenetre'
+  $gold = 0; for ($x = 0; $x -lt $bmp.Width; $x += 4) { for ($y = 0; $y -lt $bmp.Height; $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.R -gt 235 -and $c.G -gt 175 -and $c.G -lt 200 -and $c.B -lt 50) { $gold++ } } }
+  if ($gold -le 50) { Start-Sleep 1 }
+} while ($gold -le 50 -and ((Get-Date) - $t0).TotalSeconds -lt 40)
+$r.attente = [int]((Get-Date) - $t0).TotalSeconds
 $r.pixelsJaunes = $gold
 $r.webview2 = [bool](Get-Process msedgewebview2 -ErrorAction SilentlyContinue)
 $r.midi = (Api GET '/api/midi' $null | ConvertTo-Json -Compress)
