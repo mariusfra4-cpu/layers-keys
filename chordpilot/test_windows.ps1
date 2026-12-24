@@ -1,0 +1,46 @@
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force C:\cp | Out-Null
+Set-Location $PSScriptRoot
+$env:CGO_ENABLED = '0'
+go vet .; if ($LASTEXITCODE) { throw 'vet' }
+go build -trimpath -ldflags '-s -w -H=windowsgui' -o nsis\JBChordPilot.exe .; if ($LASTEXITCODE) { throw 'build' }
+$env:JBCP_TEST = '1'
+$exe = "$PSScriptRoot\nsis\JBChordPilot.exe"
+$r = [ordered]@{}
+$p = Start-Process $exe -PassThru
+Start-Sleep 12
+$r.enMarche = -not $p.HasExited
+$p.Refresh(); $r.fenetre = $p.MainWindowTitle
+$inst = Get-Content "$env:APPDATA\JB ChordPilot\instance.json" | ConvertFrom-Json
+$u = "http://$($inst.Addr)"; $h = @{ 'X-Token' = $inst.Token }
+function Api($m, $path, $b) { Invoke-RestMethod -Method $m -Uri "$u$path" -Headers $h -Body $b -SkipHttpErrorCheck }
+function Snap($n) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $bmp.Save("C:\cp\$n.png"); $bmp
+}
+$bmp = Snap 'fenetre'
+# le bouton jaune du logo prouve que l'interface est dessinée dans la fenêtre
+$gold = 0; for ($x = 0; $x -lt $bmp.Width; $x += 4) { for ($y = 0; $y -lt $bmp.Height; $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.R -gt 235 -and $c.G -gt 175 -and $c.G -lt 200 -and $c.B -lt 50) { $gold++ } } }
+$r.pixelsJaunes = $gold
+$r.webview2 = [bool](Get-Process msedgewebview2 -ErrorAction SilentlyContinue)
+$r.midi = (Api GET '/api/midi' $null | ConvertTo-Json -Compress)
+Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct R{public int l,t,r,b;}[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);}'
+function Rect { $q = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandle, [ref]$q); "$($q.l),$($q.t),$($q.r),$($q.b)" }
+$r.avant = Rect; [void](Api POST '/api/fullscreen' 'true'); Start-Sleep 1; $r.plein = Rect; [void](Api POST '/api/fullscreen' 'false'); Start-Sleep 1; $r.apres = Rect
+$f = Api POST '/api/export' '{"name":"Culte","data":{"format":"jb-chordpilot","version":1,"profile":{"id":"a","name":"Culte","songs":[]}}}'
+$r.export = "$f"; $r.exportExiste = Test-Path -LiteralPath "$f"
+$q = Start-Process $exe -ArgumentList "`"$f`"" -PassThru; Start-Sleep 3
+$r.uneSeuleInstance = $q.HasExited
+[void](Snap 'fichier-recu')
+$t = Api POST '/api/team' 'true'; $r.groupe = "$($t.urls)"
+if ($t.urls) { $r.pageGroupe = (Invoke-WebRequest @($t.urls)[0] -SkipHttpErrorCheck).StatusCode }
+$r.sansJeton = (Invoke-WebRequest "$u/api/library" -SkipHttpErrorCheck).StatusCode
+$r.encoreEnMarche = -not $p.HasExited
+[void]$p.CloseMainWindow(); Start-Sleep 3; $r.fermeture = $p.HasExited; if (-not $p.HasExited) { $p.Kill() }
+$j = $r | ConvertTo-Json -Compress
+$j | Tee-Object C:\cp\resultat.txt
+"::notice title=Essai JB ChordPilot::$j"
+if (-not ($r.enMarche -and $r.webview2 -and $r.gold -ne 0 -and $r.pixelsJaunes -gt 50 -and $r.exportExiste -and $r.uneSeuleInstance -and $r.fermeture)) { throw 'essai incomplet' }

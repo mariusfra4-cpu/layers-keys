@@ -1,0 +1,162 @@
+'use strict';
+const $=i=>document.getElementById(i),TOKEN=location.hash.slice(1),uid=()=>Math.random().toString(36).slice(2,12);
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'X-Token':TOKEN},body:b===undefined?undefined:JSON.stringify(b)});if(!r.ok)throw Error((await r.text()).trim());return r.json()}
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
+const oops=e=>toast(e.message||String(e));
+// ---------- Bibliothèque ----------
+const demo=()=>({id:uid(),name:'Exemple',author:'JB Praise',songs:[
+ {name:'Chant exemple',key:8,sections:[{name:'Couplet',reps:2,chords:['1:maj9','4:maj9','6:m9','5:9sus']},{name:'Refrain',reps:2,chords:['1:maj9','3:m7','6:7#5#9','2:m9','5:13','1:6/9']},{name:'Pont',reps:2,chords:['4:maj9','#4:dim7','1/5','6:7#5#9','2:m9','5:9sus']}]},
+ {name:'Louange exemple',key:5,sections:[{name:'Couplet',reps:4,chords:['1:9','4:9','1:9','5:9']},{name:'Final',reps:1,chords:['b6','b7','1']}]}]});
+let D={v:1,prefs:{fr:false,rom:false,noBass:false,name:'',out:''},active:'',profiles:[]},mode='prep',si=0,sel=0,undo=[];
+const P=()=>D.prefs,prof=()=>D.profiles.find(p=>p.id==D.active)||D.profiles[0],song=()=>prof().songs[si];
+let sv,dirty=false;function save(){dirty=true;clearTimeout(sv);sv=setTimeout(flush,350)}
+async function flush(){if(!dirty)return;dirty=false;try{await api('PUT','/api/library',D)}catch(e){dirty=true;toast('Enregistrement impossible : '+e.message)}}
+function change(f){undo.push(JSON.stringify([D.profiles,D.active]));if(undo.length>60)undo.shift();f();save();draw()}
+function back(){const u=undo.pop();if(!u)return;[D.profiles,D.active]=JSON.parse(u);si=Math.max(0,Math.min(si,prof().songs.length-1));sel=0;save();draw()}
+// Un fichier reçu vient de quelqu'un d'autre : on ne garde que ce qu'on connaît.
+const txt=(s,n,d)=>typeof s=='string'&&s.trim()?s.trim().slice(0,n):d,int=(n,a,b,d)=>Number.isInteger(n)&&n>=a&&n<=b?n:d;
+function clean(p){if(!p||!Array.isArray(p.songs))throw Error('Ce fichier n\'est pas un setup JB ChordPilot.');
+ return{id:txt(p.id,40,uid()),name:txt(p.name,80,'Setup'),author:txt(p.author,80,''),songs:p.songs.slice(0,500).map(s=>({name:txt(s?.name,100,'Chant'),key:int(s?.key,0,11,0),sections:(Array.isArray(s?.sections)?s.sections:[]).slice(0,60).map(x=>({name:txt(x?.name,60,'Partie'),reps:int(x?.reps,1,32,1),chords:(Array.isArray(x?.chords)?x.chords:[]).filter(okChord).slice(0,200)}))}))}}
+function readFile(t){let j;try{j=JSON.parse(t)}catch{throw Error('Fichier illisible. Demande qu\'on te le renvoie.')}
+ if(j?.format!='jb-chordpilot')throw Error('Ce fichier n\'est pas un setup JB ChordPilot.');if(!(j.version<=1))throw Error('Ce fichier vient d\'une version plus récente. Mets JB ChordPilot à jour.');return clean(j.profile)}
+function receive(t){let p;try{p=readFile(t)}catch(e){return oops(e)}
+ const old=D.profiles.find(x=>x.id==p.id),n=p.songs.length;
+ const add=x=>{mode='prep';si=sel=0;stopLive();change(()=>{D.profiles.push(x);D.active=x.id});toast('Setup « '+x.name+' » ajouté')};
+ dialog(`<h2>Ajouter « ${esc(p.name)} » ?</h2><p>${n} chant${n>1?'s':''}${p.author?', partagé par <b>'+esc(p.author)+'</b>':''}</p><p class="m">${p.songs.slice(0,8).map(s=>esc(s.name)).join(', ')}${n>8?'…':''}</p>${old?'<p>Tu as déjà ce setup. « Mettre à jour » remplace ta version par celle du fichier.</p>':''}<div class="foot"><button data-x>Annuler</button>${old?'<button id="copy">Garder les deux</button>':''}<button class="pri" id="ok">${old?'Mettre à jour':'Ajouter'}</button></div>`);
+ if(old)$('copy').onclick=()=>{close();p.id=uid();p.name+=' (reçu)';add(p)};
+ $('ok').onclick=()=>{close();if(!old)return add(p);mode='prep';si=sel=0;stopLive();change(()=>{D.profiles[D.profiles.indexOf(old)]=p;D.active=p.id});toast('Setup mis à jour')}}
+async function pending(){try{for(const t of await api('GET','/api/pending'))receive(t)}catch(e){oops(e)}}
+// ---------- Direct ----------
+let L=null,free={key:0,got:null,hist:[]},held=new Map(),ped=false,low=null,tm,got=null,lastAdv=0,rel=true,full=false,midi={in:[],busy:[],outs:[],out:''},team={on:false,n:0};
+const secs=()=>song().sections,lkey=()=>mod(song().key+L.shift);
+function firstSec(i){const s=secs();for(;i<s.length;i++)if(s[i].chords.length)return i;return-1}
+function startLive(){const f=song()?firstSec(0):-1;if(f<0)return toast('Ajoute d\'abord des accords à ce chant.');L={s:f,rep:0,pos:0,hit:false,shift:0,queue:-1,loop:false,end:false};got=null;mode='live';draw()}
+function stopLive(){L=null;setFull(false)}
+// accord qui suit une position donnée, sans rien modifier
+function nx(r){const sc=secs()[r.s];if(r.pos+1<sc.chords.length)return{...r,pos:r.pos+1};
+ if(r.queue>=0)return{s:r.queue,rep:0,pos:0,queue:-1};if(r.rep+1<sc.reps||L.loop)return{...r,rep:L.loop?r.rep:r.rep+1,pos:0};
+ const s=firstSec(r.s+1);return s<0?null:{s,rep:0,pos:0,queue:-1}}
+const ref=()=>({s:L.s,rep:L.rep,pos:L.pos,queue:L.queue}),ch=r=>r?parse(secs()[r.s].chords[r.pos]):null;
+function go(r,hit){Object.assign(L,r);L.hit=hit;L.end=false;lastAdv=performance.now();rel=false}
+function step(k){if(mode!='live')return;if(k>0){const n=nx(ref());if(n)go(n,false);else{L.end=true;L.hit=true}}
+ else if(L.pos>0)go({...ref(),pos:L.pos-1},false);else if(L.rep>0)go({...ref(),rep:L.rep-1,pos:secs()[L.s].chords.length-1},false);
+ else{let s=L.s-1;while(s>=0&&!secs()[s].chords.length)s--;if(s>=0)go({s,rep:secs()[s].reps-1,pos:secs()[s].chords.length-1,queue:-1},false)}draw()}
+function toSec(i){if(!secs()[i]?.chords.length)return;if(L.queue==i||L.end||!L.hit&&L.pos==0)go({s:i,rep:0,pos:0,queue:-1},false);else L.queue=i;draw()}
+function toSong(k){const n=si+k;if(n<0||n>=prof().songs.length)return;const o=si;si=n;if(firstSec(0)<0){si=o;return toast('Ce chant n\'a pas encore d\'accords.')}sel=0;startLive()}
+function follow(n){if(L.end)return;const k=lkey(),nb=P().noBass,m=c=>c&&matches(c,n,k,nb),a=ref(),b=nx(a),c=b&&nx(b),A=ch(a),B=ch(b),C=ch(c);
+ if(!L.hit&&m(A)){L.hit=true;lastAdv=performance.now();rel=false;return}
+ // même accord deux fois de suite : il faut relâcher puis rejouer
+ if(B&&same(A,B)&&L.hit&&(!rel||performance.now()-lastAdv<500))return;
+ if(L.hit&&B&&!same(A,B)&&m(A)&&!m(B))return;
+ if(m(B)||m(tritone(B,C))){go(b,true);return}
+ if(m(A))return;
+ if(c&&c.s==a.s&&m(C)&&!same(C,A))go(c,true)} // un accord sauté : on rattrape
+const sounding=()=>{const a=[...held.keys()];if(ped&&low!==null&&!held.has(low))a.push(low);return a};
+// ---------- Écrire en jouant ----------
+let rec=null;
+function commit(){if(rec&&rec.c){const s=str(rec.c);rec.c=null;rec.n=0;const x=secs()[rec.i];if(x)change(()=>x.chords.push(s))}}
+function on(n){if(rec&&rec.c&&performance.now()-rec.t>260)commit();if(rec)rec.t=performance.now();held.set(n,1);if(n<55)low=n;clearTimeout(tm);tm=setTimeout(think,65);keys()}
+function off(n){held.delete(n);if(!ped&&n==low)low=null;if(!held.size){rel=true;if(rec){clearTimeout(tm);think();commit()}}keys()}
+function think(){const n=sounding();if(!n.length)return;if(rec){const d=detect(n,song().key);if(d&&n.length>=rec.n){rec.c=d;rec.n=n.length}return}
+ if(mode=='live'){const d=detect(n,lkey());if(d)got=d;follow(n);draw()}
+ else if(mode=='free'){const d=detect(n,free.key);if(d){free.got=d;const h=free.hist.at(-1);if(!h||!same(h,d))free.hist.push(d);if(free.hist.length>12)free.hist.shift();draw()}}}
+function note([a,b,c]){const s=a&240;if(s==144&&c)on(b);else if(s==128||s==144){if(rec&&held.size==1&&held.has(b)&&tm){clearTimeout(tm);think()}off(b)}else if(s==176&&b==64){ped=c>=64;if(!ped&&low!==null&&!held.has(low))low=null}else if(s==176&&(b==120||b==123)){held.clear();low=null;rel=true;keys()}}
+// ---------- Dessin ----------
+const isB=n=>[1,3,6,8,10].includes(n%12);let kbArg=null;
+function kbd(now,next,cn,cx,k){let W=0,a='',z='',i=0;for(let n=36;n<=84;n++)if(!isB(n))W++;const u=1528/W,H=170,p=P();
+ for(let n=36;n<=84;n++){const bl=isB(n),x=bl?i*u-u*.3:i*u,w=bl?u*.6:u-2,h=bl?H*.62:H,h1=held.has(n),o=now?.includes(n),t=next?.includes(n),fill=h1?'#3ddc84':o?'#f5bd1f':bl?'#0c0d0e':'#e9e7e1',m=x+w/2;
+ let s=`<rect x="${x}" y="-6" width="${w}" height="${h+6}" rx="5" fill="${fill}"${bl?' stroke="#131416" stroke-width="2"':''}/>`;
+ if(o||t)s+=`<text x="${m}" y="${h-36}" font-size="${bl?14:18}" font-weight="700" text-anchor="middle" fill="${o||h1?'#17130a':bl?'#9fd2ff':'#0f5596'}">${noteIn(n,o?cn:cx,k,p)}</text>`;
+ if(t)s+=`<circle cx="${m}" cy="${h-18}" r="${bl?8:11}" fill="#1c74c4" stroke="#fff" stroke-width="2"/>`;
+ if(bl)z+=s;else{a+=s;i++}}return`<svg viewBox="0 0 1528 170" preserveAspectRatio="none">${a}${z}</svg>`}
+function keys(){const e=$('kb');if(e&&kbArg)e.innerHTML=kbd(...kbArg)}
+function path(){const sc=secs()[L.s],k=lkey(),p=P(),all=sc.chords.map(parse),from=Math.max(0,Math.min(L.pos-2,all.length-8)),cs=all.slice(from,from+8);
+ const W=1528,H=300,lv=d=>{const x=degSemi(d),n=+d.slice(-1);return n+(d[0]=='b'?-.5:d[0]=='#'?.5:0)},Y=d=>H-42-(lv(d)-1)*36,X=i=>cs.length<2?W/2:95+i*(W-330)/(cs.length-1);let s='';
+ for(let d=1;d<=7;d++)s+=`<path d="M50 ${Y(''+d)}H1528" stroke="#26282b"/><text x="18" y="${Y(''+d)+6}" font-size="17" fill="#a5a6a9">${p.rom?ROM[d]:d}</text>`;
+ const pt=cs.map((c,i)=>[X(i),Y(c.d)]);
+ for(let i=0;i+1<cs.length;i++){const j=from+i;s+=`<path d="M${pt[i]}L${pt[i+1]}" stroke="${j==L.pos?'#62b5ff':j<L.pos?'#7c7d80':'#55575b'}" stroke-width="${j==L.pos?6:4}"/>`}
+ const n=L.pos-from,al=tritone(cs[n+1],cs[n+2]);
+ const nd=(x,y,r,c,fill,st,tc,dy)=>{const t=degShort(c,p),fs=t.length>3?r*.68:t.length>2?r*.8:r;return`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${st}" stroke-width="3"/><text x="${x}" y="${y+fs*.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${tc}">${t}</text><text x="${x+r+10}" y="${y+dy}" font-size="19" font-weight="700" fill="#f1f0ec" stroke="#131416" stroke-width="6" paint-order="stroke">${cname(c,k,p)}</text>`};
+ if(al){const q=[X(n+1),Y(al.d)];s+=`<path d="M${pt[n]}L${q}L${pt[n+2]}" fill="none" stroke="#8b8d91" stroke-width="2.5" stroke-dasharray="7 8"/>`+nd(...q,22,al,'#131416','#8b8d91','#f1f0ec',29)}
+ cs.forEach((c,i)=>{const j=from+i,[x,y]=pt[i],up=cs[i+1]&&pt[i+1][1]<y,dy=up?r=>r*.9+8:()=>-10;const a=j<L.pos?[26,'#7c7d80','#7c7d80','#131416']:j==L.pos?[37,L.hit?'#f5bd1f':'#131416','#f5bd1f',L.hit?'#17130a':'#f5bd1f']:j==L.pos+1?[31,'#131416','#62b5ff','#62b5ff']:[26,'#131416','#7c7d80','#f1f0ec'];s+=nd(x,y,a[0],c,a[1],a[2],a[3],dy(a[0]))});
+ return[`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`,al]}
+const brand='<div class="brand"><svg><use href="#jb"/></svg><div><b>JB ChordPilot</b><span>by JB Praise</span></div></div>';
+const midiTxt=()=>midi.in.length?'Clavier : '+midi.in.join(', '):midi.busy.length?'Clavier occupé par un autre logiciel':'Branche ton clavier MIDI';
+const tabs=()=>`<button data-a="prep" class="${mode=='prep'?'on':''}">Préparer</button><button data-a="live" class="${mode=='live'?'on':''}">Live</button><button data-a="free" class="${mode=='free'?'on':''}">Jeu libre</button>`;
+const topbar=x=>`${brand}${tabs()}<div class="f el m">${esc(midiTxt())}</div>${x}<button data-a="team">Groupe${team.on?' : '+team.n:''}</button><button data-a="set">Réglages</button>`;
+function liveState(){if(mode!='live'||!L)return{msg:'Le chef prépare le prochain chant'};const b=L.end?null:nx(ref()),sc=secs()[L.s];return{song:song().name,key:lkey(),section:sc.name,rep:L.rep,reps:sc.reps,chords:sc.chords,pos:L.pos,hit:L.hit,now:sc.chords[L.pos],next:b?secs()[b.s].chords[b.pos]:null,nextSection:b&&b.s!=L.s?secs()[b.s].name:''}}
+let lastPush='';function push(){const s=JSON.stringify(liveState());if(s!=lastPush){lastPush=s;api('POST','/api/live',JSON.parse(s)).catch(()=>{lastPush=''})}}
+function draw(){const p=P();kbArg=null;$('stage').hidden=!full;
+ if(mode=='prep')drawPrep(p);else if(mode=='live')drawLive(p);else drawFree(p);
+ if(full)$('stage').innerHTML=stageHTML(liveState(),p,`<button data-a="full">Quitter</button>`);push()}
+function drawLive(p){const k=lkey(),sc=secs()[L.s],a=ref(),b=L.end?null:nx(a),A=ch(a),B=ch(b);let pv=null,va,vb;sc.chords.forEach((c,i)=>{pv=voice(parse(c),k,pv);if(i==L.pos)va=pv});vb=B&&voice(B,k,va);
+ const mv=B&&moves(va,vb,A,B,k,p),[sv,al]=path();
+ $('top').innerHTML=topbar(`<button data-a="kd" aria-label="Descendre d'un demi-ton">− ½ ton</button><b>${keyName(k,p)}</b><button data-a="ku" aria-label="Monter d'un demi-ton">+ ½ ton</button><button class="pri" data-a="full">Mode scène</button>`);
+ $('view').innerHTML=`<div class="live"><div class="trio"><div class="now"><div>${L.hit?'Tu joues':'À jouer'}</div><div class="d">${degHTML(A,p)}</div><b class="cn">${cname(A,k,p)}</b></div>
+<div class="nxt"><div>Accord suivant${b&&b.s!=L.s?' : '+esc(secs()[b.s].name):''}</div><div class="d">${B?degHTML(B,p):'Fin'}</div><b class="cn">${B?cname(B,k,p):''}</b></div>
+<div class="go">${mv?`<p class="m">Pour y aller</p><p><b>Main droite${mv.n>0?' : '+mv.n+(mv.n>1?' doigts bougent':' doigt bouge'):''}</b>${mv.rh.join(', ')}</p><p><b>Main gauche</b>${mv.lh}</p>`:'<p class="m">Dernier accord du chant</p>'}</div></div>
+<div class="r"><button data-a="sp" ${si?'':'disabled'} aria-label="Chant précédent">‹</button><b class="f el" style="font-size:20px">${esc(song().name)}</b><span class="m">${esc(sc.name)} ${L.loop?'en boucle':L.rep+1+'/'+sc.reps}</span><button data-a="loop" class="${L.loop?'on':''}">Boucler</button><button data-a="pv">Précédent</button><button data-a="nx">Suivant</button><button data-a="sn" ${si+1<prof().songs.length?'':'disabled'} aria-label="Chant suivant">›</button></div>
+<div class="secs">${secs().map((x,i)=>`<button data-sec="${i}" class="${i==L.s?'on':i==L.queue?'q':''}" ${x.chords.length?'':'disabled'}>${esc(x.name)}${i==L.queue?'<small>après cette partie</small>':''}</button>`).join('')}</div>
+<div class="path">${sv}</div>${al?`<div class="m">En pointillé : une autre route, ${degShort(al,p)} (${cname(al,k,p)})</div>`:''}<div class="kb" id="kb"></div></div>`;
+ kbArg=[[...va.L,...va.R],vb?[...vb.L,...vb.R]:[],A,B||A,k];keys()}
+function drawFree(p){const g=free.got,k=free.key,H=free.hist,o=[],seen=c=>o.some(y=>same(y.x,c));if(g)for(const q of PROGS)q.c.forEach((c,j)=>{const x=q.c[j+1]&&parse(q.c[j+1]);if(x&&same(parse(c),g)&&!seen(x))o.push({x,q})});
+ const done=PROGS.filter(q=>q.c.length<=H.length&&q.c.every((c,i)=>same(parse(c),H[H.length-q.c.length+i]))).sort((a,b)=>b.c.length-a.c.length)[0],pn=q=>progTxt(q,p);
+ $('top').innerHTML=topbar(`<label class="r">Tonalité <select id="fk">${KEYS.map((_,i)=>`<option value="${i}" ${i==k?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label>`);
+ $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?cname(g,k,p):'Joue un accord'}</b></div><div class="r wrap" style="min-height:44px">${H.map(c=>`<b>${degShort(c,p)}</b>`).join('<span class="m">→</span>')}</div>
+<div style="min-height:28px">${done?`<b style="color:#3ddc84">${esc(done.t)} : ${pn(done)}</b>`:''}</div><div class="f"><div class="m" style="margin-bottom:12px">${g?o.length?'Tu peux aller vers':'Pas de suite enregistrée pour cet accord':'Je te montre son degré et où aller ensuite.'}</div><div class="sug">${o.slice(0,5).map(y=>`<div style="padding:12px 20px;background:#24262a;border-radius:10px"><b style="font-size:34px;color:var(--b)">${degShort(y.x,p)}</b> <b style="font-size:24px">${cname(y.x,k,p)}</b><div class="m">${esc(y.q.t)}</div></div>`).join('')}</div></div><div class="kb" id="kb"></div></div>`;
+ $('fk').onchange=e=>{free={key:+e.target.value,got:null,hist:[]};draw()};kbArg=[[],[],g,g,k];keys()}
+function drawPrep(p){const s=song(),st=$('view').querySelector('.edit')?.scrollTop||0;
+ $('top').innerHTML=topbar(`<button data-a="import">Ouvrir un fichier</button><button class="pri" data-a="share">Partager</button>`);
+ $('view').innerHTML=`<div class="side"><select id="pf" aria-label="Setup">${D.profiles.map(x=>`<option value="${esc(x.id)}" ${x.id==D.active?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="r"><button class="f" data-a="pnew">Nouveau</button><button class="f" data-a="pedit">Modifier</button></div>
+<div class="list">${prof().songs.map((x,i)=>`<button class="song ${i==si?'on':''}" data-song="${i}"><b class="el">${esc(x.name)}</b><span>${keyName(x.key,p)}</span></button>`).join('')}</div><button data-a="sadd">Ajouter un chant</button></div>
+<div class="edit">${s?`<div class="r wrap"><h2 class="f el">${esc(s.name)}</h2><label class="r">Tonalité <select id="sk">${KEYS.map((_,i)=>`<option value="${i}" ${i==s.key?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label><button data-a="sedit">Modifier</button><button class="pri" data-a="live">Démarrer le live</button></div>
+${s.sections.map((x,i)=>`<section class="sec ${i==sel?'sel':''}" data-pick="${i}"><div class="r"><h3>${esc(x.name)}</h3><span class="m f">${x.reps>1?'joué '+x.reps+' fois':'joué 1 fois'}</span><button data-rec="${i}" class="${rec?.i==i?'rec':''}">${rec?.i==i?'Arrêter':'Écrire en jouant'}</button><button data-se="${i}">Modifier</button></div><div class="chips">${x.chords.map((c,j)=>{const q=parse(c);return`<button class="chip" data-c="${i},${j}"><b>${degShort(q,p)}</b><span>${cname(q,s.key,p)}</span></button>`}).join('')}<button class="chip add" data-c="${i},-1">Ajouter</button></div>${rec?.i==i?'<p style="margin-top:10px">Joue tes accords au clavier : ils s\'écrivent ici.</p>':''}</section>`).join('')}
+<button data-a="secadd" style="margin-top:18px">Ajouter une partie</button>`:'<h2>Aucun chant</h2><p class="m">Ajoute ton premier chant à gauche.</p>'}</div>
+<div class="lib"><h2>Progressions gospel</h2><p class="m">${s?.sections[sel]?'Clique pour ajouter à : '+esc(s.sections[sel].name):'Ajoute d\'abord une partie'}</p>${PROGS.map((q,i)=>`<button data-prog="${i}">${progTxt(q,p)}<small>${q.t}</small></button>`).join('')}</div>`;
+ $('view').querySelector('.edit').scrollTop=st;
+ $('pf').onchange=e=>{rec=null;D.active=e.target.value;si=sel=0;save();draw()};if(s)$('sk').onchange=e=>change(()=>s.key=+e.target.value)}
+const progTxt=(q,p)=>q.c.map(x=>{const c=parse(x);return degShort(c,p)+(!p.rom&&Q[c.q][4]=='m'&&!['2','3','6'].includes(c.d)?'m':'')}).join(' - ');
+// ---------- Fenêtres ----------
+const dlg=$('dlg');function dialog(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.querySelectorAll('[data-x]').forEach(b=>b.onclick=close)}
+function close(){dlg.close()}
+function ask(title,fields,ok,extra=''){dialog(`<h2>${title}</h2><form>${fields.map(([id,l,v,t])=>`<p><label for="q_${id}">${l}</label><input id="q_${id}" value="${esc(v)}" ${t=='n'?'type="number" min="1" max="32"':'maxlength="80"'} required></p>`).join('')}<div class="foot">${extra}<button type="button" data-x>Annuler</button><button class="pri">Valider</button></div></form>`);
+ dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const v={};fields.forEach(([id])=>v[id]=$('q_'+id).value.trim());close();ok(v)};const f=dlg.querySelector('input');f.focus();f.select()}
+const mvBtns='<button type="button" id="up">Monter</button><button type="button" id="dn">Descendre</button><button type="button" class="warn" id="del">Supprimer</button>';
+function arrange(arr,i,set){const mv=k=>{const j=i+k;if(j<0||j>=arr.length)return;close();change(()=>{const[x]=arr.splice(i,1);arr.splice(j,0,x);set(j)})};$('up').onclick=()=>mv(-1);$('dn').onclick=()=>mv(1);$('del').onclick=()=>{close();change(()=>{arr.splice(i,1);set(Math.max(0,Math.min(i,arr.length-1)))});toast('Supprimé. Ctrl+Z pour annuler.')}}
+function chordDlg(i,j){const s=song(),a=s.sections[i].chords,p=P();let c=j<0?{d:'1',q:'maj9'}:{...parse(a[j])};
+ const show=()=>{dialog(`<h2>${degShort(c,p)} <span style="color:var(--g)">${cname(c,s.key,p)}</span></h2><div class="m">Degré</div><div class="grid">${DEG.map(d=>`<button data-d="${d}" class="${d==c.d?'on':''}">${degTxt(d,'',p)}</button>`).join('')}</div><div class="m">Couleur de l'accord</div><div class="grid">${Object.keys(Q).map(q=>`<button data-q="${q}" class="${q==c.q?'on':''}">${Q[q][0]||'majeur'}</button>`).join('')}</div><label class="r">Basse <select id="cb"><option value="">fondamentale</option>${DEG.map(d=>`<option value="${d}" ${d==c.b?'selected':''}>${degTxt(d,'',p)} (${degNote(d,s.key,p)})</option>`).join('')}</select></label><div class="foot">${j<0?'':'<button id="lf" aria-label="Déplacer à gauche">←</button><button id="rt" aria-label="Déplacer à droite">→</button><button class="warn" id="del">Supprimer</button>'}<button data-x>Annuler</button><button class="pri" id="ok">Valider</button></div>`);
+  dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{c.d=b.dataset.d;show()});dlg.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{c.q=b.dataset.q;show()});$('cb').onchange=e=>{c.b=e.target.value||undefined;show()};
+  $('ok').onclick=()=>{if(c.b==c.d)c.b=undefined;close();change(()=>{if(j<0)a.push(str(c));else a[j]=str(c)})};
+  if(j>=0){const mv=k=>{const t=j+k;if(t<0||t>=a.length)return;change(()=>{const[x]=a.splice(j,1);a.splice(t,0,x)});j=t};$('lf').onclick=()=>mv(-1);$('rt').onclick=()=>mv(1);$('del').onclick=()=>{close();change(()=>a.splice(j,1))}}};show()}
+function share(){const p=prof(),go=async()=>{try{const f=await api('POST','/api/export',{name:p.name,data:{format:'jb-chordpilot',version:1,app:'JB ChordPilot, by JB Praise',profile:{...p,author:P().name}}});dialog(`<h2>Le fichier est prêt</h2><p>Envoie-le à tes frères par WhatsApp, e-mail ou clé USB. Ils l'ouvrent dans JB ChordPilot et ont les mêmes chants et les mêmes progressions que toi.</p><p class="url" style="font-size:17px">${esc(f)}</p><p class="m">Le dossier s'ouvre avec le fichier sélectionné.</p><div class="foot"><button class="pri" data-x>Fermer</button></div>`)}catch(e){oops(e)}};
+ ask(`Partager « ${esc(p.name)} »`,[['n','Ton nom, affiché chez ceux qui reçoivent le fichier',P().name]],v=>{P().name=v.n;save();go()})}
+async function teamDlg(on){try{if(on!==undefined)team={...team,...await api('POST','/api/team',on)}}catch(e){return oops(e)}
+ if(!team.on)return dialog(`<h2>Jouer ensemble</h2><p>Les membres du groupe voient ton écran scène sur leur téléphone, en direct. Ils n'ont rien à installer.</p><p>Tout le monde doit être sur le même Wi-Fi. Le partage de connexion d'un téléphone suffit, même sans Internet.</p><p class="m">Si Windows demande une autorisation, accepte pour les réseaux privés.</p><div class="foot"><button data-x>Fermer</button><button class="pri" id="ok">Activer</button></div>`),$('ok').onclick=()=>teamDlg(true);
+ dialog(`<h2>Jouer ensemble</h2><p>Sur le même Wi-Fi, chaque membre scanne ce code :</p>${team.urls.slice(0,2).map((u,i)=>`<div class="r" style="margin:14px 0"><img class="qr" src="${team.qr[i]}" alt="Code à scanner"><div class="f"><p class="m">ou écrit cette adresse</p><p class="url">${esc(u)}</p></div></div>`).join('')}${team.urls.length>1?'<p class="m">Si la première adresse ne marche pas, essaie la deuxième.</p>':''}<p><b id="tn">${team.n}</b> connecté(s)</p><div class="foot"><button class="warn" id="stop">Arrêter</button><button class="pri" data-x>Fermer</button></div>`);$('stop').onclick=()=>teamDlg(false).then(()=>draw());draw()}
+function settings(){const p=P(),t=(id,l,a,b)=>`<div class="set"><span>${l}</span><button data-t="${id}0" class="${p[id]?'':'on'}">${a}</button><button data-t="${id}1" class="${p[id]?'on':''}">${b}</button></div>`;
+ dialog(`<h2>Réglages</h2>${t('rom','Degrés','1 2 3 4','I ii iii IV')}${t('fr','Notes','C D E F','Do Ré Mi Fa')}${t('noBass','Qui joue la basse ?','Moi','Un bassiste')}<div class="set"><span>Renvoyer le clavier vers<br><span class="m">pour jouer en même temps dans Layers Keys ou Ableton</span></span><select id="mo"><option value="">Rien</option>${midi.outs.map(o=>`<option ${o==p.out?'selected':''}>${esc(o)}</option>`).join('')}</select></div><p class="m">${esc(midiTxt())}</p><p class="m">Un clavier est souvent réservé à un seul logiciel. Si c'est ton cas : crée un port avec loopMIDI, choisis-le ici, puis choisis ce même port comme clavier dans Layers Keys ou Ableton.</p><p style="color:var(--g)">JB ChordPilot 1.0.0, by JB Praise</p><div class="foot"><button class="pri" data-x>Fermer</button></div>`);
+ dlg.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const s=b.dataset.t;p[s.slice(0,-1)]=s.at(-1)=='1';save();draw();settings()});$('mo').onchange=e=>{p.out=e.target.value;save();api('POST','/api/midi/out',p.out).catch(oops)}}
+function setFull(v){if(full==v)return;full=v;api('POST','/api/fullscreen',v).then(w=>{if(!w){if(v)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}}).catch(()=>{})}
+// ---------- Commandes ----------
+const ACT={prep(){rec=null;mode='prep';stopLive();draw()},live(){rec=null;if(mode!='live')startLive()},free(){rec=null;stopLive();mode='free';draw()},full(){setFull(!full);draw()},set:settings,team:()=>teamDlg(),nx:()=>step(1),pv:()=>step(-1),loop(){L.loop=!L.loop;draw()},ku(){L.shift++;draw()},kd(){L.shift--;draw()},sn:()=>toSong(1),sp:()=>toSong(-1),
+ import:()=>$('file').click(),share,
+ pnew:()=>ask('Nouveau setup',[['n','Nom, par exemple « Culte du dimanche »','']],v=>{rec=null;change(()=>{const x={id:uid(),name:v.n,author:'',songs:[]};D.profiles.push(x);D.active=x.id;si=sel=0})}),
+ pedit(){const p=prof();ask('Modifier le setup',[['n','Nom',p.name]],v=>change(()=>p.name=v.n),D.profiles.length>1?'<button type="button" class="warn" id="del">Supprimer</button>':'');if($('del'))$('del').onclick=()=>{close();rec=null;change(()=>{D.profiles.splice(D.profiles.indexOf(p),1);D.active=D.profiles[0].id;si=sel=0});toast('Setup supprimé. Ctrl+Z pour annuler.')}},
+ sadd:()=>ask('Ajouter un chant',[['n','Titre','']],v=>{rec=null;change(()=>{prof().songs.push({name:v.n,key:0,sections:['Couplet','Refrain','Pont'].map(n=>({name:n,reps:1,chords:[]}))});si=prof().songs.length-1;sel=0})}),
+ sedit(){const s=song();ask('Modifier le chant',[['n','Titre',s.name]],v=>change(()=>s.name=v.n),mvBtns);arrange(prof().songs,si,j=>{si=j;sel=0;rec=null})},
+ secadd:()=>ask('Ajouter une partie',[['n','Nom','Tag']],v=>change(()=>{secs().push({name:v.n,reps:1,chords:[]});sel=secs().length-1}))};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-song],[data-sec],[data-c],[data-se],[data-rec],[data-prog],[data-pick]');if(!b||b.disabled||dlg.contains(b))return;const d=b.dataset;b.blur?.();
+ if(d.a)ACT[d.a]();else if(d.song){rec=null;si=+d.song;sel=0;draw()}else if(d.sec)toSec(+d.sec);else if(d.c){const[i,j]=d.c.split(',').map(Number);sel=i;rec=null;draw();chordDlg(i,j)}
+ else if(d.se){const i=+d.se,x=secs()[i];rec=null;ask('Modifier la partie',[['n','Nom',x.name],['r','Nombre de fois',x.reps,'n']],v=>change(()=>{x.name=v.n;x.reps=int(+v.r,1,32,1)}),mvBtns);arrange(secs(),i,j=>sel=j)}
+ else if(d.rec){const i=+d.rec;commit();rec=rec?.i==i?null:{i,c:null,n:0,t:0};sel=i;draw()}else if(d.prog){const x=secs()?.[sel];if(!x)return toast('Ajoute d\'abord une partie.');change(()=>x.chords.push(...PROGS[+d.prog].c))}else if(d.pick&&sel!=+d.pick){sel=+d.pick;draw()}});
+addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key;if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='z'){e.preventDefault();if(mode=='prep')back();return}if(e.ctrlKey||e.altKey)return;
+ if(k=='F11'){e.preventDefault();if(mode=='live')ACT.full()}else if(k=='Escape'&&full)ACT.full();else if(mode=='live'){
+ // une pédale Bluetooth tourne-page envoie PageDown et PageUp
+ if([' ','ArrowRight','PageDown'].includes(k)){e.preventDefault();if(!e.repeat)step(1)}else if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();if(!e.repeat)step(-1)}else if(/^[1-9]$/.test(k))toSec(+k-1);else if(k=='+')ACT.ku();else if(k=='-')ACT.kd()}});
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)f.size>8<<20?toast('Fichier trop gros'):receive(await f.text())};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.size>8<<20?toast('Fichier trop gros'):receive(await f.text())});
+addEventListener('pagehide',()=>{if(dirty)fetch('/api/library',{method:'PUT',headers:{'X-Token':TOKEN},body:JSON.stringify(D),keepalive:true})});
+function link(){const es=new EventSource('/api/events?k='+TOKEN);es.onmessage=e=>{const m=JSON.parse(e.data);if(m.t=='n')note(m.v);else if(m.t=='midi'){midi=m.v;held.clear();low=null;draw()}else if(m.t=='open')pending();else if(m.t=='team'){team.n=m.v;if($('tn'))$('tn').textContent=m.v;const b=document.querySelector('#top [data-a=team]');if(b&&team.on)b.textContent='Groupe : '+m.v}}}
+(async()=>{try{const x=await api('GET','/api/library');if(x&&Array.isArray(x.profiles)&&x.profiles.length){D={v:1,prefs:{...D.prefs,...x.prefs},active:x.active,profiles:x.profiles.map(clean)}}}catch(e){oops(e)}
+ if(!D.profiles.length)D.profiles=[demo()];if(!D.profiles.some(p=>p.id==D.active))D.active=D.profiles[0].id;
+ if(D.prefs.out)api('POST','/api/midi/out',D.prefs.out).catch(()=>{});try{midi=await api('GET','/api/midi')}catch{}draw();link();pending()})();

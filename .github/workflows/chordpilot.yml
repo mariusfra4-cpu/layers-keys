@@ -1,0 +1,22 @@
+# Installe et essaie JB ChordPilot sur un vrai Windows ; le résultat va dans l'annotation du test.
+name: JB ChordPilot Windows
+on:
+  push:
+    paths: ['chordpilot/**', '.github/workflows/chordpilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: chordpilot/go.mod, cache-dependency-path: chordpilot/go.sum }
+      - name: Essai
+        shell: pwsh
+        run: ./chordpilot/test_windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: essai, path: C:\cp }
