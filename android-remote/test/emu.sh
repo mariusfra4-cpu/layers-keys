@@ -1,5 +1,5 @@
 #!/bin/bash
-# Essai de la télécommande dans l'émulateur : installation, démarrage, captures des 3 pages,
+# Essai de la télécommande dans l'émulateur : installation, démarrage, captures de l'écran principal et des réglages,
 # appui sur M de la piste 1, glissement d'un fader, vérification que l'application ne plante pas.
 APK=$1
 OUT=$2
@@ -17,12 +17,18 @@ if [ "$W" -lt "$H" ]; then t=$W; W=$H; H=$t; fi
 DEN=$(adb shell wm density | sed -E 's/.* ([0-9]+).*/\1/' | tail -1)
 dp() { echo $(( $1 * DEN / 160 )); }
 log "écran : ${W}x${H}, densité $DEN"
-TOP=$(( H * 12 / 100 )); [ $TOP -lt $(dp 52) ] && TOP=$(dp 52)
-tab() { echo $(( W * 30 / 100 + $1 * (W * 15 / 100 + $(dp 8)) + W * 15 / 200 )); }
-SW=$(( (W - $(dp 10)) / 9 ))
+TOP=$(( H * 13 / 100 )); [ $TOP -lt $(dp 56) ] && TOP=$(dp 56)
+PW_=$(( W * 19 / 100 )); PX=$(( W - $(dp 8) - PW_ ))
+SW=$(( (PX - $(dp 8) - $(dp 5)) / 9 ))
 BTOP=$(( TOP + $(dp 36) )); BH=$(( H / 10 )); [ $BH -lt $(dp 40) ] && BH=$(dp 40)
 FTOP=$(( BTOP + BH + $(dp 12) )); FBOT=$(( H - $(dp 34) ))
-shot 1_mixeur
+PRW=$(( (W * 595 / 1000 - 7 * $(dp 5)) / 8 ))
+preset() { echo $(( W * 155 / 1000 + $1 * (PRW + $(dp 5)) + PRW / 2 )); }
+LIVEY=$(( TOP + $(dp 36) )); LIVEH=$(( (H - TOP) * 26 / 100 ))
+SETH=$(( (H - TOP) * 13 / 100 )); [ $SETH -lt $(dp 38) ] && SETH=$(dp 38)
+SETY=$(( H - $(dp 20) - SETH ))
+PCX=$(( PX + PW_ / 2 ))
+shot 1_ecran
 # renommer la piste 1 : toucher son nom, taper « Louange », OK
 SX0=$(dp 5)
 adb shell input tap $(( SX0 + $(dp 40) )) $(( TOP + $(dp 22) ))
@@ -43,17 +49,21 @@ sleep 1
 FX=$(( SX + SW + (SW - $(dp 6)) / 2 ))
 adb shell input swipe $FX $(( (FTOP + FBOT) / 2 )) $FX $(( FBOT - $(dp 4) )) 500
 sleep 1
-shot 2_mixeur_apres_gestes
-adb shell input tap $(tab 1) $(( TOP / 2 ))
+# preset 3
+adb shell input tap $(preset 2) $(( TOP / 2 ))
 sleep 1
-shot 3_live
-# Leslie (colonne de droite, premier bouton) : passe en RAPIDE
-adb shell input tap $(( W * 58 / 100 + $(dp 10) + (W - W * 58 / 100 - $(dp 24)) / 2 )) $(( TOP + $(dp 12) + $(dp 20) ))
-sleep 1
-shot 4_live_leslie
-adb shell input tap $(tab 2) $(( TOP / 2 ))
+shot 2_apres_gestes
+# sustain tenu pendant la capture : appui long en arrière-plan
+adb shell input swipe $PCX $(( LIVEY + LIVEH / 2 )) $PCX $(( LIVEY + LIVEH / 2 )) 3000 &
+sleep 1.5
+shot 3_sustain
+wait
+adb shell input tap $PCX $(( SETY + SETH / 2 ))
 sleep 1
 shot 5_reglages
+adb shell input tap $PCX $(( SETY + SETH / 2 ))
+sleep 1
+shot 6_retour
 if adb shell pidof com.jbpraise.layersremote >/dev/null; then
   log "application en marche : OK"
 else

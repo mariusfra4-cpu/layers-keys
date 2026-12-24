@@ -137,7 +137,7 @@ final class RemoteState {
         momentary = f[k + 3] != "0"
         leslieFast = f[k + 4] == "1"
         preset = max(-1, min(7, pr))
-        page = max(0, min(2, pg))
+        page = pg == 2 ? 2 : 0 // l'ancienne page LIVE fait partie de l'écran principal
         return true
     }
 }

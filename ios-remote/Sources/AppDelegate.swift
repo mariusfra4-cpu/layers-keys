@@ -31,7 +31,7 @@ final class RemoteViewController: UIViewController {
         st.sustain = false
         st.panicFlash = false
         st.page = 0 // l'application s'ouvre toujours sur le MIXEUR (le plus utile en live)
-        // essais automatiques (simulateur) : -LRPage 0|1|2 choisit la page, -LRDemo allume quelques boutons
+        // essais automatiques (simulateur) : -LRPage 0|1|2 choisit la page, -LRDemo allume quelques boutons (page 1 = écran principal)
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-LRPage"), i + 1 < args.count, let pg = Int(args[i + 1]) { st.page = max(0, min(2, pg)) }
         // essai : -LRSwitch N passe à la page N au bout de 4 s (comme un doigt sur l'onglet) et y reste

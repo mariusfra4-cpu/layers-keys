@@ -149,7 +149,7 @@ public final class RemoteState {
             momentary = !"0".equals(f[k++]);
             leslieFast = "1".equals(f[k++]);
             preset = Math.max(-1, Math.min(7, Integer.parseInt(f[k++])));
-            page = Math.max(0, Math.min(2, Integer.parseInt(f[k])));
+            page = Integer.parseInt(f[k]) == 2 ? 2 : 0; // l'ancienne page LIVE fait maintenant partie de l'écran principal
             return true;
         } catch (Exception e) {
             return false;

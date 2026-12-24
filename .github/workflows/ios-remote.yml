@@ -73,14 +73,14 @@ jobs:
               echo "page $pg : PLANTAGE" | tee -a /tmp/o/04_essai.txt
             fi
           done
-          # une seule ouverture : MIXEUR, puis l'application passe elle-même sur LIVE au bout de 4 s
+          # une seule ouverture : écran principal, puis l'application passe elle-même sur RÉGLAGES au bout de 4 s
           xcrun simctl terminate "$DEV" com.jbpraise.layersremote >/dev/null 2>&1
           sleep 2
-          xcrun simctl launch "$DEV" com.jbpraise.layersremote -LRPage 0 -LRDemo -LRSwitch 1 | tee -a /tmp/o/04_essai.txt
+          xcrun simctl launch "$DEV" com.jbpraise.layersremote -LRPage 0 -LRDemo -LRSwitch 2 | tee -a /tmp/o/04_essai.txt
           sleep 2
           xcrun simctl io "$DEV" screenshot /tmp/o/suite_1_mixeur.png
           sleep 8
-          xcrun simctl io "$DEV" screenshot /tmp/o/suite_2_live.png
+          xcrun simctl io "$DEV" screenshot /tmp/o/suite_2_reglages.png
           xcrun simctl spawn "$DEV" log show --last 20s --style compact --predicate 'eventMessage CONTAINS "LayersRemote"' 2>/dev/null | tail -30 > /tmp/o/journal_suite.txt
           # rapports de plantage éventuels (simulateur)
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/*LayersRemote* 2>/dev/null | head -2); do

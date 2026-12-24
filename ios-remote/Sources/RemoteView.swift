@@ -1,6 +1,8 @@
 import UIKit
 
-/// Toute l'interface, dessinée directement (rapide) : MIXEUR, LIVE, RÉGLAGES. Même disposition que la version Android.
+/// Toute l'interface, dessinée directement (rapide). Même disposition que la version Android :
+/// en haut comme Layers Keys 1.0.1 (logo, 8 presets, TOUT ARRÊTER, connexion), au centre les 8 pistes et le général,
+/// à droite le panneau LIVE (sustain, réverbération, réglages). Le Leslie est automatique dans Layers Keys.
 /// Plusieurs doigts à la fois ; faders « relatifs » (poser le doigt ne fait jamais sauter le volume).
 final class RemoteView: UIView {
     let st: RemoteState
@@ -12,10 +14,12 @@ final class RemoteView: UIView {
     static func rgb(_ v: UInt32, _ a: CGFloat = 1) -> UIColor {
         UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: a)
     }
-    let BG = rgb(0x060a13), BG2 = rgb(0x14203a), PANEL = rgb(0x18233b), PANEL2 = rgb(0x0e1526), EDGE = rgb(0x24324d)
-    let GOLD = rgb(0xe0b54a), GOLD_HI = rgb(0xf3c75a), TEXT = rgb(0xe8eefb), TEXT2 = rgb(0x8a97b0), TEXT3 = rgb(0xc9d4ea)
-    let RED = rgb(0xd65a5a), BLUE = rgb(0x4f8fe0), GREEN = rgb(0x46e08a), DARK = rgb(0x1a1205), RAIL = rgb(0x070b14)
-    let BTN1 = rgb(0x1d2a45), BTN2 = rgb(0x141d31), BTN_EDGE = rgb(0x2a3a58)
+    // couleurs exactes de Layers Keys 1.0.1 (ui_draw.go : colGold, colRed, colBlue, boutons, fiches de presets, pistes)
+    let BG = rgb(0x05080e), BG2 = rgb(0x0a101b), PANEL = rgb(0x16203a), PANEL2 = rgb(0x0d1424), EDGE = rgb(0x26364f)
+    let GOLD = rgb(0xf2b705), GOLD_HI = rgb(0xffd23a), TEXT = rgb(0xeaeef6), TEXT2 = rgb(0x8d9ab2), TEXT3 = rgb(0xeaeef6)
+    let RED = rgb(0xe03a3a), BLUE = rgb(0x38a1ff), GREEN = rgb(0x3ddc84), DARK = rgb(0x16110a), RAIL = rgb(0x070b12)
+    let BTN1 = rgb(0x2b3850), BTN2 = rgb(0x172134), BTN_EDGE = rgb(0x3a4c6b)
+    let PRE1 = rgb(0x1a2538), PRE2 = rgb(0x0f1625), PRE_EDGE = rgb(0x2b3b57)
     static let TRACK: [UInt32] = [0xe0b54a, 0x5b8fe6, 0x4fb889, 0xe07a6e, 0x4bb3c8, 0xe39456, 0x9a7ee0, 0xd779a6]
     let logo = UIImage(named: "logo")
 
@@ -53,12 +57,22 @@ final class RemoteView: UIView {
     private var H: CGFloat { R.height }
     private var X0: CGFloat { R.minX }
     private var Y0: CGFloat { R.minY }
-    private var top: CGFloat { Y0 + max(H * 0.12, 46) }
+    private var top: CGFloat { Y0 + max(H * 0.13, 50) }
 
-    private func tabX(_ i: Int) -> CGFloat { X0 + W * 0.30 + CGFloat(i) * (W * 0.15 + 8) }
-    private var tabW: CGFloat { W * 0.15 }
+    // barre du haut
+    private var presetW: CGFloat { (W * 0.595 - 7 * 5) / 8 }
+    private func presetR(_ k: Int) -> CGRect { CGRect(x: X0 + W * 0.155 + CGFloat(k) * (presetW + 5), y: Y0 + (top - Y0) * 0.14, width: presetW, height: (top - Y0) * 0.72) }
+    private var stopR: CGRect { CGRect(x: X0 + W * 0.758, y: Y0 + (top - Y0) * 0.14, width: W * 0.112, height: (top - Y0) * 0.72) }
+    private var connR: CGRect { CGRect(x: X0 + W * 0.878, y: Y0 + (top - Y0) * 0.14, width: W * 0.122 - 8, height: (top - Y0) * 0.72) }
 
-    private var stripW: CGFloat { (W - 10) / 9 }
+    // panneau LIVE à droite
+    private var panelW: CGFloat { W * 0.19 }
+    private var panelX: CGFloat { X0 + W - 8 - panelW }
+    private var liveR: CGRect { CGRect(x: panelX + 10, y: top + 34, width: panelW - 20, height: (Y0 + H - top) * 0.26) }
+    private var revY: CGFloat { liveR.maxY + 14 }
+    private var setR: CGRect { let h = max(36, (Y0 + H - top) * 0.13); return CGRect(x: panelX + 10, y: Y0 + H - 16 - h, width: panelW - 20, height: h) }
+
+    private var stripW: CGFloat { (panelX - 8 - X0 - 5) / 9 }
     private func stripX(_ i: Int) -> CGFloat { X0 + 5 + CGFloat(i) * stripW }
     private var btnTop: CGFloat { top + 32 }
     private var btnH: CGFloat { max(38, H * 0.10) }
@@ -74,11 +88,8 @@ final class RemoteView: UIView {
                                    endCenter: CGPoint(x: bounds.midX, y: 0), endRadius: max(bounds.width, bounds.height) * 0.9, options: [.drawsAfterEndLocation])
         }
         drawTop()
-        switch st.page {
-        case 0: drawMixer()
-        case 1: drawLive()
-        default: drawSettings()
-        }
+        if st.page == 2 { drawSettings() } else { drawMixer() }
+        drawPanel()
     }
 
     private func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ col: UIColor, center: Bool, maxW: CGFloat = 10000, semi: Bool = false) {
@@ -137,46 +148,67 @@ final class RemoteView: UIView {
         return UIColor(red: r1 + (r2 - r1) * k, green: g1 + (g2 - g1) * k, blue: b1 + (b2 - b1) * k, alpha: 1)
     }
 
+    /// bouton comme dans Layers Keys : dégradé bleu nuit, liseré clair ; allumé = couleur pleine avec halo
     private func button(_ r: CGRect, _ label: String, _ on: Bool, _ onCol: UIColor, _ ts: CGFloat) {
-        let rad = min(9, r.height * 0.3)
+        let rad = min(7, r.height * 0.3)
         if on {
-            grad(r, rad, RemoteView.mix(onCol, .white, 0.25), RemoteView.mix(onCol, .black, 0.2), edge: RemoteView.mix(onCol, .white, 0.3), glow: onCol)
+            grad(r, rad, RemoteView.mix(onCol, .white, 0.25), onCol, edge: RemoteView.mix(onCol, .white, 0.45), glow: onCol)
         } else {
             grad(r, rad, BTN1, BTN2, edge: BTN_EDGE)
         }
-        let tc: UIColor = on ? (onCol == GOLD ? DARK : .white) : TEXT3
+        UIColor.white.withAlphaComponent(0.13).setFill()
+        UIRectFill(CGRect(x: r.minX + 4, y: r.minY + 1, width: r.width - 8, height: 1))
+        let tc: UIColor = on ? (onCol == RED ? .white : DARK) : TEXT
         text(label, r.midX, r.midY, ts, tc, center: true, maxW: r.width - 8)
     }
 
     private func drawTop() {
         let th = top - Y0
-        RemoteView.rgb(0xe0b54a, 0.25).setFill()
+        RemoteView.rgb(0xf2b705, 0.2).setFill()
         UIRectFill(CGRect(x: 0, y: top - 1, width: bounds.width, height: 1))
-        let ls = th * 0.62, lx = X0 + 12, ly = Y0 + (th - ls) / 2
+        let ls = th * 0.56, lx = X0 + 10, ly = Y0 + (th - ls) / 2
         var tx = lx
         if let l = logo {
             UIGraphicsGetCurrentContext()?.saveGState()
             UIBezierPath(roundedRect: CGRect(x: lx, y: ly, width: ls, height: ls), cornerRadius: ls * 0.22).addClip()
             l.draw(in: CGRect(x: lx, y: ly, width: ls, height: ls))
             UIGraphicsGetCurrentContext()?.restoreGState()
-            tx += ls + 8
+            tx += ls + 7
         }
-        text("Layers Remote", tx, Y0 + th * 0.40, th * 0.34, GOLD_HI, center: false, maxW: tabX(0) - tx - 6)
-        text("for Layers Keys · by JB Praise", tx, Y0 + th * 0.74, th * 0.17, TEXT2, center: false, maxW: tabX(0) - tx - 6, semi: true)
-        let tabs = ["MIXEUR", "LIVE", "RÉGLAGES"]
-        for i in 0..<3 {
-            button(CGRect(x: tabX(i), y: Y0 + th * 0.16, width: tabW, height: th * 0.68), tabs[i], st.page == i, GOLD, th * 0.24)
+        let tw = X0 + W * 0.15 - tx - 4
+        text("Layers Remote", tx, Y0 + th * 0.42, th * 0.27, GOLD_HI, center: false, maxW: tw)
+        text("for Layers Keys · by JB Praise", tx, Y0 + th * 0.72, th * 0.14, TEXT2, center: false, maxW: tw, semi: true)
+        // 8 fiches de presets : bleu nuit, coin replié ; la fiche choisie est dorée
+        for k in 0..<8 {
+            let r = presetR(k), on = st.preset == k
+            grad(r, 8, on ? RemoteView.rgb(0x3a3a2a) : PRE1, on ? RemoteView.rgb(0x1a1d1a) : PRE2, edge: on ? GOLD_HI : PRE_EDGE, glow: on ? GOLD : nil, lw: on ? 2 : 1)
+            let f = min(r.width, r.height) * 0.22
+            let tri = UIBezierPath()
+            tri.move(to: CGPoint(x: r.maxX - f - 2, y: r.minY))
+            tri.addLine(to: CGPoint(x: r.maxX - 2, y: r.minY))
+            tri.addLine(to: CGPoint(x: r.maxX, y: r.minY + 2))
+            tri.addLine(to: CGPoint(x: r.maxX, y: r.minY + f + 2))
+            tri.close()
+            (on ? GOLD_HI : PRE_EDGE).setFill()
+            tri.fill()
+            text("P R E S E T", r.minX + 8, r.minY + r.height * 0.28, r.height * 0.15, on ? GOLD_HI : TEXT2, center: false, maxW: r.width - f - 10, semi: true)
+            text("\(k + 1)", r.minX + 8, r.minY + r.height * 0.66, r.height * 0.38, on ? GOLD_HI : TEXT, center: false)
         }
+        // TOUT ARRÊTER : bleu nuit, rouge à l'appui (comme dans Layers Keys)
+        let sr = stopR
+        grad(sr, 8, st.panicFlash ? RemoteView.rgb(0x5a1a22) : PRE1, st.panicFlash ? RemoteView.rgb(0x3a1018) : PRE2, edge: st.panicFlash ? RED : PRE_EDGE, glow: st.panicFlash ? RED : nil)
+        text("TOUT ARRÊTER", sr.midX, sr.minY + sr.height * 0.38, sr.height * 0.27, TEXT, center: true, maxW: sr.width - 10)
+        text("notes bloquées", sr.midX, sr.minY + sr.height * 0.72, sr.height * 0.17, TEXT2, center: true, maxW: sr.width - 10, semi: true)
+        // connexion
         let ok = midi?.connected ?? false
-        let col = ok ? GREEN : RemoteView.rgb(0xff6b6b)
-        let sx = X0 + W * 0.79, sw = W * 0.21 - 10
-        let r = CGRect(x: sx, y: Y0 + th * 0.2, width: sw, height: th * 0.6)
-        grad(r, 9, ok ? RemoteView.rgb(0x1e5037, 0.35) : RemoteView.rgb(0x5a1e28, 0.35), ok ? RemoteView.rgb(0x1e5037, 0.35) : RemoteView.rgb(0x5a1e28, 0.35), edge: ok ? RemoteView.rgb(0x2f6b4a) : RemoteView.rgb(0x8a3040))
+        let col = ok ? GREEN : RED
+        let r = connR, h = r.height
+        grad(r, 8, ok ? RemoteView.rgb(0x0f2a1f) : RemoteView.rgb(0x2a1418), ok ? RemoteView.rgb(0x0f2a1f) : RemoteView.rgb(0x2a1418), edge: ok ? RemoteView.rgb(0x2f6b4a) : RemoteView.rgb(0x8a3040))
         col.withAlphaComponent(0.35).setFill()
-        UIBezierPath(ovalIn: CGRect(x: sx + th * 0.3 - th * 0.13, y: Y0 + th * 0.5 - th * 0.13, width: th * 0.26, height: th * 0.26)).fill()
+        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.32 - h * 0.15, y: r.midY - h * 0.15, width: h * 0.3, height: h * 0.3)).fill()
         col.setFill()
-        UIBezierPath(ovalIn: CGRect(x: sx + th * 0.3 - th * 0.075, y: Y0 + th * 0.5 - th * 0.075, width: th * 0.15, height: th * 0.15)).fill()
-        text(ok ? "CONNECTÉ" : "NON CONNECTÉ", sx + sw / 2 + th * 0.12, Y0 + th * 0.5, th * 0.22, col, center: true, maxW: sw - th * 0.6)
+        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.32 - h * 0.09, y: r.midY - h * 0.09, width: h * 0.18, height: h * 0.18)).fill()
+        text(ok ? "CONNECTÉ" : "NON CONNECTÉ", r.minX + h * 0.55 + (r.width - h * 0.6) / 2, r.midY, h * 0.24, col, center: true, maxW: r.width - h * 0.65)
     }
 
     private func drawMixer() {
@@ -241,56 +273,26 @@ final class RemoteView: UIView {
         UIRectFill(CGRect(x: cap.minX + 6, y: yy - 0.8, width: capW - 12, height: 1.6))
     }
 
-    // ---- LIVE
+    // ---- panneau LIVE (à droite)
 
-    private struct LiveGeo { var presets: [CGRect]; var leslie, sustain, panic, reverb: CGRect }
-
-    private var liveGeo: LiveGeo {
-        let y0 = top + 12, h = Y0 + H - y0 - 12
-        let lw = W * 0.58
-        let gy = y0 + 22, gh = h - 22
-        let bw = (lw - 14 - 30) / 4, bh = (gh - 10) / 2
-        var ps: [CGRect] = []
-        for k in 0..<8 {
-            ps.append(CGRect(x: X0 + 14 + CGFloat(k % 4) * (bw + 10), y: gy + CGFloat(k / 4) * (bh + 10), width: bw, height: bh))
-        }
-        let rx = X0 + lw + 10, rw = X0 + W - rx - 14, rh = (h - 30) / 4
-        return LiveGeo(presets: ps,
-                       leslie: CGRect(x: rx, y: y0, width: rw, height: rh),
-                       sustain: CGRect(x: rx, y: y0 + rh + 10, width: rw, height: rh),
-                       panic: CGRect(x: rx, y: y0 + 2 * (rh + 10), width: rw, height: rh),
-                       reverb: CGRect(x: rx, y: y0 + 3 * (rh + 10), width: rw, height: rh))
-    }
-
-    private func drawLive() {
-        let g = liveGeo
-        text("P R E S E T S", X0 + 14, top + 20, 11, GOLD, center: false)
-        for (k, r) in g.presets.enumerated() {
-            let on = st.preset == k
-            grad(r, 10, on ? RemoteView.rgb(0x2a2a22) : RemoteView.rgb(0x1b2741), on ? RemoteView.rgb(0x17170f) : RemoteView.rgb(0x111a2d),
-                 edge: on ? GOLD_HI : BTN_EDGE, glow: on ? GOLD : nil, lw: on ? 2 : 1)
-            text("PRESET \(k + 1)", r.minX + 12, r.minY + 16, min(11, r.height * 0.12), on ? GOLD_HI : TEXT2, center: false, semi: true)
-            text("\(k + 1)", r.minX + 12, r.maxY - min(26, r.height * 0.28), min(40, r.height * 0.42), on ? GOLD_HI : RemoteView.rgb(0xd9e2f3), center: false)
-        }
-        let ts = min(g.leslie.height * 0.26, 16)
-        button(g.leslie, st.leslieFast ? "LESLIE : RAPIDE" : "LESLIE : LENT", st.leslieFast, GOLD, ts)
-        button(g.sustain, "SUSTAIN (tenir)", st.sustain, BLUE, ts)
-        // tout arrêter : toujours rouge, comme dans Layers Keys
-        grad(g.panic, 9, st.panicFlash ? RemoteView.rgb(0x8a2a38) : RemoteView.rgb(0x5a1f29), RemoteView.rgb(0x3a141b), edge: RemoteView.rgb(0xa5404f), glow: st.panicFlash ? RED : nil)
-        text("TOUT ARRÊTER", g.panic.midX, g.panic.midY, ts, RemoteView.rgb(0xffb1bc), center: true, maxW: g.panic.width - 8)
-        let r = g.reverb
-        grad(r, 9, BTN1, BTN2, edge: BTN_EDGE)
-        text("RÉVERBÉRATION \(Int((st.reverb * 100).rounded())) %", r.minX + 14, r.minY + r.height * 0.3, min(r.height * 0.2, 13), TEXT, center: false)
-        let tx0 = r.minX + 20, tx1 = r.maxX - 20, ty = r.minY + r.height * 0.68
+    private func drawPanel() {
+        let r = CGRect(x: panelX, y: top + 6, width: panelW, height: Y0 + H - 4 - top - 6)
+        grad(r, 9, PANEL, PANEL2, edge: EDGE)
+        let ix = panelX + 10, iw = panelW - 20
+        text("L I V E", ix, top + 20, 10, GOLD, center: false)
+        button(liveR, "SUSTAIN (tenir)", st.sustain, BLUE, min(liveR.height * 0.2, 15))
+        text("Réverbération", ix, revY + 8, 13, TEXT, center: false, maxW: iw * 0.7, semi: true)
+        let pc = "\(Int((st.reverb * 100).rounded())) %"
+        let pw = (pc as NSString).size(withAttributes: [.font: RemoteView.font(13)]).width
+        text(pc, ix + iw - pw, revY + 8, 13, GOLD_HI, center: false)
+        let tx0 = ix + 8, tx1 = ix + iw - 8, ty = revY + 34
         RAIL.setFill()
         UIBezierPath(roundedRect: CGRect(x: tx0, y: ty - 3, width: tx1 - tx0, height: 6), cornerRadius: 3).fill()
-        GOLD.setFill()
-        UIBezierPath(roundedRect: CGRect(x: tx0, y: ty - 3, width: (tx1 - tx0) * CGFloat(st.reverb), height: 6), cornerRadius: 3).fill()
         let kx = tx0 + (tx1 - tx0) * CGFloat(st.reverb)
-        GOLD_HI.withAlphaComponent(0.33).setFill()
-        UIBezierPath(ovalIn: CGRect(x: kx - 15, y: ty - 15, width: 30, height: 30)).fill()
-        GOLD_HI.setFill()
-        UIBezierPath(ovalIn: CGRect(x: kx - 10, y: ty - 10, width: 20, height: 20)).fill()
+        GOLD.setFill()
+        UIBezierPath(roundedRect: CGRect(x: tx0, y: ty - 3, width: kx - tx0, height: 6), cornerRadius: 3).fill()
+        grad(CGRect(x: kx - 8, y: ty - 12, width: 16, height: 24), 4, RemoteView.rgb(0xeef1f7), RemoteView.rgb(0x9aa3b4), edge: GOLD)
+        button(setR, st.page == 2 ? "◀  MIXEUR" : "RÉGLAGES", st.page == 2, GOLD, min(setR.height * 0.34, 14))
     }
 
     // ---- RÉGLAGES
@@ -300,7 +302,7 @@ final class RemoteView: UIView {
     private struct SetGeo { var chanMinus, chanPlus, chanBox, mode, sendAll: CGRect; var y: CGFloat }
 
     private var setGeo: SetGeo {
-        let x = X0 + 18, rh = setRowH, w = W - 36
+        let x = X0 + 10, rh = setRowH, w = panelX - 10 - X0 - 10
         let y = top + 12 + rh * 2.3 + 10
         let cw = (w - 20) / 3
         return SetGeo(chanMinus: CGRect(x: x + 6, y: y + rh * 0.15, width: rh * 0.7, height: rh * 0.7),
@@ -311,7 +313,7 @@ final class RemoteView: UIView {
     }
 
     private func drawSettings() {
-        let x = X0 + 18, rh = setRowH, w = W - 36
+        let x = X0 + 10, rh = setRowH, w = panelX - 10 - X0 - 10
         let ts = min(rh * 0.32, 15)
         var y = top + 12
         grad(CGRect(x: x, y: y, width: w, height: rh * 2.3), 10, PANEL, PANEL2, edge: EDGE)
@@ -334,7 +336,7 @@ final class RemoteView: UIView {
         button(g.sendAll, "RENVOYER TOUT", false, GOLD, ts * 0.9)
         y += rh + 18
         text("Layers Keys : Paramètres > « Associer la télécommande Layers Remote ». DAW : MIDI Learn sur chaque bouton.", x, y, ts * 0.8, TEXT2, center: false, maxW: w)
-        text("Touche le nom d'une piste (page MIXEUR) pour la renommer.", x, y + 20, ts * 0.8, TEXT2, center: false, maxW: w)
+        text("Touche le nom d'une piste (écran principal) pour la renommer.", x, y + 20, ts * 0.8, TEXT2, center: false, maxW: w)
     }
 
     // ---------------------------------------------------------------- toucher
@@ -365,11 +367,14 @@ final class RemoteView: UIView {
         let p = t.location(in: self)
         let id = ObjectIdentifier(t)
         if p.y < top {
-            for i in 0..<3 where p.x >= tabX(i) && p.x <= tabX(i) + tabW {
-                st.page = i
-                tick()
-                onSave?()
-            }
+            for k in 0..<8 where p.x >= presetR(k).minX && p.x <= presetR(k).maxX { st.choosePreset(k); tick(); onSave?(); return }
+            if p.x >= stopR.minX && p.x <= stopR.maxX { holds[id] = .panic; st.panic(); tick() }
+            return
+        }
+        if p.x >= panelX {
+            if liveR.insetBy(dx: -6, dy: 0).contains(p) { holds[id] = .sustain; st.setSustain(true); tick(); return }
+            if p.y >= revY && p.y <= revY + 52 { holds[id] = .hfader(p.x, st.reverb); return }
+            if p.y >= setR.minY - 4 { st.page = st.page == 2 ? 0 : 2; tick(); onSave?() }
             return
         }
         switch st.page {
@@ -391,13 +396,6 @@ final class RemoteView: UIView {
                 }
                 return
             }
-        case 1:
-            let g = liveGeo
-            for (k, r) in g.presets.enumerated() where r.contains(p) { st.choosePreset(k); tick(); onSave?(); return }
-            if g.leslie.contains(p) { st.toggleLeslie(); tick(); onSave?(); return }
-            if g.sustain.contains(p) { holds[id] = .sustain; st.setSustain(true); tick(); return }
-            if g.panic.contains(p) { holds[id] = .panic; st.panic(); tick(); return }
-            if g.reverb.contains(p) { holds[id] = .hfader(p.x, st.reverb) }
         default:
             let g = setGeo
             if g.chanMinus.contains(p) || (g.chanBox.contains(p) && p.x < g.chanBox.midX) {
@@ -419,7 +417,7 @@ final class RemoteView: UIView {
         case let .fader(s, y0, v0):
             st.setFader(s, v0 + Double((y0 - p.y) / (fadBot - fadTop)))
         case let .hfader(x0, v0):
-            st.setReverb(v0 + Double((p.x - x0) / (W * 0.35)))
+            st.setReverb(v0 + Double((p.x - x0) / (panelW * 0.85)))
         default:
             break
         }

@@ -13,8 +13,9 @@ import android.view.View;
 
 /**
  * Toute l'interface de la télécommande, dessinée directement (rapide, aucune mise en page Android) :
- *   - MIXEUR : 8 pistes (nom, M / S / H, fader de volume) + fader du volume général ;
- *   - LIVE : 8 presets, Leslie lent / rapide, sustain, tout arrêter, réverbération ;
+ *   - en haut, comme Layers Keys 1.0.1 : logo, 8 presets, TOUT ARRÊTER, connexion ;
+ *   - au centre : 8 pistes (nom, M / S / H, fader de volume) + fader du volume général ;
+ *   - à droite, panneau LIVE : sustain, réverbération, réglages (le Leslie est automatique dans Layers Keys) ;
  *   - RÉGLAGES : connexion USB / Wi-Fi, canal MIDI, type de boutons, renvoyer tout.
  * Plusieurs doigts à la fois (deux faders en même temps). Les faders bougent « en relatif » : poser le doigt ne fait
  * jamais sauter le volume, seul le mouvement compte (indispensable en live).
@@ -29,12 +30,15 @@ public final class RemoteView extends View {
         void rescanUsb();
     }
 
-    static final int PAGE_MIX = 0, PAGE_LIVE = 1, PAGE_SET = 2;
+    static final int PAGE_MIX = 0, PAGE_SET = 2; // un seul écran de jeu (mixeur + LIVE) et les réglages
 
     // couleurs : les mêmes que Layers Keys (ui_draw.go : trackCols, or, fond bleu nuit)
-    static final int BG = 0xff060a13, BG2 = 0xff14203a, PANEL = 0xff18233b, PANEL2 = 0xff0e1526, EDGE = 0xff24324d,
-        GOLD = 0xffe0b54a, GOLD_HI = 0xfff3c75a, GOLD_DIM = 0xff8a6d12, TEXT = 0xffe8eefb, TEXT2 = 0xff8a97b0,
-        RED = 0xffd65a5a, BLUE = 0xff4f8fe0, GREEN = 0xff46e08a, DARK = 0xff1a1205, RAIL = 0xff070b14;
+    // couleurs exactes de Layers Keys 1.0.1 (ui_draw.go : colGold, colRed, colBlue, boutons, fiches de presets, pistes)
+    static final int BG = 0xff05080e, BG2 = 0xff0a101b, PANEL = 0xff16203a, PANEL2 = 0xff0d1424, EDGE = 0xff26364f,
+        GOLD = 0xfff2b705, GOLD_HI = 0xffffd23a, GOLD_DIM = 0xff8a6a08, TEXT = 0xffeaeef6, TEXT2 = 0xff8d9ab2,
+        RED = 0xffe03a3a, BLUE = 0xff38a1ff, GREEN = 0xff3ddc84, DARK = 0xff16110a, RAIL = 0xff070b12,
+        BTN_TOP = 0xff2b3850, BTN_BOT = 0xff172134, BTN_EDGE = 0xff3a4c6b,
+        PRE_TOP = 0xff1a2538, PRE_BOT = 0xff0f1625, PRE_EDGE = 0xff2b3b57;
     static final int[] TRACK = {0xffe0b54a, 0xff5b8fe6, 0xff4fb889, 0xffe07a6e, 0xff4bb3c8, 0xffe39456, 0xff9a7ee0, 0xffd779a6};
 
     final RemoteState st;
@@ -70,16 +74,13 @@ public final class RemoteView extends View {
     @Override protected void onDraw(Canvas c) {
         W = getWidth();
         H = getHeight();
-        top = Math.max(H * 0.12f, dp(52));
+        top = Math.max(H * 0.13f, dp(56));
         p.setShader(new android.graphics.RadialGradient(W / 2, 0, Math.max(W, H) * 0.9f, BG2, BG, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, W, H, p);
         p.setShader(null);
         drawTop(c);
-        switch (st.page) {
-            case PAGE_MIX: drawMixer(c); break;
-            case PAGE_LIVE: drawLive(c); break;
-            default: drawSettings(c);
-        }
+        if (st.page == PAGE_SET) drawSettings(c); else drawMixer(c);
+        drawPanel(c);
     }
 
     float dp(float v) { return v * getResources().getDisplayMetrics().density; }
@@ -116,26 +117,32 @@ public final class RemoteView extends View {
         }
     }
 
+    // bouton comme dans Layers Keys : dégradé bleu nuit, liseré clair en haut ; allumé = couleur pleine avec halo
     private void button(Canvas c, float x, float y, float w, float h, String label, boolean on, int onCol, float ts) {
         rf.set(x, y, x + w, y + h);
-        float r = Math.min(dp(9), h * 0.3f);
+        float r = Math.min(dp(7), h * 0.3f);
         p.setStyle(Paint.Style.FILL);
+        int t = BTN_TOP, b = BTN_BOT, e = BTN_EDGE;
         if (on) {
             glow(c, rf, r, onCol);
-            p.setAlpha(255);
-            p.setShader(new LinearGradient(0, y, 0, y + h, lighter(onCol), darker(onCol), Shader.TileMode.CLAMP));
-            c.drawRoundRect(rf, r, r, p);
-            p.setShader(null);
-            stroke(c, rf, r, lighter(onCol));
-        } else {
-            p.setAlpha(255);
-            p.setShader(new LinearGradient(0, y, 0, y + h, 0xff1d2a45, 0xff141d31, Shader.TileMode.CLAMP));
-            c.drawRoundRect(rf, r, r, p);
-            p.setShader(null);
-            stroke(c, rf, r, 0xff2a3a58);
+            t = mix(onCol, 0xffffffff, 0.25f); b = onCol; e = mix(onCol, 0xffffffff, 0.45f);
         }
-        int tc = on ? (onCol == GOLD || onCol == GOLD_HI ? DARK : 0xffffffff) : 0xffc9d4ea;
+        p.setAlpha(255);
+        p.setShader(new LinearGradient(0, y, 0, y + h, t, b, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rf, r, r, p);
+        p.setShader(null);
+        stroke(c, rf, r, e);
+        p.setColor(0x21ffffff);
+        c.drawRect(x + dp(4), y + dp(1), x + w - dp(4), y + dp(2), p);
+        int tc = on ? (onCol == RED ? 0xffffffff : DARK) : TEXT;
         textFit(c, label, x + w / 2, y + h / 2, ts, w - dp(8), tc);
+    }
+
+    static int mix(int a, int b, float f) {
+        int r = (int) (((a >> 16) & 255) * (1 - f) + ((b >> 16) & 255) * f);
+        int g = (int) (((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f);
+        int bl = (int) ((a & 255) * (1 - f) + (b & 255) * f);
+        return 0xff000000 | (r << 16) | (g << 8) | bl;
     }
 
     private void stroke(Canvas c, RectF r, float rad, int col) {
@@ -170,45 +177,98 @@ public final class RemoteView extends View {
         return 0xff000000 | (r << 16) | (g << 8) | b;
     }
 
-    // onglets : x de départ et largeur
-    private float tabX(int i) { return W * 0.30f + i * (W * 0.15f + dp(8)); }
-    private float tabW() { return W * 0.15f; }
+    // ---- barre du haut (comme Layers Keys 1.0.1 : logo, 8 presets, TOUT ARRÊTER, connexion)
+
+    float presetX(int k) { return W * 0.155f + k * (presetW() + dp(5)); }
+    float presetW() { return (W * 0.595f - 7 * dp(5)) / 8f; }
+    float stopX() { return W * 0.758f; }
+    float stopW() { return W * 0.112f; }
+    float connX() { return W * 0.878f; }
+    float connW() { return W - dp(8) - connX(); }
+    float barY() { return top * 0.14f; }
+    float barH() { return top * 0.72f; }
 
     private void drawTop(Canvas c) {
-        p.setColor(0x40e0b54a);
+        p.setColor(0x33f2b705);
         c.drawRect(0, top - dp(1), W, top, p);
-        float ls = top * 0.62f, lx = dp(12), ly = (top - ls) / 2;
+        float ls = top * 0.56f, lx = dp(10), ly = (top - ls) / 2;
         if (logo != null) {
             rf.set(lx, ly, lx + ls, ly + ls);
             c.drawBitmap(logo, null, rf, p);
         }
-        float tx = lx + (logo != null ? ls + dp(8) : 0);
+        float tx = lx + (logo != null ? ls + dp(7) : 0), tw = W * 0.15f - tx - dp(4);
         p.setTypeface(bold);
-        text(c, "Layers Remote", tx, top * 0.40f, top * 0.34f, GOLD_HI, false);
+        textLeftFit(c, "Layers Remote", tx, top * 0.42f, top * 0.27f, tw, GOLD_HI);
         p.setTypeface(semi);
-        text(c, "for Layers Keys · by JB Praise", tx, top * 0.74f, top * 0.17f, TEXT2, false);
+        textLeftFit(c, "for Layers Keys · by JB Praise", tx, top * 0.72f, top * 0.14f, tw, TEXT2);
         p.setTypeface(bold);
-        String[] tabs = {"MIXEUR", "LIVE", "RÉGLAGES"};
-        for (int i = 0; i < 3; i++) {
-            button(c, tabX(i), top * 0.16f, tabW(), top * 0.68f, tabs[i], st.page == i, GOLD, top * 0.24f);
-        }
+        for (int k = 0; k < 8; k++) drawPreset(c, k);
+        // TOUT ARRÊTER (bleu nuit, rouge à l'appui, comme dans Layers Keys)
+        float x = stopX(), y = barY(), w = stopW(), h = barH();
+        rf.set(x, y, x + w, y + h);
+        if (st.panicFlash) glow(c, rf, dp(8), RED);
+        p.setAlpha(255);
+        p.setShader(new LinearGradient(0, y, 0, y + h, st.panicFlash ? 0xff5a1a22 : PRE_TOP, st.panicFlash ? 0xff3a1018 : PRE_BOT, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rf, dp(8), dp(8), p);
+        p.setShader(null);
+        stroke(c, rf, dp(8), st.panicFlash ? RED : PRE_EDGE);
+        textFit(c, "TOUT ARRÊTER", x + w / 2, y + h * 0.38f, h * 0.27f, w - dp(10), TEXT);
+        p.setTypeface(semi);
+        textFit(c, "notes bloquées", x + w / 2, y + h * 0.72f, h * 0.17f, w - dp(10), TEXT2);
+        p.setTypeface(bold);
+        // connexion
         boolean ok = host.connected();
-        float sx = W * 0.79f, sw = W * 0.21f - dp(10);
-        int col = ok ? GREEN : 0xffff6b6b;
-        rf.set(sx, top * 0.2f, sx + sw, top * 0.8f);
-        p.setColor(ok ? 0x5a1e5037 : 0x5a5a1e28);
-        c.drawRoundRect(rf, dp(9), dp(9), p);
-        stroke(c, rf, dp(9), ok ? 0xff2f6b4a : 0xff8a3040);
+        float sx = connX(), sw = connW();
+        int col = ok ? GREEN : RED;
+        rf.set(sx, y, sx + sw, y + h);
+        p.setColor(ok ? 0xff0f2a1f : 0xff2a1418);
+        c.drawRoundRect(rf, dp(8), dp(8), p);
+        stroke(c, rf, dp(8), ok ? 0xff2f6b4a : 0xff8a3040);
         p.setColor((col & 0xffffff) | 0x55000000);
-        c.drawCircle(sx + top * 0.3f, top * 0.5f, top * 0.13f, p);
+        c.drawCircle(sx + h * 0.32f, y + h / 2, h * 0.15f, p);
         p.setColor(col);
-        c.drawCircle(sx + top * 0.3f, top * 0.5f, top * 0.075f, p);
-        textFit(c, ok ? "CONNECTÉ" : "NON CONNECTÉ", sx + sw / 2 + top * 0.12f, top * 0.5f, top * 0.22f, sw - top * 0.6f, col);
+        c.drawCircle(sx + h * 0.32f, y + h / 2, h * 0.09f, p);
+        textFit(c, ok ? "CONNECTÉ" : "NON CONNECTÉ", sx + h * 0.55f + (sw - h * 0.6f) / 2, y + h / 2, h * 0.24f, sw - h * 0.65f, col);
+    }
+
+    // fiche de preset : bleu nuit, coin replié ; le preset choisi est doré (cadre, halo, numéro)
+    private void drawPreset(Canvas c, int k) {
+        float x = presetX(k), y = barY(), w = presetW(), h = barH(), r = dp(8);
+        boolean on = st.preset == k;
+        rf.set(x, y, x + w, y + h);
+        if (on) glow(c, rf, r, GOLD);
+        p.setAlpha(255);
+        p.setShader(new LinearGradient(0, y, 0, y + h, on ? 0xff3a3a2a : PRE_TOP, on ? 0xff1a1d1a : PRE_BOT, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rf, r, r, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(on ? dp(2) : dp(1));
+        p.setColor(on ? GOLD_HI : PRE_EDGE);
+        c.drawRoundRect(rf, r, r, p);
+        p.setStyle(Paint.Style.FILL);
+        // coin replié
+        float f = Math.min(w, h) * 0.22f;
+        android.graphics.Path tri = new android.graphics.Path();
+        tri.moveTo(x + w - f - r * 0.3f, y);
+        tri.lineTo(x + w - r * 0.3f, y);
+        tri.lineTo(x + w, y + r * 0.3f);
+        tri.lineTo(x + w, y + f + r * 0.3f);
+        tri.close();
+        p.setColor(on ? GOLD_HI : PRE_EDGE);
+        c.drawPath(tri, p);
+        p.setTypeface(semi);
+        p.setLetterSpacing(0.22f);
+        textLeftFit(c, "PRESET", x + dp(8), y + h * 0.28f, h * 0.15f, w - f - dp(10), on ? GOLD_HI : TEXT2);
+        p.setLetterSpacing(0);
+        p.setTypeface(bold);
+        text(c, String.valueOf(k + 1), x + dp(8), y + h * 0.66f, h * 0.38f, on ? GOLD_HI : TEXT, false);
     }
 
     // ---- MIXEUR
 
-    private float stripW() { return (W - dp(10)) / 9f; }
+    private float stripW() { return (panelX() - dp(8) - dp(5)) / 9f; }
+    float panelX() { return W - dp(8) - panelW(); }
+    float panelW() { return W * 0.19f; }
     private float stripX(int i) { return dp(5) + i * stripW(); }
     private float btnTop() { return top + dp(36); }
     private float btnH() { return Math.max(dp(40), H * 0.10f); }
@@ -302,72 +362,55 @@ public final class RemoteView extends View {
         c.drawRect(rf.left + dp(6), yy - dp(0.8f), rf.right - dp(6), yy + dp(0.8f), p);
     }
 
-    // ---- LIVE
+    // ---- panneau LIVE (à droite) : sustain, réverbération, réglages. Le Leslie est automatique dans Layers Keys.
 
-    private void drawLive(Canvas c) {
-        float y0 = top + dp(12), h = H - y0 - dp(12);
-        float lw = W * 0.58f;
+    float pY0() { return top + dp(6); }
+    float pLiveY() { return pY0() + dp(30); }
+    float pLiveH() { return (H - top) * 0.26f; }
+    float pRevY() { return pLiveY() + pLiveH() + dp(14); }
+    float pSetH() { return Math.max(dp(38), (H - top) * 0.13f); }
+    float pSetY() { return H - dp(10) - dp(10) - pSetH(); }
+
+    private void drawPanel(Canvas c) {
+        float x = panelX(), y0 = pY0(), w = panelW(), h = H - dp(4) - y0;
+        rf.set(x, y0, x + w, y0 + h);
+        p.setAlpha(255);
+        p.setShader(new LinearGradient(0, y0, 0, y0 + h, PANEL, PANEL2, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rf, dp(9), dp(9), p);
+        p.setShader(null);
+        stroke(c, rf, dp(9), EDGE);
+        float ix = x + dp(10), iw = w - dp(20);
         p.setTypeface(bold);
-        p.setLetterSpacing(0.25f);
-        text(c, "PRESETS", dp(14), y0 + dp(8), dp(11), GOLD, false);
+        p.setLetterSpacing(0.3f);
+        text(c, "LIVE", ix, y0 + dp(15), dp(10), GOLD, false);
         p.setLetterSpacing(0);
-        float gy = y0 + dp(24), gh = h - dp(24);
-        float bw = (lw - dp(14) - dp(30)) / 4f, bh = (gh - dp(10)) / 2f;
-        for (int k = 0; k < 8; k++) {
-            float x = dp(14) + (k % 4) * (bw + dp(10)), y = gy + (k / 4) * (bh + dp(10));
-            boolean on = st.preset == k;
-            rf.set(x, y, x + bw, y + bh);
-            if (on) glow(c, rf, dp(10), GOLD);
-            p.setAlpha(255);
-            p.setShader(new LinearGradient(0, y, 0, y + bh, on ? 0xff2a2a22 : 0xff1b2741, on ? 0xff17170f : 0xff111a2d, Shader.TileMode.CLAMP));
-            c.drawRoundRect(rf, dp(10), dp(10), p);
-            p.setShader(null);
-            p.setStrokeWidth(on ? dp(2) : dp(1));
-            p.setStyle(Paint.Style.STROKE);
-            p.setColor(on ? GOLD_HI : 0xff2a3a58);
-            c.drawRoundRect(rf, dp(10), dp(10), p);
-            p.setStyle(Paint.Style.FILL);
-            p.setTypeface(semi);
-            text(c, "PRESET " + (k + 1), x + dp(12), y + dp(16), Math.min(dp(11), bh * 0.12f), on ? GOLD_HI : TEXT2, false);
-            p.setTypeface(bold);
-            text(c, String.valueOf(k + 1), x + dp(12), y + bh - Math.min(dp(26), bh * 0.28f), Math.min(dp(40), bh * 0.42f), on ? GOLD_HI : 0xffd9e2f3, false);
-        }
-        float rx = lw + dp(10), rw = W - rx - dp(14);
-        float rh = (h - dp(30)) / 4f;
-        float ts = Math.min(rh * 0.26f, dp(16));
-        button(c, rx, y0, rw, rh, st.leslieFast ? "LESLIE : RAPIDE" : "LESLIE : LENT", st.leslieFast, GOLD, ts);
-        button(c, rx, y0 + rh + dp(10), rw, rh, "SUSTAIN (tenir)", st.sustain, BLUE, ts);
-        // tout arrêter : toujours rouge (comme dans Layers Keys)
-        float sy = y0 + 2 * (rh + dp(10));
-        rf.set(rx, sy, rx + rw, sy + rh);
-        if (st.panicFlash) glow(c, rf, dp(9), RED);
-        p.setAlpha(255);
-            p.setShader(new LinearGradient(0, sy, 0, sy + rh, st.panicFlash ? 0xff8a2a38 : 0xff5a1f29, 0xff3a141b, Shader.TileMode.CLAMP));
-        c.drawRoundRect(rf, dp(9), dp(9), p);
-        p.setShader(null);
-        stroke(c, rf, dp(9), 0xffa5404f);
-        textFit(c, "TOUT ARRÊTER", rx + rw / 2, sy + rh / 2, ts, rw - dp(8), 0xffffb1bc);
+        float ts = Math.min(pLiveH() * 0.2f, dp(15));
+        button(c, ix, pLiveY(), iw, pLiveH(), "SUSTAIN (tenir)", st.sustain, BLUE, ts);
         // réverbération
-        float fy = y0 + 3 * (rh + dp(10));
-        rf.set(rx, fy, rx + rw, fy + rh);
-        p.setAlpha(255);
-            p.setShader(new LinearGradient(0, fy, 0, fy + rh, 0xff1d2a45, 0xff141d31, Shader.TileMode.CLAMP));
-        c.drawRoundRect(rf, dp(9), dp(9), p);
-        p.setShader(null);
-        stroke(c, rf, dp(9), 0xff2a3a58);
-        text(c, "RÉVERBÉRATION " + Math.round(st.reverb * 100) + " %", rx + dp(14), fy + rh * 0.3f, Math.min(rh * 0.2f, dp(13)), TEXT, false);
-        float tx0 = rx + dp(20), tx1 = rx + rw - dp(20), ty = fy + rh * 0.68f;
+        float ry = pRevY();
+        p.setTypeface(semi);
+        textLeftFit(c, "Réverbération", ix, ry + dp(8), dp(13), iw * 0.7f, TEXT);
+        p.setTypeface(bold);
+        p.setTextSize(dp(13));
+        p.setColor(GOLD_HI);
+        p.setTextAlign(Paint.Align.RIGHT);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        c.drawText(Math.round(st.reverb * 100) + " %", ix + iw, ry + dp(8) - (fm.ascent + fm.descent) / 2, p);
+        p.setTextAlign(Paint.Align.LEFT);
+        float tx0 = ix + dp(8), tx1 = ix + iw - dp(8), ty = ry + dp(34);
         rf.set(tx0, ty - dp(3), tx1, ty + dp(3));
         p.setColor(RAIL);
         c.drawRoundRect(rf, dp(3), dp(3), p);
-        rf.set(tx0, ty - dp(3), tx0 + (tx1 - tx0) * st.reverb, ty + dp(3));
+        float kx = tx0 + (tx1 - tx0) * st.reverb;
+        rf.set(tx0, ty - dp(3), kx, ty + dp(3));
         p.setColor(GOLD);
         c.drawRoundRect(rf, dp(3), dp(3), p);
-        float kx = tx0 + (tx1 - tx0) * st.reverb;
-        p.setColor(0x55f3c75a);
-        c.drawCircle(kx, ty, dp(15), p);
-        p.setColor(GOLD_HI);
-        c.drawCircle(kx, ty, dp(10), p);
+        rf.set(kx - dp(8), ty - dp(12), kx + dp(8), ty + dp(12));
+        p.setShader(new LinearGradient(0, rf.top, 0, rf.bottom, 0xffeef1f7, 0xff9aa3b4, Shader.TileMode.CLAMP));
+        c.drawRoundRect(rf, dp(4), dp(4), p);
+        p.setShader(null);
+        stroke(c, rf, dp(4), GOLD);
+        button(c, ix, pSetY(), iw, pSetH(), st.page == PAGE_SET ? "◀  MIXEUR" : "RÉGLAGES", st.page == PAGE_SET, GOLD, Math.min(pSetH() * 0.34f, dp(14)));
     }
 
     // ---- RÉGLAGES
@@ -375,21 +418,21 @@ public final class RemoteView extends View {
     private float setRowH() { return Math.max(dp(46), (H - top) / 7.5f); }
 
     private void drawSettings(Canvas c) {
-        float x = dp(18), y = top + dp(12), rh = setRowH(), w = W - 2 * x;
+        float x = dp(10), y = top + dp(8), rh = setRowH(), w = panelX() - dp(10) - x;
         float ts = Math.min(rh * 0.32f, dp(16));
         // USB
         box(c, x, y, w, rh * 1.6f, dp(10), PANEL2, EDGE);
-        text(c, "CÂBLE USB (le plus rapide)", x + dp(14), y + rh * 0.35f, ts, GOLD, false);
-        text(c, host.usbStatus(), x + dp(14), y + rh * 0.8f, ts, TEXT, false);
-        text(c, "Branche le câble, puis dans la notification « USB » du téléphone choisis « MIDI ».", x + dp(14), y + rh * 1.25f, ts * 0.85f, TEXT2, false);
+        textLeftFit(c, "CÂBLE USB (le plus rapide)", x + dp(14), y + rh * 0.35f, ts, w - dp(28), GOLD);
+        textLeftFit(c, host.usbStatus(), x + dp(14), y + rh * 0.8f, ts, w - dp(28), TEXT);
+        textLeftFit(c, "Branche le câble, puis dans la notification « USB » du téléphone choisis « MIDI ».", x + dp(14), y + rh * 1.25f, ts * 0.85f, w - dp(28), TEXT2);
         button(c, x + w - dp(150), y + rh * 0.3f, dp(136), rh * 0.75f, "ACTUALISER", false, GOLD, ts * 0.9f);
         y += rh * 1.6f + dp(10);
         // Wi-Fi
         box(c, x, y, w, rh * 2.1f, dp(10), PANEL, EDGE);
-        text(c, "WI-FI (réseau MIDI Apple / rtpMIDI)", x + dp(14), y + rh * 0.35f, ts, GOLD, false);
-        text(c, host.wifiStatus(), x + dp(14), y + rh * 0.8f, ts, TEXT, false);
-        text(c, "Mac : Configuration audio et MIDI > Fenêtre > Afficher le studio MIDI > Réseau > « Layers Remote » > Se connecter.", x + dp(14), y + rh * 1.25f, ts * 0.8f, TEXT2, false);
-        text(c, "Windows : installe « rtpMIDI » (gratuit), puis connecte « Layers Remote » dans sa liste.", x + dp(14), y + rh * 1.65f, ts * 0.8f, TEXT2, false);
+        textLeftFit(c, "WI-FI (réseau MIDI Apple / rtpMIDI)", x + dp(14), y + rh * 0.35f, ts, w - dp(28), GOLD);
+        textLeftFit(c, host.wifiStatus(), x + dp(14), y + rh * 0.8f, ts, w - dp(28), TEXT);
+        textLeftFit(c, "Mac : Configuration audio et MIDI > Fenêtre > Afficher le studio MIDI > Réseau > « Layers Remote » > Se connecter.", x + dp(14), y + rh * 1.25f, ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Windows : installe « rtpMIDI » (gratuit), puis connecte « Layers Remote » dans sa liste.", x + dp(14), y + rh * 1.65f, ts * 0.8f, w - dp(28), TEXT2);
         y += rh * 2.1f + dp(10);
         // canal MIDI + boutons + renvoyer
         float cw = (w - dp(20)) / 3f;
@@ -400,9 +443,9 @@ public final class RemoteView extends View {
         button(c, x + cw + dp(10), y, cw, rh, st.momentary ? "BOUTONS : MOMENTANÉS" : "BOUTONS : BASCULE", !st.momentary, BLUE, ts * 0.9f);
         button(c, x + 2 * (cw + dp(10)), y, cw, rh, "RENVOYER TOUT", false, GOLD, ts * 0.9f);
         y += rh + dp(10);
-        text(c, "Momentané (conseillé) : chaque appui fait basculer Muet / Solo / Hold dans Layers Keys et les DAW.", x, y + dp(10), ts * 0.8f, TEXT2, false);
-        text(c, "Layers Keys : Paramètres > « Associer la télécommande Layers Remote ». DAW : MIDI Learn sur chaque bouton.", x, y + dp(32), ts * 0.8f, TEXT2, false);
-        text(c, "Touche le nom d'une piste (page MIXEUR) pour la renommer.", x, y + dp(54), ts * 0.8f, TEXT2, false);
+        textLeftFit(c, "Momentané (conseillé) : chaque appui fait basculer Muet / Solo / Hold dans Layers Keys et les DAW.", x, y + dp(10), ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Layers Keys : Paramètres > « Associer la télécommande Layers Remote ». DAW : MIDI Learn sur chaque bouton.", x, y + dp(32), ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Touche le nom d'une piste (écran principal) pour la renommer.", x, y + dp(54), ts * 0.8f, w - dp(28), TEXT2);
     }
 
     // ---------------------------------------------------------------- toucher
@@ -439,10 +482,25 @@ public final class RemoteView extends View {
     private void down(int id, float x, float y) {
         if (id < 0 || id >= MAXP) return;
         holdKind[id] = H_NONE;
-        // onglets
+        // barre du haut : presets, tout arrêter
         if (y < top) {
-            for (int t = 0; t < 3; t++) {
-                if (in(x, y, tabX(t), 0, tabW(), top)) { st.page = t; tick(); st.changed = true; }
+            for (int k = 0; k < 8; k++) {
+                if (in(x, y, presetX(k), 0, presetW(), top)) { st.choosePreset(k); tick(); return; }
+            }
+            if (in(x, y, stopX(), 0, stopW(), top)) { holdKind[id] = H_BTN; holdIdx[id] = -2; st.panic(); tick(); }
+            return;
+        }
+        // panneau LIVE
+        if (x >= panelX()) {
+            float ix = panelX() + dp(10), iw = panelW() - dp(20);
+            if (in(x, y, ix - dp(6), pLiveY(), iw + dp(12), pLiveH())) {
+                holdKind[id] = H_BTN; holdIdx[id] = -1; st.setSustain(true); tick(); return;
+            }
+            if (y >= pRevY() && y <= pRevY() + dp(52)) {
+                holdKind[id] = H_HFADER; holdY[id] = x; holdV[id] = st.reverb; return;
+            }
+            if (y >= pSetY() - dp(4)) {
+                st.page = st.page == PAGE_SET ? PAGE_MIX : PAGE_SET; st.changed = true; tick();
             }
             return;
         }
@@ -469,28 +527,8 @@ public final class RemoteView extends View {
                 }
                 return;
             }
-        } else if (st.page == PAGE_LIVE) {
-            float y0 = top + dp(12), h = H - y0 - dp(12), lw = W * 0.58f;
-            float gy = y0 + dp(24), gh = h - dp(24);
-            float bw = (lw - dp(14) - dp(30)) / 4f, bh = (gh - dp(10)) / 2f;
-            for (int k = 0; k < 8; k++) {
-                float bx = dp(14) + (k % 4) * (bw + dp(10)), by = gy + (k / 4) * (bh + dp(10));
-                if (in(x, y, bx, by, bw, bh)) { st.choosePreset(k); tick(); return; }
-            }
-            float rx = lw + dp(10), rw = W - rx - dp(14), rh = (h - dp(30)) / 4f;
-            if (in(x, y, rx, y0, rw, rh)) { st.toggleLeslie(); tick(); return; }
-            if (in(x, y, rx, y0 + rh + dp(10), rw, rh)) {
-                holdKind[id] = H_BTN; holdIdx[id] = -1; st.setSustain(true); tick(); return;
-            }
-            if (in(x, y, rx, y0 + 2 * (rh + dp(10)), rw, rh)) {
-                holdKind[id] = H_BTN; holdIdx[id] = -2; st.panic(); tick(); return;
-            }
-            float fy = y0 + 3 * (rh + dp(10));
-            if (in(x, y, rx, fy, rw, rh)) {
-                holdKind[id] = H_HFADER; holdY[id] = x; holdV[id] = st.reverb;
-            }
         } else {
-            float sx = dp(18), sy = top + dp(12), rh = setRowH(), w = W - 2 * sx;
+            float sx = dp(10), sy = top + dp(8), rh = setRowH(), w = panelX() - dp(10) - sx;
             if (in(x, y, sx + w - dp(150), sy + rh * 0.3f, dp(136), rh * 0.75f)) { host.rescanUsb(); tick(); return; }
             float cy = sy + rh * 1.6f + dp(10) + rh * 2.1f + dp(10);
             float cw = (w - dp(20)) / 3f;
@@ -511,7 +549,7 @@ public final class RemoteView extends View {
             v = Math.max(0, Math.min(1, v));
             st.setFader(holdIdx[id], v);
         } else if (holdKind[id] == H_HFADER) {
-            float span = W * 0.35f;
+            float span = panelW() * 0.85f;
             float v = holdV[id] + (x - holdY[id]) / span;
             st.setReverb(Math.max(0, Math.min(1, v)));
         }
