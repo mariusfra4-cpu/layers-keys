@@ -32,6 +32,8 @@ function Rect { $q = New-Object W+R; [void][W]::GetWindowRect($p.MainWindowHandl
 $r.avant = Rect; [void](Api POST '/api/fullscreen' 'true'); Start-Sleep 1; $r.plein = Rect; [void](Api POST '/api/fullscreen' 'false'); Start-Sleep 1; $r.apres = Rect
 $f = Api POST '/api/export' '{"name":"Culte","data":{"format":"jb-chordpilot","version":1,"profile":{"id":"a","name":"Culte","songs":[]}}}'
 $r.export = "$f"; $r.exportExiste = Test-Path -LiteralPath "$f"
+$x = Api POST '/api/export' '{"name":"Adoration","kind":"musicxml","data":"<score-partwise/>"}'
+$r.partition = "$x"; $r.partitionOk = (Get-Content -Raw -LiteralPath "$x") -eq '<score-partwise/>'
 $q = Start-Process $exe -ArgumentList "`"$f`"" -PassThru; Start-Sleep 3
 $r.uneSeuleInstance = $q.HasExited
 [void](Snap 'fichier-recu')

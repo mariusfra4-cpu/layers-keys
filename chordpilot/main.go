@@ -30,6 +30,9 @@ const maxFile = 8 << 20
 //go:embed web
 var webFS embed.FS
 
+// heure de réception de chaque note, pour écrire le rythme avec précision
+var started = time.Now()
+
 // ---- diffusion d'événements (SSE)
 
 type hub struct {
@@ -149,7 +152,9 @@ func (a *app) setMidi(s midiState) {
 	a.ui.send(ev("midi", s), false)
 }
 
-func (a *app) note(b0, b1, b2 byte) { a.ui.send(ev("n", []int{int(b0), int(b1), int(b2)}), false) }
+func (a *app) note(b0, b1, b2 byte) {
+	a.ui.send(ev("n", []int64{int64(b0), int64(b1), int64(b2), time.Since(started).Milliseconds()}), false)
+}
 
 func randHex(n int) string { b := make([]byte, n); rand.Read(b); return hex.EncodeToString(b) }
 
@@ -215,7 +220,7 @@ func safeName(s string) string {
 }
 
 // export écrit le fichier à partager sans jamais remplacer un ancien fichier.
-func (a *app) export(name string, b []byte) (string, error) {
+func (a *app) export(name, ext string, b []byte) (string, error) {
 	if err := os.MkdirAll(a.docs, 0o755); err != nil {
 		return "", err
 	}
@@ -225,7 +230,7 @@ func (a *app) export(name string, b []byte) (string, error) {
 		if i > 1 {
 			n = fmt.Sprintf("%s (%d)", base, i)
 		}
-		p := filepath.Join(a.docs, n+fileExt)
+		p := filepath.Join(a.docs, n+ext)
 		f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if errors.Is(err, fs.ErrExist) {
 			continue
@@ -407,13 +412,21 @@ func (a *app) handler(host string) http.Handler {
 	})
 	api("POST /api/export", func(r *http.Request) (any, error) {
 		var q struct {
-			Name string
-			Data json.RawMessage
+			Name, Kind string
+			Data       json.RawMessage
 		}
 		if err := json.NewDecoder(r.Body).Decode(&q); err != nil {
 			return nil, err
 		}
-		p, err := a.export(q.Name, q.Data)
+		ext, b := fileExt, []byte(q.Data)
+		if q.Kind == "musicxml" { // partition : du texte, pas du JSON
+			var s string
+			if err := json.Unmarshal(q.Data, &s); err != nil {
+				return nil, err
+			}
+			ext, b = ".musicxml", []byte(s)
+		}
+		p, err := a.export(q.Name, ext, b)
 		if err == nil {
 			reveal(p)
 		}

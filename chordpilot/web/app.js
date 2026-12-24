@@ -55,12 +55,12 @@ const sounding=()=>{const a=[...held.keys()];if(ped&&low!==null&&!held.has(low))
 // ---------- Écrire en jouant ----------
 let rec=null,lastOn=0;
 function commit(){if(rec&&rec.c){const s=str(rec.c);rec.c=null;rec.n=0;const x=secs()[rec.i];if(x)change(()=>x.chords.push(s))}}
-function on(n){if(rec&&rec.c&&performance.now()-rec.t>260)commit();if(rec)rec.t=performance.now();held.set(n,1);lastOn=performance.now();if(n<55)low=n;clearTimeout(tm);tm=setTimeout(think,65);keys()}
-function off(n){held.delete(n);if(!ped&&n==low)low=null;if(!rec&&held.size>2&&performance.now()-lastOn<160){clearTimeout(tm);tm=setTimeout(think,45)}if(!held.size){rel=true;if(rec){clearTimeout(tm);think();commit()}}keys()}
+function on(n){if(rec&&rec.c&&performance.now()-rec.t>260)commit();if(rec)rec.t=performance.now();held.set(n,1);lastOn=performance.now();scoreNote(1,n);if(n<55)low=n;clearTimeout(tm);tm=setTimeout(think,65);keys()}
+function off(n){held.delete(n);scoreNote(0,n);if(!ped&&n==low)low=null;if(!rec&&held.size>2&&performance.now()-lastOn<160){clearTimeout(tm);tm=setTimeout(think,45)}if(!held.size){rel=true;if(rec){clearTimeout(tm);think();commit()}}keys()}
 function think(){const n=sounding();if(!n.length)return;if(rec){const d=detect(n,song().key);if(d&&n.length>=rec.n){rec.c=d;rec.n=n.length}return}
  if(mode=='live'){const d=detect(n,lkey());if(d)got=d;follow(n);draw()}
  else if(mode=='free'){const d=detect(n,free.key);if(d){free.got=d;const h=free.hist.at(-1);if(!h||!same(h,d))free.hist.push(d);if(free.hist.length>12)free.hist.shift();draw()}}}
-function note([a,b,c]){const s=a&240;if(s==144&&c)on(b);else if(s==128||s==144){if(rec&&held.size==1&&held.has(b)&&tm){clearTimeout(tm);think()}off(b)}else if(s==176&&b==64){ped=c>=64;if(!ped&&low!==null&&!held.has(low))low=null}else if(s==176&&(b==120||b==123)){held.clear();low=null;rel=true;keys()}}
+function note([a,b,c,ts]){recNote(a,b,c,ts);const s=a&240;if(s==144&&c)on(b);else if(s==128||s==144){if(rec&&held.size==1&&held.has(b)&&tm){clearTimeout(tm);think()}off(b)}else if(s==176&&b==64){ped=c>=64;if(!ped&&low!==null&&!held.has(low))low=null}else if(s==176&&(b==120||b==123)){held.clear();low=null;rel=true;keys()}}
 // ---------- Dessin ----------
 const isB=n=>[1,3,6,8,10].includes(n%12);let kbArg=null;
 const KBDEF=`<defs><linearGradient id="kw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b3a6"/><stop offset=".1" stop-color="#e9e4d8"/><stop offset=".55" stop-color="#f7f3e9"/><stop offset=".93" stop-color="#fffdf6"/><stop offset=".94" stop-color="#d9d3c5"/><stop offset="1" stop-color="#a9a294"/></linearGradient>
@@ -92,12 +92,12 @@ function path(W,H){const sc=secs()[L.s],k=lkey(),p=P(),all=sc.chords.map(parse),
  return[`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`,al]}
 const brand='<div class="brand"><svg><use href="#jb"/></svg><div><b>JB ChordPilot</b><span>by JB Praise</span></div></div>';
 const midiTxt=()=>midi.in.length?'Clavier : '+midi.in.join(', '):midi.busy.length?'Clavier occupé par un autre logiciel':'Branche ton clavier MIDI';
-const tabs=()=>`<button data-a="prep" class="${mode=='prep'?'on':''}">Préparer</button><button data-a="live" class="${mode=='live'?'on':''}">Live</button><button data-a="free" class="${mode=='free'?'on':''}">Jeu libre</button>`;
+const tabs=()=>`<button data-a="prep" class="${mode=='prep'?'on':''}">Préparer</button><button data-a="live" class="${mode=='live'?'on':''}">Live</button><button data-a="free" class="${mode=='free'?'on':''}">Jeu libre</button><button data-a="score" class="${mode=='score'?'on':''}">Partition</button>`;
 const topbar=x=>`${brand}${tabs()}<div class="f el m">${esc(midiTxt())}</div>${x}<button data-a="team">Groupe${team.on?' : '+team.n:''}</button><button data-a="set">Réglages</button>`;
 function liveState(){if(mode!='live'||!L)return{msg:'Le chef prépare le prochain chant'};const b=L.end?null:nx(ref()),sc=secs()[L.s];return{song:song().name,key:lkey(),section:sc.name,rep:L.rep,reps:sc.reps,chords:sc.chords,pos:L.pos,hit:L.hit,now:sc.chords[L.pos],next:b?secs()[b.s].chords[b.pos]:null,nextSection:b&&b.s!=L.s?secs()[b.s].name:''}}
 let lastPush='';function push(){const s=JSON.stringify(liveState());if(s!=lastPush){lastPush=s;api('POST','/api/live',JSON.parse(s)).catch(()=>{lastPush=''})}}
 function draw(){const p=P();kbArg=null;$('stage').hidden=!full;
- if(mode=='prep')drawPrep(p);else if(mode=='live')drawLive(p);else drawFree(p);
+ if(mode=='prep')drawPrep(p);else if(mode=='live')drawLive(p);else if(mode=='score')drawScore(p);else drawFree(p);
  if(full)$('stage').innerHTML=stageHTML(liveState(),p,`<button data-a="full">Quitter</button>`);push()}
 function drawLive(p){const k=lkey(),sc=secs()[L.s],a=ref(),b=L.end?null:nx(a),A=ch(a),B=ch(b);let pv=null,va,vb;sc.chords.forEach((c,i)=>{pv=voice(parse(c),k,pv);if(i==L.pos)va=pv});vb=B&&voice(B,k,va);
  const mv=B&&moves(va,vb,A,B,k,p);
@@ -112,10 +112,15 @@ function drawLive(p){const k=lkey(),sc=secs()[L.s],a=ref(),b=L.end?null:nx(a),A=
  kbArg=[[...va.L,...va.R],vb?[...vb.L,...vb.R]:[],A,B||A,k];keys()}
 function drawFree(p){const g=free.got,k=free.key,H=free.hist,o=[],seen=c=>o.some(y=>same(y.x,c));if(g)for(const q of PROGS)q.c.forEach((c,j)=>{const x=q.c[j+1]&&parse(q.c[j+1]);if(x&&same(parse(c),g)&&!seen(x))o.push({x,q})});
  const done=PROGS.filter(q=>q.c.length<=H.length&&q.c.every((c,i)=>same(parse(c),H[H.length-q.c.length+i]))).sort((a,b)=>b.c.length-a.c.length)[0],pn=q=>progTxt(q,p);
+ if(Rec.on)return drawRec(p,g,o);
  $('top').innerHTML=topbar(`<label class="r">Tonalité <select id="fk">${KEYS.map((_,i)=>`<option value="${i}" ${i==k?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label>`);
- $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div><div class="r wrap" style="min-height:44px">${H.map(c=>`<b>${degShort(c,p)}</b>`).join('<span class="m">→</span>')}</div>
+ $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div>${recBar()}<div class="r wrap" style="min-height:44px">${H.map(c=>`<b>${degShort(c,p)}</b>`).join('<span class="m">→</span>')}</div>
 <div style="min-height:28px">${done?`<b style="color:#3ddc84">${esc(done.t)} : ${pn(done)}</b>`:''}</div><div class="f"><div class="m" style="margin-bottom:12px">${g?o.length?'Tu peux aller vers':'Pas de suite enregistrée pour cet accord':'Je te montre son degré et où aller ensuite.'}</div><div class="sug">${o.slice(0,5).map(y=>`<div style="padding:12px 20px;background:#24262a;border-radius:10px"><b style="font-size:34px;color:var(--b)">${degShort(y.x,p)}</b> <b style="font-size:24px">${cname(y.x,k,p)}</b><div class="m">${esc(y.q.t)}</div></div>`).join('')}</div></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`;
- $('fk').onchange=e=>{free={key:+e.target.value,got:null,hist:[]};draw()};kbArg=[[],[],g,g,k];keys()}
+ $('fk').onchange=e=>{free={key:+e.target.value,got:null,hist:[]};draw()};recBind();kbArg=[[],[],g,g,k];keys()}
+// pendant l'écriture : la partition reste en place, seul l'accord change
+function drawRec(p,g,o){const k=Rec.key,h=`<div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):''}</b><div class="go2">${o.length?`Tu peux aller vers <b>${degShort(o[0].x,p)}</b> ${cname(o[0].x,k,p)}`:''}</div>`;
+ if(!$('rnow')){$('top').innerHTML=topbar(`<span>Tonalité <b>${keyName(k,p)}</b></span>`);$('view').innerHTML=`<div class="live free recon"><div class="now" id="rnow"></div>${recBar()}<div class="paper f" id="paper"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`}
+ $('rnow').innerHTML=h;kbArg=[[],[],g,g,k];keys()}
 function drawPrep(p){const s=song(),st=$('view').querySelector('.edit')?.scrollTop||0;
  $('top').innerHTML=topbar(`<button data-a="import">Ouvrir un fichier</button><button class="pri" data-a="share">Partager</button>`);
  $('view').innerHTML=`<div class="side"><select id="pf" aria-label="Setup">${D.profiles.map(x=>`<option value="${esc(x.id)}" ${x.id==D.active?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="r"><button class="f" data-a="pnew">Nouveau</button><button class="f" data-a="pedit">Modifier</button></div>
@@ -162,15 +167,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-s
  if(d.a)ACT[d.a]();else if(d.song){rec=null;si=+d.song;sel=0;draw()}else if(d.sec)toSec(+d.sec);else if(d.c){const[i,j]=d.c.split(',').map(Number);sel=i;rec=null;draw();chordDlg(i,j)}
  else if(d.se){const i=+d.se,x=secs()[i];rec=null;ask('Modifier la partie',[['n','Nom',x.name],['r','Nombre de fois',x.reps,'n']],v=>change(()=>{x.name=v.n;x.reps=int(+v.r,1,32,1)}),mvBtns);arrange(secs(),i,j=>sel=j)}
  else if(d.rec){const i=+d.rec;commit();rec=rec?.i==i?null:{i,c:null,n:0,t:0};sel=i;draw()}else if(d.prog){const x=secs()?.[sel];if(!x)return toast('Ajoute d\'abord une partie.');change(()=>x.chords.push(...PROGS[+d.prog].c))}else if(d.pick&&sel!=+d.pick){sel=+d.pick;draw()}});
-addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key;if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='z'){e.preventDefault();if(mode=='prep')back();return}if(e.ctrlKey||e.altKey)return;
- if(k=='F11'){e.preventDefault();if(mode=='live')ACT.full()}else if(k=='Escape'&&full)ACT.full();else if(mode=='live'){
+addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key;if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='z'){e.preventDefault();if(mode=='prep')back();else if(mode=='score')sBack();return}if(e.ctrlKey||e.altKey)return;
+ if(mode=='score'&&k==' '){e.preventDefault();return ACT.play()}if(mode=='score'&&k=='Delete')return tech('x');if(k=='F11'){e.preventDefault();if(mode=='live')ACT.full()}else if(k=='Escape'&&full)ACT.full();else if(mode=='live'){
  // une pédale Bluetooth tourne-page envoie PageDown et PageUp
  if([' ','ArrowRight','PageDown'].includes(k)){e.preventDefault();if(!e.repeat)step(1)}else if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();if(!e.repeat)step(-1)}else if(/^[1-9]$/.test(k))toSec(+k-1);else if(k=='+')ACT.ku();else if(k=='-')ACT.kd()}});
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)f.size>8<<20?toast('Fichier trop gros'):receive(await f.text())};
-addEventListener('resize',()=>{if(mode=='live'&&!dlg.open)draw()});
+addEventListener('resize',()=>{if((mode=='live'||mode=='score')&&!dlg.open)draw();Rec.beat=-99});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.size>8<<20?toast('Fichier trop gros'):receive(await f.text())});
 addEventListener('pagehide',()=>{if(dirty)fetch('/api/library',{method:'PUT',headers:{'X-Token':TOKEN},body:JSON.stringify(D),keepalive:true})});
 function link(){const es=new EventSource('/api/events?k='+TOKEN);es.onmessage=e=>{const m=JSON.parse(e.data);if(m.t=='n')note(m.v);else if(m.t=='midi'){midi=m.v;held.clear();low=null;draw()}else if(m.t=='open')pending();else if(m.t=='team'){team.n=m.v;if($('tn'))$('tn').textContent=m.v;const b=document.querySelector('#top [data-a=team]');if(b&&team.on)b.textContent='Groupe : '+m.v}}}
-(async()=>{try{const x=await api('GET','/api/library');if(x&&Array.isArray(x.profiles)&&x.profiles.length){D={v:1,prefs:{...D.prefs,...x.prefs},active:x.active,profiles:x.profiles.map(clean)}}}catch(e){oops(e)}
+(async()=>{try{const x=await api('GET','/api/library');if(x&&Array.isArray(x.profiles)&&x.profiles.length){D={v:1,prefs:{...D.prefs,...x.prefs},active:x.active,profiles:x.profiles.map(clean),scores:(Array.isArray(x.scores)?x.scores:[]).map(okScore).filter(Boolean)}}}catch(e){oops(e)}
  if(!D.profiles.length)D.profiles=[demo()];if(!D.profiles.some(p=>p.id==D.active))D.active=D.profiles[0].id;
  if(D.prefs.out)api('POST','/api/midi/out',D.prefs.out).catch(()=>{});try{midi=await api('GET','/api/midi')}catch{}draw();link();pending()})();
