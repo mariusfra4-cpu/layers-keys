@@ -4,7 +4,7 @@ Unicode true
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !define APP "JB ChordPilot"
-!define VER "1.0.0"
+!define VER "1.1.0"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\JBChordPilot"
 !define CLS "Software\Classes"
 Name "${APP}"
@@ -13,7 +13,7 @@ RequestExecutionLevel admin
 InstallDir "$PROGRAMFILES64\JB ChordPilot"
 BrandingText "by JB Praise"
 SetCompressor /SOLID lzma
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey /LANG=1036 "ProductName" "${APP}"
 VIAddVersionKey /LANG=1036 "CompanyName" "JB Praise"
 VIAddVersionKey /LANG=1036 "FileDescription" "Installateur de JB ChordPilot"

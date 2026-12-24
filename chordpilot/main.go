@@ -329,7 +329,7 @@ func (a *app) teamStart() error {
 		}
 		a.team.serve(w, r, func() { a.ui.send(ev("team", a.team.count()), false) })
 	})
-	for _, f := range []string{"theory.js", "stage.js", "follow.js", "style.css", "Inter-Regular.otf", "Inter-Bold.otf"} {
+	for _, f := range []string{"theory.js", "stage.js", "follow.js", "style.css", "Inter-Regular.otf", "Inter-Bold.otf", "metal.jpg", "grain.jpg"} {
 		m.HandleFunc("GET "+root+f, func(w http.ResponseWriter, r *http.Request) { static(w, r, f) })
 	}
 	a.teamSrv = &http.Server{Handler: m, ReadHeaderTimeout: 5 * time.Second}
