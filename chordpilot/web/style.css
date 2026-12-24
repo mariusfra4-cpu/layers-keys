@@ -79,3 +79,5 @@ dialog{background:linear-gradient(#ffffff17,#0000 30%,#0004),url(metal.jpg);bord
 .stNow{background:radial-gradient(110% 100% at 38% 42%,#ffdc78,#f6b91c 55%,#cf8d0f);box-shadow:inset 0 0 60px #7d4c0059}.stNow.wait,.stNext{background:linear-gradient(168deg,#ffffff12,#ffffff06 26%,#0000 26.4%),radial-gradient(120% 130% at 30% 0,#141a20,#07090b 72%)}
 @media(max-width:1180px){body:not(.follow){padding:0 14px;background-size:auto,100px,100px,auto}}
 @media(max-height:720px){.trio{padding:8px 20px}}
+/* clavier 88 touches : hauteur toujours proportionnelle à la largeur, jamais étiré */
+.kb{height:auto;box-sizing:content-box;aspect-ratio:1528/132;border-top-width:4px}.kbw{padding-top:9px}
