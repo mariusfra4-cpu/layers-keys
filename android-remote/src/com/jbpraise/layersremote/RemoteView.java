@@ -225,10 +225,11 @@ public final class RemoteView extends View {
         c.drawRoundRect(rf, dp(8), dp(8), p);
         stroke(c, rf, dp(8), ok ? 0xff2f6b4a : 0xff8a3040);
         p.setColor((col & 0xffffff) | 0x55000000);
-        c.drawCircle(sx + h * 0.32f, y + h / 2, h * 0.15f, p);
+        c.drawCircle(sx + h * 0.26f, y + h / 2, h * 0.13f, p);
         p.setColor(col);
-        c.drawCircle(sx + h * 0.32f, y + h / 2, h * 0.09f, p);
-        textFit(c, ok ? "CONNECTÉ" : "NON CONNECTÉ", sx + h * 0.55f + (sw - h * 0.6f) / 2, y + h / 2, h * 0.24f, sw - h * 0.65f, col);
+        c.drawCircle(sx + h * 0.26f, y + h / 2, h * 0.08f, p);
+        float t0 = sx + h * 0.46f;
+        textFit(c, ok ? "CONNECTÉ" : "NON CONNECTÉ", (t0 + sx + sw - dp(4)) / 2, y + h / 2, h * 0.22f, sx + sw - dp(6) - t0, col);
     }
 
     // fiche de preset : bleu nuit, coin replié ; le preset choisi est doré (cadre, halo, numéro)
@@ -389,9 +390,9 @@ public final class RemoteView extends View {
         // réverbération
         float ry = pRevY();
         p.setTypeface(semi);
-        textLeftFit(c, "Réverbération", ix, ry + dp(8), dp(13), iw * 0.7f, TEXT);
+        textLeftFit(c, "Réverbération", ix, ry + dp(8), dp(13), iw * 0.6f, TEXT);
         p.setTypeface(bold);
-        p.setTextSize(dp(13));
+        p.setTextSize(dp(12));
         p.setColor(GOLD_HI);
         p.setTextAlign(Paint.Align.RIGHT);
         Paint.FontMetrics fm = p.getFontMetrics();
@@ -415,7 +416,7 @@ public final class RemoteView extends View {
 
     // ---- RÉGLAGES
 
-    private float setRowH() { return Math.max(dp(46), (H - top) / 7.5f); }
+    private float setRowH() { return Math.max(dp(30), (H - top - dp(16)) / 7.4f); }
 
     private void drawSettings(Canvas c) {
         float x = dp(10), y = top + dp(8), rh = setRowH(), w = panelX() - dp(10) - x;
@@ -431,21 +432,21 @@ public final class RemoteView extends View {
         box(c, x, y, w, rh * 2.1f, dp(10), PANEL, EDGE);
         textLeftFit(c, "WI-FI (réseau MIDI Apple / rtpMIDI)", x + dp(14), y + rh * 0.35f, ts, w - dp(28), GOLD);
         textLeftFit(c, host.wifiStatus(), x + dp(14), y + rh * 0.8f, ts, w - dp(28), TEXT);
-        textLeftFit(c, "Mac : Configuration audio et MIDI > Fenêtre > Afficher le studio MIDI > Réseau > « Layers Remote » > Se connecter.", x + dp(14), y + rh * 1.25f, ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Mac : Configuration audio et MIDI > Studio MIDI > Réseau > « Layers Remote » > Se connecter.", x + dp(14), y + rh * 1.25f, ts * 0.8f, w - dp(28), TEXT2);
         textLeftFit(c, "Windows : installe « rtpMIDI » (gratuit), puis connecte « Layers Remote » dans sa liste.", x + dp(14), y + rh * 1.65f, ts * 0.8f, w - dp(28), TEXT2);
         y += rh * 2.1f + dp(10);
         // canal MIDI + boutons + renvoyer
         float cw = (w - dp(20)) / 3f;
         box(c, x, y, cw, rh, dp(10), PANEL, EDGE);
-        text(c, "CANAL MIDI : " + (st.channel + 1), x + cw / 2, y + rh / 2, ts, TEXT, true);
+        textFit(c, "CANAL MIDI : " + (st.channel + 1), x + cw / 2, y + rh / 2, ts, cw - 2 * (rh * 0.7f + dp(6)) - dp(6), TEXT);
         button(c, x + dp(6), y + rh * 0.15f, rh * 0.7f, rh * 0.7f, "−", false, GOLD, ts * 1.3f);
         button(c, x + cw - dp(6) - rh * 0.7f, y + rh * 0.15f, rh * 0.7f, rh * 0.7f, "+", false, GOLD, ts * 1.3f);
         button(c, x + cw + dp(10), y, cw, rh, st.momentary ? "BOUTONS : MOMENTANÉS" : "BOUTONS : BASCULE", !st.momentary, BLUE, ts * 0.9f);
         button(c, x + 2 * (cw + dp(10)), y, cw, rh, "RENVOYER TOUT", false, GOLD, ts * 0.9f);
-        y += rh + dp(10);
-        textLeftFit(c, "Momentané (conseillé) : chaque appui fait basculer Muet / Solo / Hold dans Layers Keys et les DAW.", x, y + dp(10), ts * 0.8f, w - dp(28), TEXT2);
-        textLeftFit(c, "Layers Keys : Paramètres > « Associer la télécommande Layers Remote ». DAW : MIDI Learn sur chaque bouton.", x, y + dp(32), ts * 0.8f, w - dp(28), TEXT2);
-        textLeftFit(c, "Touche le nom d'une piste (écran principal) pour la renommer.", x, y + dp(54), ts * 0.8f, w - dp(28), TEXT2);
+        y += rh + dp(4);
+        textLeftFit(c, "Momentané (conseillé) : chaque appui fait basculer Muet / Solo / Hold dans Layers Keys et les DAW.", x, y + rh * 0.25f, ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Layers Keys : Paramètres > « Associer la télécommande Layers Remote ». DAW : MIDI Learn sur chaque bouton.", x, y + rh * 0.6f, ts * 0.8f, w - dp(28), TEXT2);
+        textLeftFit(c, "Touche le nom d'une piste (écran principal) pour la renommer.", x, y + rh * 0.95f, ts * 0.8f, w - dp(28), TEXT2);
     }
 
     // ---------------------------------------------------------------- toucher

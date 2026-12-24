@@ -205,10 +205,11 @@ final class RemoteView: UIView {
         let r = connR, h = r.height
         grad(r, 8, ok ? RemoteView.rgb(0x0f2a1f) : RemoteView.rgb(0x2a1418), ok ? RemoteView.rgb(0x0f2a1f) : RemoteView.rgb(0x2a1418), edge: ok ? RemoteView.rgb(0x2f6b4a) : RemoteView.rgb(0x8a3040))
         col.withAlphaComponent(0.35).setFill()
-        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.32 - h * 0.15, y: r.midY - h * 0.15, width: h * 0.3, height: h * 0.3)).fill()
+        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.26 - h * 0.13, y: r.midY - h * 0.13, width: h * 0.26, height: h * 0.26)).fill()
         col.setFill()
-        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.32 - h * 0.09, y: r.midY - h * 0.09, width: h * 0.18, height: h * 0.18)).fill()
-        text(ok ? "CONNECTÉ" : "NON CONNECTÉ", r.minX + h * 0.55 + (r.width - h * 0.6) / 2, r.midY, h * 0.24, col, center: true, maxW: r.width - h * 0.65)
+        UIBezierPath(ovalIn: CGRect(x: r.minX + h * 0.26 - h * 0.08, y: r.midY - h * 0.08, width: h * 0.16, height: h * 0.16)).fill()
+        let t0 = r.minX + h * 0.46
+        text(ok ? "CONNECTÉ" : "NON CONNECTÉ", (t0 + r.maxX - 4) / 2, r.midY, h * 0.22, col, center: true, maxW: r.maxX - 6 - t0)
     }
 
     private func drawMixer() {
@@ -281,10 +282,10 @@ final class RemoteView: UIView {
         let ix = panelX + 10, iw = panelW - 20
         text("L I V E", ix, top + 20, 10, GOLD, center: false)
         button(liveR, "SUSTAIN (tenir)", st.sustain, BLUE, min(liveR.height * 0.2, 15))
-        text("Réverbération", ix, revY + 8, 13, TEXT, center: false, maxW: iw * 0.7, semi: true)
+        text("Réverbération", ix, revY + 8, 13, TEXT, center: false, maxW: iw * 0.6, semi: true)
         let pc = "\(Int((st.reverb * 100).rounded())) %"
-        let pw = (pc as NSString).size(withAttributes: [.font: RemoteView.font(13)]).width
-        text(pc, ix + iw - pw, revY + 8, 13, GOLD_HI, center: false)
+        let pw = (pc as NSString).size(withAttributes: [.font: RemoteView.font(12)]).width
+        text(pc, ix + iw - pw, revY + 8, 12, GOLD_HI, center: false)
         let tx0 = ix + 8, tx1 = ix + iw - 8, ty = revY + 34
         RAIL.setFill()
         UIBezierPath(roundedRect: CGRect(x: tx0, y: ty - 3, width: tx1 - tx0, height: 6), cornerRadius: 3).fill()
@@ -323,13 +324,13 @@ final class RemoteView: UIView {
         var st1 = "Wi-Fi : « \(midi?.sessionName ?? "") » · " + (peers.isEmpty ? "aucun ordinateur connecté" : "connecté à : " + peers.joined(separator: ", "))
         if !cables.isEmpty { st1 += " · câble / MIDI : " + cables.joined(separator: ", ") }
         text(st1, x + 14, y + rh * 0.8, ts, TEXT, center: false, maxW: w - 28)
-        text("Mac : Configuration audio et MIDI > Fenêtre > Afficher le studio MIDI > Réseau > choisis l'iPhone > Se connecter.", x + 14, y + rh * 1.25, ts * 0.8, TEXT2, center: false, maxW: w - 28)
+        text("Mac : Configuration audio et MIDI > Studio MIDI > Réseau > choisis l'iPhone > Se connecter.", x + 14, y + rh * 1.25, ts * 0.8, TEXT2, center: false, maxW: w - 28)
         text("Câble vers le Mac : Configuration audio et MIDI > ton iPhone > Activer.  Windows : rtpMIDI (gratuit), puis connecte l'iPhone.", x + 14, y + rh * 1.65, ts * 0.8, TEXT2, center: false, maxW: w - 28)
         text("Aucun Wi-Fi ? Active le partage de connexion de l'iPhone et connecte l'ordinateur dessus.", x + 14, y + rh * 2.0, ts * 0.8, TEXT2, center: false, maxW: w - 28)
         let g = setGeo
         y = g.y
         grad(g.chanBox, 10, PANEL, PANEL2, edge: EDGE)
-        text("CANAL MIDI : \(st.channel + 1)", g.chanBox.midX, g.chanBox.midY, ts, TEXT, center: true, maxW: g.chanBox.width - rh * 1.6)
+        text("CANAL MIDI : \(st.channel + 1)", g.chanBox.midX, g.chanBox.midY, ts, TEXT, center: true, maxW: g.chanBox.width - rh * 1.4 - 18)
         button(g.chanMinus, "−", false, GOLD, ts * 1.3)
         button(g.chanPlus, "+", false, GOLD, ts * 1.3)
         button(g.mode, st.momentary ? "BOUTONS : MOMENTANÉS" : "BOUTONS : BASCULE", !st.momentary, BLUE, ts * 0.9)
