@@ -1,0 +1,30 @@
+		3: <string: 0x600000c156e0> { length = 7, contents = "-LRDemo" }
+		4: <string: 0x600000c17240> { length = 9, contents = "-LRSwitch" }
+		5: <string: 0x600000c133f0> { length = 1, contents = "2" }
+	}
+	"Program" => <string: 0x600000c141b0> { length = 192, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/FDBCA79A-8A44-4802-AC6C-4E574CCB166E/data/Containers/Bundle/Application/BAD4126C-6C08-435A-9C3C-EAD9FC14748A/LayersRemote.app/LayersRemote" }
+}
+2026-12-24 14:55:43.189 Df launchd_sim[15592:14ca1] [user/501/UIKitApplication:com.jbpraise.layersremote[ebde][rb-legacy] [32666]:] Successfully spawned LayersRemote[32666] because launch job demand
+2026-12-24 14:55:43.195 Df runningboardd[15740:14712] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.197 Df runningboardd[15740:15112] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.214 Df CoreSimulatorBridge[15769:150a3] [com.apple.FrontBoard:Common] [FBSSystemService][0xce29] Request successful: <BSProcessHandle: 0x600000c15950; LayersRemote:32666; valid: YES>
+2026-12-24 14:55:43.247 Df SpringBoard[15737:a26d] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.468 Df LayersRemote[32666:15141] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.497 Df runningboardd[15740:14712] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.611 Df backboardd[15761:13cda] [com.apple.iohid:default] Connection added: IOHIDEventSystemConnection uuid:82B35260-6396-46F3-BEFB-EC6FAEA15B1E pid:32666 process:LayersRemote type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 325 attributes:{
+    HighFrequency = 0;
+    bundleID = "com.jbpraise.layersremote";
+    pid = 32666;
+} state:0x0 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
+2026-12-24 14:55:43.611 Df backboardd[15761:13cda] [com.apple.BackBoard:HID] Adding client connection: <BKHIDClientConnection: 0x600001717840; IOHIDEventSystemConnectionRef: 0x108a1f5a0; vpid: 32666(vF568); taskPort: 0x28A23; bundleID: com.jbpraise.layersremote> for client: IOHIDEventSystemConnection uuid:82B35260-6396-46F3-BEFB-EC6FAEA15B1E pid:32666 process:LayersRemote type:Passive entitlements:0x0 caller:BackBoardServices: ___getHIDEventSystemClient_block_invoke + 325 attributes:{
+    HighFrequency = 0;
+    bundleID = "com.jbpraise.layersremote";
+    pid = 32666;
+} state:0x0 events:0 mask:0x0 dropped:0 dropStatus:0 droppedMask:0x0 lastDroppedTime:NONE
+2026-12-24 14:55:43.625 Df LayersRemote[32666:15141] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.626 Df LayersRemote[32666:15141] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.659 Df SpringBoard[15737:15140] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:43.709 Df LayersRemote[32666:15141] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:44.037 Df fontservicesd[18396:150a1] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:55:44.040 Df LayersRemote[32666:1514d] (Security) SecTaskCopyDebugDescription: LayersRemote[32666]/0#-1 LF=22
+2026-12-24 14:56:00.036 Df log[33380:0] [com.apple.log:] log run noninteractively, parent: 15592 (launchd_sim), args: 'log' 'show' '--last' '20s' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "LayersRemote"'

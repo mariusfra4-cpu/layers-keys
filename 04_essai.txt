@@ -1,0 +1,7 @@
+simulateur FDBCA79A-8A44-4802-AC6C-4E574CCB166E app ios-remote/build/sim/Build/Products/Debug-iphonesimulator/LayersRemote.app
+com.jbpraise.layersremote: 25338
+page 0 : application en marche
+com.jbpraise.layersremote: 30542
+page 2 : PLANTAGE
+com.jbpraise.layersremote: 32666
+application arrêtée : PLANTAGE
