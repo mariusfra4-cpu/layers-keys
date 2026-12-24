@@ -74,9 +74,6 @@ function detect(notes,key){if(notes.length<3)return null;const bass=mod(Math.min
    if(!has.has(7)&&!t.opt.includes(7)&&t.all.has(7)&&!t.all.has(8))s+=2;
    if(s<bs-.001){bs=s;best={d:DEG[r],q:t.q,b:r==bass?undefined:DEG[bass],x:iv.filter(i=>!t.all.has(i))}}}}
  if(set.length==2&&best.q!='5')return null;return best}
-const IVN=['1','♭9','9','♯9','3','11','♯11','5','♯5','13','♭7','7'];
-// rôle d'une note dans l'accord, pour l'affichage
-function role(n,c,key){const i=mod(n-key-degSemi(c.d)),t=Q[c.q],f=t[4];if(i==3&&f!='7'&&f!='M')return'♭3';if(i==6&&!c.q.includes('#11')&&'oh7'.includes(f)&&t[1].includes(6))return'♭5';if(i==9&&['6','6/9','m6','m6/9'].includes(c.q))return'6';if(i==9&&c.q=='dim7')return'°7';if(i==5&&f=='s')return'4';if(i==2&&c.q=='sus2')return'2';if(i==8&&c.q=='m7b13')return'♭13';return IVN[i]}
 const heard=(c,key,p)=>cname(c,key,p)+(c.x?.length?' ('+c.x.map(i=>'+'+noteTxt(KEYS[mod(key+degSemi(c.d)+i)],p)).join(' ')+')':'');
 function matches(c,notes,key,noBass){if(notes.length<(noBass?2:3))return false;const r=degSemi(c.d),set=new Set(notes.map(n=>mod(n-key)));
  if(!Q[c.q][3].every(i=>set.has(mod(r+i))))return false;
