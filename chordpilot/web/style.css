@@ -45,6 +45,7 @@ dialog{margin:auto;border:1px solid var(--l);border-radius:14px;background:#1b1d
 .stRow .past{color:var(--m);border-color:#55575b}.stRow .cur{color:var(--g);border-color:var(--g)}.stRow .nxt{color:var(--b);border-color:var(--b)}
 .stSign{text-align:center;color:var(--g);padding:.4vh 0 1.2vh;font-size:clamp(14px,1.9vh,18px)}.stWait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:22px;text-align:center;padding:20px}.stWait b{font-size:40px;color:var(--g)}
 .follow .stage{position:relative;inset:auto;flex:1;min-height:0}#fbar{display:flex;gap:10px;padding:8px 12px max(10px,env(safe-area-inset-bottom));flex:none}#fbar button{flex:1}#off{background:#8c2b2b;text-align:center;padding:10px;font-weight:700}
-@media(orientation:portrait){.stMain{flex-direction:column}.stage .stNow .d{font-size:min(21vh,40vw)}.stage .stNext .d{font-size:min(15vh,28vw)}.stage .cn{font-size:min(5.4vh,11vw)}.stTop{gap:14px}.stRow div:nth-child(n+6){display:none}}
+@media(orientation:portrait){.stMain{flex-direction:column}.stage .stNow .d{font-size:min(21vh,40vw)}.stage .stNext .d{font-size:min(15vh,28vw)}.stage .cn{font-size:min(5.4vh,11vw)}.stTop{gap:14px}.stRow .past:has(+ .past),.stRow .nxt ~ div ~ div{display:none}}
 @media(max-width:1180px){.lib{width:230px}.side{width:220px}.brand span{display:none}}
 @media(prefers-reduced-motion:reduce){#splash{animation-duration:.01s}}
+@media(max-width:1180px){#top{gap:7px;padding:0 12px}#top button{padding:0 10px;font-size:15px}.brand>div{display:none}.brand{padding-right:8px}#top>.f{font-size:14px}}

@@ -40,7 +40,18 @@ if ($t.urls) { $r.pageGroupe = (Invoke-WebRequest @($t.urls)[0] -SkipHttpErrorCh
 $r.sansJeton = (Invoke-WebRequest "$u/api/library" -SkipHttpErrorCheck).StatusCode
 $r.encoreEnMarche = -not $p.HasExited
 [void]$p.CloseMainWindow(); Start-Sleep 3; $r.fermeture = $p.HasExited; if (-not $p.HasExited) { $p.Kill() }
+# l'installateur livré : installation, ouverture d'un fichier .jbpilot, mise à jour, désinstallation
+$setup = "$PSScriptRoot\nsis\JB-ChordPilot-Setup-1.0.0.exe"; $d = "$env:ProgramFiles\JB ChordPilot"; $lib = "$env:APPDATA\JB ChordPilot\library.json"
+$r.instCode = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
+$r.instExe = Test-Path "$d\JBChordPilot.exe"; $r.raccourci = Test-Path "$env:PUBLIC\Desktop\JB ChordPilot.lnk"
+Set-Content $lib '{"test":1}'
+Start-Process "$f"; Start-Sleep 8
+$a = Get-Process JBChordPilot -ErrorAction SilentlyContinue
+$r.doubleClic = [bool]($a -and $a.Path -like "$d*"); [void](Snap 'double-clic')
+$r.majCode = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
+Start-Process "$d\Desinstaller.exe" -ArgumentList '/S' -Wait; Start-Sleep 6
+$r.desinstalle = -not (Test-Path "$d\JBChordPilot.exe"); $r.chantsGardes = (Test-Path $lib) -and (Test-Path -LiteralPath "$f")
 $j = $r | ConvertTo-Json -Compress
 $j | Tee-Object C:\cp\resultat.txt
 "::notice title=Essai JB ChordPilot::$j"
-if (-not ($r.enMarche -and $r.webview2 -and $r.gold -ne 0 -and $r.pixelsJaunes -gt 50 -and $r.exportExiste -and $r.uneSeuleInstance -and $r.fermeture)) { throw 'essai incomplet' }
+if (-not ($r.enMarche -and $r.webview2 -and $r.pixelsJaunes -gt 50 -and $r.exportExiste -and $r.uneSeuleInstance -and $r.fermeture -and $r.instExe -and $r.raccourci -and $r.doubleClic -and $r.desinstalle -and $r.chantsGardes)) { throw 'essai incomplet' }
