@@ -198,6 +198,25 @@ func (a *app) saveLibrary(b []byte) error {
 	return writeAtomic(p, b)
 }
 
+func saveAudio(p string, r io.Reader) error {
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	f, err := os.Create(p + ".tmp")
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(f, r)
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		return os.Rename(p+".tmp", p)
+	}
+	os.Remove(p + ".tmp")
+	return err
+}
+
 func safeName(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r < 32 || strings.ContainsRune(`<>:"/\|?*`, r) {
@@ -354,11 +373,12 @@ func (a *app) teamStop() {
 }
 
 func static(w http.ResponseWriter, r *http.Request, name string) {
-	w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-cache")
-	if strings.HasSuffix(name, ".otf") {
-		w.Header().Set("Content-Type", "font/otf")
+	// jamais laissé au registre de Windows, qui peut se tromper de type
+	if t := map[string]string{".otf": "font/otf", ".js": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".json": "application/json", ".bin": "application/octet-stream"}[filepath.Ext(name)]; t != "" {
+		w.Header().Set("Content-Type", t)
 	}
 	sub, _ := fs.Sub(webFS, "web")
 	http.ServeFileFS(w, r, sub, name)
@@ -502,6 +522,30 @@ func (a *app) handler(host string) http.Handler {
 			return true, err
 		})
 	}
+	// le son des écoutes, gardé à côté de la bibliothèque
+	m.HandleFunc("/api/audio/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if r.Header.Get("X-Token") != a.token || len(id) < 6 || len(id) > 20 || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789") != "" {
+			http.Error(w, "refusé", 403)
+			return
+		}
+		p := filepath.Join(a.dir, "ecoutes", id+".son")
+		switch r.Method {
+		case "GET":
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Cache-Control", "no-store")
+			http.ServeFile(w, r, p)
+		case "PUT":
+			if err := saveAudio(p, http.MaxBytesReader(w, r.Body, 160<<20)); err != nil {
+				http.Error(w, err.Error(), 400)
+			}
+		case "DELETE":
+			os.Remove(p)
+		default:
+			http.Error(w, "refusé", 405)
+		}
+	})
+	m.HandleFunc("GET /ia/{f}", func(w http.ResponseWriter, r *http.Request) { static(w, r, "ia/"+r.PathValue("f")) })
 	m.HandleFunc("GET /{f}", func(w http.ResponseWriter, r *http.Request) { static(w, r, r.PathValue("f")) })
 	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { static(w, r, "app.html") })
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
