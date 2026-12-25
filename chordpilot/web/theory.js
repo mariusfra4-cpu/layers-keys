@@ -69,13 +69,19 @@ function moves(a,b,ca,cb,key,p){const from=a.R.filter(n=>!b.R.includes(n)),to=b.
 // ---- reconnaissance
 // Toutes les fondamentales et toutes les couleurs sont comparées. Une note jouée que le nom n'explique pas coûte très cher :
 // on préfère toujours le nom qui dit tout. S'il reste une note en trop, elle est donnée dans « x » et affichée.
-const QL=Object.keys(Q).map(q=>{const[,all,,,,o]=Q[q],opt=o||[7];return{q,all:new Set(all),need:all.filter(i=>i&&!opt.includes(i)&&!(i==7&&all.includes(8))),opt:opt.filter(i=>all.includes(i)&&!(i==7&&all.includes(8))),w:all.length*.12}});
+// m7♭13 n'est pas cherché : A F G C, c'est Fadd9/A ; avec E, c'est Fmaj9/A
+const QL=Object.keys(Q).filter(q=>q!='m7b13').map(q=>{const[,all,,,,o]=Q[q],opt=o||[7];return{q,all:new Set(all),need:all.filter(i=>i&&!opt.includes(i)&&!(i==7&&all.includes(8))),opt:opt.filter(i=>all.includes(i)&&!(i==7&&all.includes(8))),w:all.length*.12}});
 function detect(notes,key){if(notes.length<3)return null;const bass=mod(Math.min(...notes)-key),set=[...new Set(notes.map(n=>mod(n-key)))];if(set.length<2)return null;
  let best=null,bs=1e9;for(let r=0;r<12;r++){const iv=set.map(x=>mod(x-r)),has=new Set(iv);for(const t of QL){let s=t.w+(r==bass?0:has.has(0)?1.7:6);
    for(const i of iv)if(!t.all.has(i))s+=3;for(const i of t.need)if(!has.has(i))s+=3.6;for(const i of t.opt)if(!has.has(i))s+=.35;
    if(!has.has(7)&&!t.opt.includes(7)&&t.all.has(7)&&!t.all.has(8))s+=2;
    if(s<bs-.001){bs=s;best={d:DEG[r],q:t.q,b:r==bass?undefined:DEG[bass],x:iv.filter(i=>!t.all.has(i))}}}}
- if(set.length==2&&best.q!='5')return null;return best}
+ if(set.length==2&&best.q!='5')return null;return add9Bass(set,bass,best)||best}
+// un add9 posé sur une basse garde son nom : Fadd9/A, Fadd9/B♭. Sauf si la basse porte déjà un accord clair (Gm11, G9sus4, F9/E♭).
+function add9Bass(set,bass,o){if(set.length<4||set.length>5)return null;for(let r=0;r<12;r++)for(const[q,t]of[['add9',4],['madd9',3]]){const c=[0,2,t,7].map(i=>mod(r+i)),own=c.includes(bass);if(set.length!=(own?4:5)||!c.every(x=>set.includes(x))||r==bass)continue;
+  const weak=own?bass==mod(r+t)&&(o.q=='maj13'||o.b):o.x.length||o.b&&'mMs'.includes(Q[o.q][4])&&DEG[r]!=o.d||o.q=='11'&&o.b;if(weak)return{d:DEG[r],q,b:DEG[bass],x:[]}}return null}
+// ce qui a été retenu avec l'ancien nom est relu avec le bon
+const fixOld=s=>{const c=typeof s=='string'?parse(s):{};if(c.q!='m7b13'||c.b||!DEG.includes(c.d))return s;return str({d:DEG[mod(degSemi(c.d)+8)],q:'add9',b:c.d})};
 const heard=(c,key,p)=>cname(c,key,p)+(c.x?.length?' ('+c.x.map(i=>'+'+noteTxt(KEYS[mod(key+degSemi(c.d)+i)],p)).join(' ')+')':'');
 function matches(c,notes,key,noBass){if(notes.length<(noBass?2:3))return false;const r=degSemi(c.d),set=new Set(notes.map(n=>mod(n-key)));
  if(!Q[c.q][3].every(i=>set.has(mod(r+i))))return false;

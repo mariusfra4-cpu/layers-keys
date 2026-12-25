@@ -2,8 +2,8 @@
 // Jeu libre : chaque accord joué est retenu, la gamme est reconnue, la progression se garde.
 // D.free.hist : les accords, notés par rapport à Do ; HK : la gamme de chacun.
 const FR=()=>D.free||={auto:true,key:0,hist:[]},Hist=()=>FR().hist,progs=()=>D.progs||=[];let HK=[],lastRet=null,svh;
-const cleanProgs=a=>(Array.isArray(a)?a:[]).slice(0,300).map(q=>({n:txt(q?.n,60,'Progression'),t:'',mine:true,k:int(q?.k,0,11,0),c:(Array.isArray(q?.c)?q.c:[]).filter(okChord).slice(0,64)})).filter(q=>q.c.length>1);
-const cleanFree=f=>({auto:f?.auto!==false,key:int(f?.key,0,11,0),hist:(Array.isArray(f?.hist)?f.hist:[]).filter(okChord).slice(-300)});
+const cleanProgs=a=>(Array.isArray(a)?a:[]).slice(0,300).map(q=>({n:txt(q?.n,60,'Progression'),t:'',mine:true,k:int(q?.k,0,11,0),c:(Array.isArray(q?.c)?q.c:[]).filter(okChord).map(fixOld).slice(0,64)})).filter(q=>q.c.length>1);
+const cleanFree=f=>({auto:f?.auto!==false,key:int(f?.key,0,11,0),hist:(Array.isArray(f?.hist)?f.hist:[]).filter(okChord).map(fixOld).slice(-300)});
 const mvName=m=>m.mine?m.n:m.n+', '+m.t;
 function reKey(){const H=Hist();if(!FR().auto){HK=H.map(()=>FR().key);return}HK=keysOf(H);if(HK.length)free.key=FR().key=HK.at(-1)}
 // un accord qui se pose doigt après doigt, ou qui s'enrichit, compte pour un seul
