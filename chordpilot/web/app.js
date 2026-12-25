@@ -44,7 +44,9 @@ function step(k){if(mode!='live')return;if(k>0){const n=nx(ref());if(n)go(n,fals
  else{let s=L.s-1;while(s>=0&&!secs()[s].chords.length)s--;if(s>=0)go({s,rep:secs()[s].reps-1,pos:secs()[s].chords.length-1,queue:-1},false)}draw()}
 function toSec(i){if(!secs()[i]?.chords.length)return;if(L.queue==i||L.end||!L.hit&&L.pos==0)go({s:i,rep:0,pos:0,queue:-1},false);else L.queue=i;draw()}
 function toSong(k){const n=si+k;if(n<0||n>=prof().songs.length)return;const o=si;si=n;if(firstSec(0)<0){si=o;return toast('Ce chant n\'a pas encore d\'accords.')}sel=0;startLive()}
-function follow(n){if(L.end)return;const k=lkey(),nb=P().noBass,m=c=>c&&matches(c,n,k,nb),a=ref(),b=nx(a),c=b&&nx(b),A=ch(a),B=ch(b),C=ch(c);
+function follow(n){if(L.end)return;const k=lkey(),nb=P().noBass,a=ref(),b=nx(a),c=b&&nx(b),A=ch(a),B=ch(b),C=ch(c),
+ // le bon degré suffit : la couleur appartient au musicien. Si le degré revient juste à côté, la famille doit être la bonne.
+ own=x=>!nb&&got&&!got.x?.length&&got.d==x.d&&(got.b||got.d)==(x.b||x.d)&&(same(got,x)||'7s'.includes(Q[got.q][4])&&'7s'.includes(Q[x.q][4])&&[A,B,C].every(y=>!y||y===x||y.d!=x.d)),m=x=>x&&(matches(x,n,k,nb)||own(x));
  if(!L.hit&&m(A)){L.hit=true;lastAdv=performance.now();rel=false;return}
  // même accord deux fois de suite : il faut relâcher puis rejouer
  if(B&&same(A,B)&&L.hit&&(!rel||performance.now()-lastAdv<500))return;
@@ -82,20 +84,20 @@ function kbd(now,next,cn,cx,k){let a='',z='',i=0;const p=P();
  if(bl)z+=s;else{a+=s;i++}}return`<svg viewBox="0 0 1528 ${KH}">${KBDEF}<rect width="1528" height="${KH}" fill="#090706"/>${a}${z}<rect width="1528" height="11" fill="url(#ks)"/></svg>`}
 function keys(){const e=$('kb');if(e&&kbArg)e.innerHTML=kbd(...kbArg)}
 function path(W,H){const sc=secs()[L.s],k=lkey(),p=P(),all=sc.chords.map(parse),from=Math.max(0,Math.min(L.pos-2,all.length-8)),cs=all.slice(from,from+8);
- const z=Math.max(.74,Math.min(1.15,H/250)),lv=d=>{const x=degSemi(d),n=+d.slice(-1);return n+(d[0]=='b'?-.5:d[0]=='#'?.5:0)},Y=d=>H-40*z-(lv(d)-1)*(H-80*z)/6,X=i=>cs.length<2?W/2:95+i*(W-250)/(cs.length-1);let s='<defs><radialGradient id="gy" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#f7bf2a"/><stop offset="1" stop-color="#9a6206"/></radialGradient><radialGradient id="gg" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#d9dadd"/><stop offset=".45" stop-color="#8b8d92"/><stop offset="1" stop-color="#3e4045"/></radialGradient><radialGradient id="gd" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#0c0e11"/></radialGradient><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>';
+ const z=Math.max(.74,Math.min(1.15,H/250)),lv=d=>{const x=degSemi(d),n=+d.slice(-1);return n+(d[0]=='b'?-.5:d[0]=='#'?.5:0)},Y=d=>H-52*z-(lv(d)-1)*(H-92*z)/6,X=i=>cs.length<2?W/2:95+i*(W-250)/(cs.length-1);let s='<defs><radialGradient id="gy" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#f7bf2a"/><stop offset="1" stop-color="#9a6206"/></radialGradient><radialGradient id="gg" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#d9dadd"/><stop offset=".45" stop-color="#8b8d92"/><stop offset="1" stop-color="#3e4045"/></radialGradient><radialGradient id="gd" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#0c0e11"/></radialGradient><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>';
  for(let d=1;d<=7;d++)s+=`<path d="M50 ${Y(''+d)}H${W-20}" stroke="#22303a"/><text x="18" y="${Y(''+d)+6}" font-size="${Math.max(11,17*z)}" fill="#a5a6a9">${p.rom?ROM[d]:d}</text>`;
  const pt=cs.map((c,i)=>[X(i),Y(c.d)]);
  for(let i=0;i+1<cs.length;i++){const j=from+i;s+=`<path d="M${pt[i]}L${pt[i+1]}" stroke="${j==L.pos?'#62b5ff':j<L.pos?'#7c7d80':'#55575b'}" stroke-width="${j==L.pos?6:4}"/>`}
- const n=L.pos-from,al=tritone(cs[n+1],cs[n+2]);
- const nd=(x,y,r,c,fill,st,tc,dy)=>{r*=z;dy*=z;const t=degShort(c,p),fs=t.length>3?r*.68:t.length>2?r*.8:r;const fl={'#131416':'url(#gd)','#7c7d80':'url(#gg)','#f5bd1f':'url(#gy)'}[fill]||fill;return(st=='#f5bd1f'||st=='#62b5ff'?`<circle cx="${x}" cy="${y}" r="${r+3}" fill="${st}" opacity=".55" filter="url(#glow)"/>`:'')+`<circle cx="${x}" cy="${y}" r="${r}" fill="${fl}" stroke="${st}" stroke-width="3"/><text x="${x}" y="${y+fs*.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${tc}">${t}</text><text x="${x+r+10}" y="${y+dy}" font-size="${19*z}" font-weight="700" fill="#f1f0ec" stroke="#0a0d10" stroke-width="6" paint-order="stroke">${cname(c,k,p)}</text>`};
- if(al){const q=[X(n+1),Y(al.d)];s+=`<path d="M${pt[n]}L${q}L${pt[n+2]}" fill="none" stroke="#8b8d91" stroke-width="2.5" stroke-dasharray="7 8"/>`+nd(...q,22,al,'#131416','#8b8d91','#f1f0ec',29)}
+  const nd=(x,y,r,c,fill,st,tc,dy)=>{r*=z;dy*=z;const t=degShort(c,p),fs=t.length>3?r*.68:t.length>2?r*.8:r;const fl={'#131416':'url(#gd)','#7c7d80':'url(#gg)','#f5bd1f':'url(#gy)'}[fill]||fill;return(st=='#f5bd1f'||st=='#62b5ff'?`<circle cx="${x}" cy="${y}" r="${r+3}" fill="${st}" opacity=".55" filter="url(#glow)"/>`:'')+`<circle cx="${x}" cy="${y}" r="${r}" fill="${fl}" stroke="${st}" stroke-width="3"/><text x="${x}" y="${y+fs*.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${tc}">${t}</text><text x="${x+r+10}" y="${y+dy}" font-size="${19*z}" font-weight="700" fill="#f1f0ec" stroke="#0a0d10" stroke-width="6" paint-order="stroke">${cname(c,k,p)}</text>`};
  cs.forEach((c,i)=>{const j=from+i,[x,y]=pt[i],up=cs[i+1]&&pt[i+1][1]<y,dy=up?r=>r*.9+8:()=>-10;const a=j<L.pos?[26,'#7c7d80','#7c7d80','#131416']:j==L.pos?[37,L.hit?'#f5bd1f':'#131416','#f5bd1f',L.hit?'#17130a':'#f5bd1f']:j==L.pos+1?[31,'#131416','#62b5ff','#62b5ff']:[26,'#131416','#7c7d80','#f1f0ec'];s+=nd(x,y,a[0],c,a[1],a[2],a[3],dy(a[0]))});
- return[`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`,al]}
+ return`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
 const brand='<div class="brand"><svg><use href="#jb"/></svg><div><b>JB ChordPilot</b><span>by JB Praise</span></div></div>';
 const midiTxt=()=>midi.in.length?'Clavier : '+midi.in.join(', '):midi.busy.length?'Clavier occupé par un autre logiciel':'Branche ton clavier MIDI';
 const tabs=()=>`<button data-a="prep" class="${mode=='prep'?'on':''}">Préparer</button><button data-a="live" class="${mode=='live'?'on':''}">Live</button><button data-a="free" class="${mode=='free'?'on':''}">Jeu libre</button><button data-a="score" class="${mode=='score'?'on':''}">Partition</button>`;
 const topbar=x=>`${brand}${tabs()}<div class="f el m">${esc(midiTxt())}</div>${x}<button data-a="team">Groupe${team.on?' : '+team.n:''}</button><button data-a="set">Réglages</button>`;
-function liveState(){if(mode!='live'||!L)return{msg:'Le chef prépare le prochain chant'};const b=L.end?null:nx(ref()),sc=secs()[L.s];return{song:song().name,key:lkey(),section:sc.name,rep:L.rep,reps:sc.reps,chords:sc.chords,pos:L.pos,hit:L.hit,now:sc.chords[L.pos],next:b?secs()[b.s].chords[b.pos]:null,nextSection:b&&b.s!=L.s?secs()[b.s].name:''}}
+// dès que l'accord prévu est joué, on montre la couleur que le musicien a mise
+const nowC=()=>{const a=ch(ref());return L.hit&&got&&!got.x?.length&&got.d==a.d&&(got.b||got.d)==(a.b||a.d)?got:a};
+function liveState(){if(mode!='live'||!L)return{msg:'Le chef prépare le prochain chant'};const b=L.end?null:nx(ref()),sc=secs()[L.s];return{song:song().name,key:lkey(),section:sc.name,rep:L.rep,reps:sc.reps,chords:sc.chords,pos:L.pos,hit:L.hit,now:str(nowC()),next:b?secs()[b.s].chords[b.pos]:null,nextSection:b&&b.s!=L.s?secs()[b.s].name:''}}
 let lastPush='';function push(){const s=JSON.stringify(liveState());if(s!=lastPush){lastPush=s;api('POST','/api/live',JSON.parse(s)).catch(()=>{lastPush=''})}}
 function draw(){const p=P();kbArg=null;$('stage').hidden=!full;
  if(mode=='prep')drawPrep(p);else if(mode=='live')drawLive(p);else if(mode=='score')drawScore(p);else drawFree(p);
@@ -103,25 +105,25 @@ function draw(){const p=P();kbArg=null;$('stage').hidden=!full;
 function drawLive(p){const k=lkey(),sc=secs()[L.s],a=ref(),b=L.end?null:nx(a),A=ch(a),B=ch(b);let pv=null,va,vb;sc.chords.forEach((c,i)=>{pv=voice(parse(c),k,pv);if(i==L.pos)va=pv});vb=B&&voice(B,k,va);
  const mv=B&&moves(va,vb,A,B,k,p);
  $('top').innerHTML=topbar(`<button data-a="kd" aria-label="Descendre d'un demi-ton">− ½ ton</button><b>${keyName(k,p)}</b><button data-a="ku" aria-label="Monter d'un demi-ton">+ ½ ton</button><button class="pri" data-a="full">Mode scène</button>`);
- $('view').innerHTML=`<div class="live"><div class="trio"><div class="now"><div>${L.hit?'Tu joues':'À jouer'}</div><div class="d">${degHTML(A,p)}</div><b class="cn">${cname(A,k,p)}</b></div>
+ $('view').innerHTML=`<div class="live"><div class="trio"><div class="now"><div>${L.hit?'Tu joues':'À jouer'}</div><div class="d">${degHTML(nowC(),p)}</div><b class="cn">${cname(nowC(),k,p)}</b></div>
 <div class="nxt"><div>Accord suivant${b&&b.s!=L.s?' : '+esc(secs()[b.s].name):''}</div><div class="d">${B?degHTML(B,p):'Fin'}</div><b class="cn">${B?cname(B,k,p):''}</b></div>
 <div class="go">${mv?`<p class="m">Pour y aller</p><p><b>Main droite${mv.n>0?' : '+mv.n+(mv.n>1?' doigts bougent':' doigt bouge'):''}</b>${mv.rh.join(', ')}</p><p><b>Main gauche</b>${mv.lh}</p>`:'<p class="m">Dernier accord du chant</p>'}</div></div>
 <div class="r"><button data-a="sp" ${si?'':'disabled'} aria-label="Chant précédent">‹</button><b class="f el" style="font-size:20px">${esc(song().name)}</b><span class="m">${esc(sc.name)} ${L.loop?'en boucle':L.rep+1+'/'+sc.reps}</span><button data-a="loop" class="${L.loop?'on':''}">Boucler</button><button data-a="pv">Précédent</button><button data-a="nx">Suivant</button><button data-a="sn" ${si+1<prof().songs.length?'':'disabled'} aria-label="Chant suivant">›</button></div>
 <div class="secs">${secs().map((x,i)=>`<button data-sec="${i}" class="${i==L.s?'on':i==L.queue?'q':''}" ${x.chords.length?'':'disabled'}>${esc(x.name)}${i==L.queue?'<small>après cette partie</small>':''}</button>`).join('')}</div>
 <div class="path" id="path"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`;
- const e=$('path'),[sv,al]=path(e.clientWidth,e.clientHeight);e.innerHTML=sv+(al?`<span class="alt m">En pointillé : une autre route, ${degShort(al,p)} (${cname(al,k,p)})</span>`:'');
+ const e=$('path');e.innerHTML=path(e.clientWidth,e.clientHeight);
  kbArg=[[...va.L,...va.R],vb?[...vb.L,...vb.R]:[],A,B||A,k];keys()}
-function drawFree(p){const g=free.got,k=free.key,o=g?planned(g):null;
- if(Rec.on)return drawRec(p,g,o);
+function drawFree(p){const g=free.got,k=free.key;
+ if(Rec.on)return drawRec(p,g);
  $('top').innerHTML=topbar(`<label class="r">Tonalité <select id="fk"><option value="a" ${FR().auto?'selected':''}>Auto${Hist().length?' : '+keyName(k,p):''}</option>${KEYS.map((_,i)=>`<option value="${i}" ${!FR().auto&&i==k?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label>`);
- $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div>${recBar()}${histPanel(p)}${o?`<div class="sugs">${sugTxt(o,g,k,p)}</div>`:''}<div class="kbw"><div class="kb" id="kb"></div></div></div>`;
+ $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div>${recBar()}${histPanel(p)}<div class="kbw"><div class="kb" id="kb"></div></div></div>`;
  $('fk').onchange=e=>{const v=e.target.value;FR().auto=v=='a';if(v!='a')FR().key=free.key=+v;free.got=null;reKey();save();draw()};histBind();recBind();kbArg=[[],[],g,g,k];keys()}
 // pendant l'écriture : la partition reste en place, seul l'accord change
-function drawRec(p,g,o){const k=free.key,h=`<div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):''}</b><div class="go2">${o?`Ensuite <b>${degShort(o.x,p)}</b> ${cname(o.x,k,p)}`:''}</div>`;
+function drawRec(p,g){const k=free.key,h=`<div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):''}</b>`;
  if(!$('rnow')){$('top').innerHTML=topbar('<span>Tonalité <b id="rk"></b></span>');$('view').innerHTML=`<div class="live free recon"><div class="now" id="rnow"></div>${recBar()}<div class="paper f" id="paper"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`}
  $('rnow').innerHTML=h;$('rk').textContent=keyName(free.key,p);kbArg=[[],[],g,g,k];keys()}
 // un clic fait entendre l'accord ; deux clics, ou « Modifier l'accord », pour le changer
-let pick='',pickT=0;
+let pick='',pickT=0,gos=false;
 function clickChord(d){const[i,j]=d.split(',').map(Number),t=performance.now(),two=pick==d&&t-pickT<350;if(sel!=i)rec=null;sel=i;pick=j<0?'':d;pickT=t;if(j<0||two){rec=null;draw();return chordDlg(i,j)}draw();const a=song().sections[i].chords;ring(a[j],song().key,a[j-1])}
 function drawPrep(p){const s=song(),st=$('view').querySelector('.edit')?.scrollTop||0;
  $('top').innerHTML=topbar(`<button data-a="import">Ouvrir un fichier</button><button class="pri" data-a="share">Partager</button>`);
@@ -130,7 +132,7 @@ function drawPrep(p){const s=song(),st=$('view').querySelector('.edit')?.scrollT
 <div class="edit">${s?`<div class="r wrap"><h2 class="f el">${esc(s.name)}</h2><label class="r">Tonalité <select id="sk">${KEYS.map((_,i)=>`<option value="${i}" ${i==s.key?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label><button data-a="sedit">Modifier</button><button class="pri" data-a="live">Démarrer le live</button></div>
 ${s.sections.map((x,i)=>`<section class="sec ${i==sel?'sel':''}" data-pick="${i}"><div class="r"><h3>${esc(x.name)}</h3><span class="m f">${x.reps>1?'joué '+x.reps+' fois':'joué 1 fois'}</span><button data-rec="${i}" class="${rec?.i==i?'rec':''}">${rec?.i==i?'Arrêter':'Écrire en jouant'}</button><button data-se="${i}">Modifier</button></div><div class="chips">${x.chords.map((c,j)=>{const q=parse(c);const on=pick==i+','+j;return`<button class="chip ${on?'on':''}" data-c="${i},${j}"><b>${degShort(q,p)}</b><span>${cname(q,s.key,p)}</span></button>`}).join('')}<button class="chip add" data-c="${i},-1">Ajouter</button>${pick.startsWith(i+',')?`<button class="chipm" data-cm="${pick}">Modifier l'accord</button><button class="chipm" data-pa="${pick}">Accords de passage</button>`:''}</div>${rec?.i==i?'<p style="margin-top:10px">Joue tes accords au clavier : ils s\'écrivent ici.</p>':''}</section>`).join('')}
 <button data-a="secadd" style="margin-top:18px">Ajouter une partie</button>`:'<h2>Aucun chant</h2><p class="m">Ajoute ton premier chant à gauche.</p>'}</div>
-<div class="lib">${myProgs(p,s)}<h2>Progressions gospel</h2><p class="m">${s?.sections[sel]?'Clique pour ajouter à : '+esc(s.sections[sel].name):'Ajoute d\'abord une partie'}</p>${PROGS.map((q,i)=>`<button data-prog="${i}">${progTxt(q,p)}<small>${q.t}</small></button>`).join('')}</div>`;
+<div class="lib">${myProgs(p,s)}<button data-a="gos" class="gos">${gos?'Cacher les progressions gospel':'Voir les progressions gospel'}</button>${!gos?'':PROGS.map((q,i)=>`<button data-prog="${i}">${progTxt(q,p)}<small>${q.t}</small></button>`).join('')}</div>`;
  $('view').querySelector('.edit').scrollTop=st;
  $('pf').onchange=e=>{rec=null;D.active=e.target.value;si=sel=0;save();draw()};if(s)$('sk').onchange=e=>change(()=>s.key=+e.target.value)}
 const progTxt=(q,p)=>q.c.map(x=>{const c=parse(x);return degShort(c,p)+(!p.rom&&Q[c.q][4]=='m'&&!['2','3','6'].includes(c.d)?'m':'')}).join(' - ');
@@ -164,7 +166,7 @@ function settings(){const p=P(),t=(id,l,a,b)=>`<div class="set"><span>${l}</span
  dlg.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const s=b.dataset.t;p[s.slice(0,-1)]=s.at(-1)=='1';save();draw();settings()});$('mo').onchange=e=>{p.out=e.target.value;save();api('POST','/api/midi/out',p.out).catch(oops)}}
 function setFull(v){if(full==v)return;full=v;api('POST','/api/fullscreen',v).then(w=>{if(!w){if(v)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}}).catch(()=>{})}
 // ---------- Commandes ----------
-const ACT={prep(){rec=null;mode='prep';stopLive();draw()},live(){rec=null;if(mode!='live')startLive()},free(){rec=null;stopLive();mode='free';draw()},full(){setFull(!full);draw()},set:settings,team:()=>teamDlg(),nx:()=>step(1),pv:()=>step(-1),loop(){L.loop=!L.loop;draw()},ku(){L.shift++;draw()},kd(){L.shift--;draw()},sn:()=>toSong(1),sp:()=>toSong(-1),
+const ACT={gos(){gos=!gos;draw()},prep(){rec=null;mode='prep';stopLive();draw()},live(){rec=null;if(mode!='live')startLive()},free(){rec=null;stopLive();mode='free';draw()},full(){setFull(!full);draw()},set:settings,team:()=>teamDlg(),nx:()=>step(1),pv:()=>step(-1),loop(){L.loop=!L.loop;draw()},ku(){L.shift++;draw()},kd(){L.shift--;draw()},sn:()=>toSong(1),sp:()=>toSong(-1),
  import:()=>$('file').click(),share,
  pnew:()=>ask('Nouveau setup',[['n','Nom, par exemple « Culte du dimanche »','']],v=>{rec=null;change(()=>{const x={id:uid(),name:v.n,author:'',songs:[]};D.profiles.push(x);D.active=x.id;si=sel=0})}),
  pedit(){const p=prof();ask('Modifier le setup',[['n','Nom',p.name]],v=>change(()=>p.name=v.n),D.profiles.length>1?'<button type="button" class="warn" id="del">Supprimer</button>':'');if($('del'))$('del').onclick=()=>{close();rec=null;change(()=>{D.profiles.splice(D.profiles.indexOf(p),1);D.active=D.profiles[0].id;si=sel=0});toast('Setup supprimé. Ctrl+Z pour annuler.')}},
