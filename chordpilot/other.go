@@ -16,6 +16,7 @@ func setMidiOut(string) error { return nil }
 func setFullscreen(bool)      {}
 func hasWindow() bool         { return false }
 func focusWindow()            {}
+func evalWindow(string)       {}
 func runMidi(a *app) {
 	a.setMidi(midiState{In: []string{"Clavier test"}, Busy: []string{}, Outs: []string{}})
 }

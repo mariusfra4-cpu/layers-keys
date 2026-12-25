@@ -106,6 +106,9 @@ func onUI(f func(hwnd uintptr)) {
 
 func hasWindow() bool { wvMu.Lock(); defer wvMu.Unlock(); return wv != nil }
 
+// seulement pour l'essai automatique : fait jouer un script dans la vraie fenêtre
+func evalWindow(js string) { onUI(func(uintptr) { wv.Eval(js) }) }
+
 func focusWindow() {
 	onUI(func(h uintptr) {
 		if r, _, _ := pIsIconic.Call(h); r != 0 {

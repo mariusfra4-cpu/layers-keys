@@ -7,7 +7,6 @@ go build -trimpath -ldflags '-s -w -H=windowsgui' -o nsis\JBChordPilot.exe .; if
 $env:JBCP_TEST = '1'
 $exe = "$PSScriptRoot\nsis\JBChordPilot.exe"
 $r = [ordered]@{}
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333 --autoplay-policy=no-user-gesture-required'
 $p = Start-Process $exe -PassThru
 Start-Sleep 12
 $r.enMarche = -not $p.HasExited
@@ -31,7 +30,7 @@ do {
 } while ($gold -le 50 -and ((Get-Date) - $t0).TotalSeconds -lt 40)
 $r.attente = [int]((Get-Date) - $t0).TotalSeconds
 $r.pixelsJaunes = $gold
-$r.ecoute = "$(node essai\ecoute.mjs 2>&1)"; [void](Snap 'ecoute')
+$r.ecoute = "$(node essai\ecoute.mjs $u $inst.Token 2>&1)"; [void](Snap 'ecoute')
 $r.webview2 = [bool](Get-Process msedgewebview2 -ErrorAction SilentlyContinue)
 $r.midi = (Api GET '/api/midi' $null | ConvertTo-Json -Compress)
 Add-Type 'using System;using System.Runtime.InteropServices;public class W{[StructLayout(LayoutKind.Sequential)]public struct R{public int l,t,r,b;}[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);}'
@@ -50,7 +49,6 @@ $r.sansJeton = (Invoke-WebRequest "$u/api/library" -SkipHttpErrorCheck).StatusCo
 $r.encoreEnMarche = -not $p.HasExited
 [void]$p.CloseMainWindow(); Start-Sleep 3; $r.fermeture = $p.HasExited; if (-not $p.HasExited) { $p.Kill() }
 # l'installateur livré : installation, ouverture d'un fichier .jbpilot, mise à jour, désinstallation
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = ''
 $setup = "$PSScriptRoot\nsis\JB-ChordPilot-Setup-1.0.0.exe"; $d = "$env:ProgramFiles\JB ChordPilot"; $lib = "$env:APPDATA\JB ChordPilot\library.json"
 $r.instCode = (Start-Process $setup -ArgumentList '/S' -Wait -PassThru).ExitCode
 $r.instExe = Test-Path "$d\JBChordPilot.exe"; $r.raccourci = Test-Path "$env:PUBLIC\Desktop\JB ChordPilot.lnk"

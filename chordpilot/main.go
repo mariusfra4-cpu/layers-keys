@@ -513,6 +513,19 @@ func (a *app) handler(host string) http.Handler {
 		a.ui.serve(w, r, func() {})
 	})
 	if testMode {
+		var out string
+		api("POST /api/test/eval", func(r *http.Request) (any, error) {
+			var js string
+			err := json.NewDecoder(r.Body).Decode(&js)
+			evalWindow(js)
+			return true, err
+		})
+		api("POST /api/test/out", func(r *http.Request) (any, error) {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			return true, json.NewDecoder(r.Body).Decode(&out)
+		})
+		api("GET /api/test/out", func(r *http.Request) (any, error) { a.mu.Lock(); defer a.mu.Unlock(); return out, nil })
 		api("POST /api/test/midi", func(r *http.Request) (any, error) {
 			var n []int
 			err := json.NewDecoder(r.Body).Decode(&n)
