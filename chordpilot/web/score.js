@@ -28,6 +28,8 @@ function gather(N,ms){const E=[];let i=0;const T=k=>N[k].t,end=x=>x.t+x.d;
   // note écrasée : très courte, à un ou deux demi-tons de la note qu'elle décore
   for(const x of g.slice())if(g.length>1&&x.d<95*ms&&g.some(y=>y!=x&&y.t>=x.t+8*ms&&Math.abs(y.n-x.n)<=2&&y.d>2*x.d)){g=g.filter(y=>y!=x);gr.push(x.n)}
   E.push({te:g[0].t,n:g.map(x=>({n:x.n,e:end(x)})),a:[],g:gr,vel:Math.max(...g.map(x=>x.v))});i=j}
+ // doigts qui ne tombent pas tout à fait ensemble : un seul accord
+ for(let k=0;k+1<E.length;k++){const a=E[k],b=E[k+1];if(!a.a.length&&!b.a.length&&b.te-a.te<75*ms&&a.n.length+b.n.length>=3&&a.n.every(x=>x.e>b.te+120*ms)&&!b.n.some(x=>a.n.some(y=>y.n==x.n))){a.n.push(...b.n);a.n.sort((x,y)=>x.n-y.n);a.vel=Math.max(a.vel,b.vel);if(b.g?.length)(a.g||=[]).push(...b.g);E.splice(k+1,1);k--}}
  for(let k=0;k+1<E.length;k++){const a=E[k],b=E[k+1],dt=(b.te-a.te)/ms;if(a.n.length==1&&!a.a.length&&dt>20&&dt<120&&a.n[0].e-b.te<60*ms&&b.n.some(y=>Math.abs(y.n-a.n[0].n)<=2&&y.n!=a.n[0].n)&&(!k||(a.te-E[k-1].te)/ms>160)&&(k+2>=E.length||(E[k+2].te-b.te)/ms>160)){(b.g||=[]).unshift(a.n[0].n);E.splice(k,1)}}
  return E}
 // ---- 3. le rythme : chaque temps choisit sa grille (croches, doubles, triolets, sextolets, triples)

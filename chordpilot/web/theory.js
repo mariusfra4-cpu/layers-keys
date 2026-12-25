@@ -83,3 +83,24 @@ const same=(a,b)=>a.d==b.d&&(a.b||a.d)==(b.b||b.d)&&Q[a.q][4]==Q[b.q][4];
 // substitution tritonique : une dominante qui descend d'une quinte peut passer par le demi-ton au-dessus
 function tritone(c,after){if(!c||!after||c.b||Q[c.q][4]!='7'||mod(degSemi(c.d)-degSemi(after.d))!=7)return null;return{d:DEG[mod(degSemi(c.d)+6)],q:'13'}}
 const PROGS=[['2-5-1','Retour au 1','2:m9 5:13 1:maj9'],['5-1-4','Passage au 4','5:m9 1:13 4:maj9'],['7-3-6','Passage au 6','7:m7b5 3:7#5#9 6:m9'],['3-6-2','Passage au 2','3:m7b5 6:7b9 2:m9'],['3-6-2-5-1','Grand retour','3:m7 6:7#5#9 2:m9 5:13 1:6/9'],['1-6-2-5','Tourne','1:maj9 6:m9 2:m9 5:9sus'],['1-3-4-♯4-5','Montée gospel','1 1/3 4 #4:dim7 1/5'],['3-♭3-2-♭2-1','Descente chromatique','3:m7 b3:dim7 2:m9 b2:13 1:maj9'],['4-5-3-6','Adoration','4:maj9 5:13 3:m7 6:m9'],['6-4-1-5','Adoration simple','6:m7 4:maj7 1 5'],['4-4m-1','4 mineur','4 4:m6 1'],['4m-♭7-1','Retour par le ♭7','4:m9 b7:13 1:maj9'],['♭6-♭7-1','Victoire','b6 b7 1'],['1-4-1-5','Louange rapide','1:9 4:9 1:9 5:9']].map(([n,t,c])=>({n,t,c:c.split(' ')}));
+// un accord écrit à la main (« Fm7 », « E7#9#5 », « Ab/C », « Sibm9 ») redevient un accord que le guide comprend
+function readChord(t,key){const m=String(t).trim().replace(/♭/g,'b').replace(/♯/g,'#').match(/^(Sol|Do|R[eé]|Mi|Fa(?!dd|ug)|La|Si|[A-G])([#b]?)(.*?)(?:\/(Sol|Do|R[eé]|Mi|Fa(?!dd|ug)|La|Si|[A-G])([#b]?))?$/);if(!m)return null;
+ const pc=(l,a)=>{const i=LET.includes(l)?LET.indexOf(l):SOL.findIndex(x=>x.replace('é','e')==l.replace('é','e'));return mod(LPC[i]+(a=='#'?1:a=='b'?-1:0))},nq=x=>x.toLowerCase().replace(/[()\s]/g,'').replace(/^(min|-)/,'m').replace(/^mmaj/,'m_maj').replace(/^(δ|ma7)/,'maj7').replace('sus4','sus').replace(/^°/,'dim').replace(/^\+/,'aug').replace(/^ø7?/,'m7b5');
+ const raw=m[3].replace(/^M(?=7|9|13|$)/,'maj').replace('6/9','69'),w=nq(raw)=='maj'?'':nq(raw),q=Object.keys(Q).find(k=>nq(Q[k][0].replace(/♭/g,'b').replace(/♯/g,'#').replace('6/9','69'))==w);if(q===undefined)return null;
+ const r=mod(pc(m[1],m[2])-key),b=m[4]?mod(pc(m[4],m[5])-key):r;return{d:DEG[r],q,b:b==r?undefined:DEG[b]}}
+// accords de passage entre deux accords : [nom, style, accords]. « a » peut manquer.
+function passages(a,b){const t=degSemi(b.d),f=Q[b.q][4],mi='mho'.includes(f),D=n=>DEG[mod(t+n)],from=a?mod(t-degSemi(a.d)):-1,o=[],add=(n,s,...c)=>{c=c.filter(Boolean);if(!c.length||o.some(x=>x[2].join()==c.join()))return;const e=str(b),k=a&&str(a);if(c[0]==k||c.at(-1)==e||c.at(-1)==k&&c.length==1)return;o.push([n,s,c])};
+ const v=D(7),ii=D(2);
+ if(a&&from==5&&!'mho'.includes(Q[a.q][4]))add('Basse sur la tierce','Worship',a.d+'/'+DEG[mod(degSemi(a.d)+4)]);
+ if(a&&from==9&&!'mho'.includes(Q[a.q][4]))add('Descente de basse','Worship',D(10)+'/'+D(2));
+ add('2-5 qui prépare','Gospel',ii+(mi?':m7b5':':m9'),v+(mi?':7#5#9':':13'));
+ if(!mi)add('Suspendu, très doux','Worship',D(5)+'/'+v);
+ add('Dominante tendue','Gospel',v+(mi?':7#5#9':':13b9'));
+ add('Substitution tritonique','Gospel jazz',D(1)+':13');
+ add('2-5 avec triton','Gospel jazz',ii+(mi?':m7b5':':m9'),D(1)+':13');
+ add('Diminué qui monte','Gospel',D(11)+':dim7');
+ if(!mi)add('4 mineur, retour par le ♭7','Gospel',D(5)+':m9',D(10)+':13');
+ if(b.d=='1'&&!mi)add('Grand retour 3-6-2-5','Gospel','3:m7','6:7#5#9','2:m9','5:13');
+ add('Glissement par le haut','Gospel',D(1)+(b.q?':'+b.q:''));
+ add('Glissement par le bas','Gospel',D(11)+(b.q?':'+b.q:''));
+ return o}
