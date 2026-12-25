@@ -42,12 +42,14 @@ function spellStep(key,pc,step,p){const l=(LET.indexOf(KEYS[key][0])+step)%7;let
  // Do♭, Fa♭, Mi♯, Si♯ : seulement s'ils sont dans la gamme, sinon le nom simple
  if(x&&LPC.includes(pc)&&LPC[step%7]!=mod(pc-key))return noteTxt(KEYS[pc],p);return noteTxt(Math.abs(x)>1?KEYS[pc]:LET[l]+(x<0?'b':x>0?'#':''),p)}
 const degNote=(d,key,p)=>spellStep(key,mod(key+degSemi(d)),+d.slice(-1)-1,p);
-const cname=(c,key,p)=>degNote(c.d,key,p)+Q[c.q][0]+(c.b?'/'+degNote(c.b,key,p):'');
+const cname=(c,key,p)=>degNote(c.d,key,p)+Q[c.q][0]+(c.b?'/'+noteIn(mod(key+degSemi(c.b)),c,key,p):'');
 const keyName=(k,p)=>noteTxt(KEYS[k],p);
 function degTxt(d,q,p){const acc=d.length>1?pretty(d[0]):'';if(!p.rom)return acc+d.slice(-1);const r=ROM[+d.slice(-1)],f=Q[q][4];return acc+('moh'.includes(f)?r.toLowerCase():r)}
 // en romain, les minuscules disent déjà « mineur » : ii9 et non iim9
 function sufTxt(q,p){if(!p.rom)return Q[q][0];return{dim:'°',dim7:'°7',m7b5:'ø7',aug:'+'}[q]??(Q[q][4]=='m'?Q[q][0].slice(1):Q[q][0])}
-const bassTxt=(c,p)=>c.b?'/'+degTxt(c.b,'',p):'';
+// la basse s'écrit d'après l'accord : 6/♯1 (tierce du 6), jamais 6/♭2
+const bassDeg=c=>{const iv=mod(degSemi(c.b)-degSemi(c.d)),n=(+c.d.slice(-1)-1+STEP[iv])%7,x=mod(degSemi(c.b)-LPC[n]);return x==0?String(n+1):x==1?'#'+(n+1):x==11?'b'+(n+1):c.b};
+const bassTxt=(c,p)=>c.b?'/'+degTxt(bassDeg(c),'',p):'';
 const degShort=(c,p)=>degTxt(c.d,c.q,p)+bassTxt(c,p);
 const degHTML=(c,p)=>{const s=sufTxt(c.q,p);return degTxt(c.d,c.q,p)+(s?`<sup>${s}</sup>`:'')+bassTxt(c,p)};
 function noteIn(n,c,key,p){const r=degSemi(c.d),iv=mod(n-key-r);let st=STEP[iv];
@@ -104,3 +106,15 @@ function passages(a,b){const t=degSemi(b.d),f=Q[b.q][4],mi='mho'.includes(f),D=n
  add('Glissement par le haut','Gospel',D(1)+(b.q?':'+b.q:''));
  add('Glissement par le bas','Gospel',D(11)+(b.q?':'+b.q:''));
  return o}
+// ---- quelle gamme ? Un accord retenu est noté par rapport à Do ; relC() le relit dans une gamme.
+const shiftC=(s,k)=>{const c=parse(s),m=d=>DEG[mod(degSemi(d)-k)];return str({d:m(c.d),q:c.q,b:c.b&&m(c.b)})},relC=shiftC,absC=(s,k)=>shiftC(s,-k);
+// place naturelle de chaque famille d'accord dans une gamme gospel (0 à 11 demi-tons du 1)
+const FIT={M7:{0:3,5:3,8:.6,10:.6,1:.4},M:{0:3,5:2.6,7:2.4,8:.9,10:.9,3:.3},m:{2:3,9:3,4:2.6,7:1.1,5:1,11:.2},7:{7:3,0:1.7,2:1.2,4:1.5,9:1.8,11:.8,5:1.4,1:1,8:.6,10:1},s:{7:2.6,0:1,2:1,5:.6,9:.6},h:{11:2,4:1.3,2:1.2,6:1.2,9:.5},o:{6:1.1,1:1,8:1,11:1,3:1},'+':{7:1.2,0:.8,4:.8}};
+function fitKey(s,k){const c=parse(s),f=Q[c.q][4],F=f=='M'&&Q[c.q][1].includes(11)?FIT.M7:FIT[f];return F[mod(degSemi(c.d)-k)]??-1.5}
+function linkKey(a,b,k){const x=parse(a),y=parse(b),d=mod(degSemi(x.d)-k),e=mod(degSemi(y.d)-k),f=Q[x.q][4],g=Q[y.q][4],pc=x.b?mod(degSemi(x.b)-k):-1;let s=0;
+ if(e==0&&g=='M'&&(d==7&&'7s+M'.includes(f)||pc==7))s+=2.6;if(e==0&&g=='M'&&(d==1&&f=='7'||d==10&&'7M'.includes(f)||d==5&&f=='m'))s+=1.8;if(d==2&&f=='m'&&e==7&&'7s'.includes(g))s+=1.2;if(d==5&&f=='M'&&e==0&&g=='M')s+=.9;if(e==0&&f=='7'&&g=='7'&&d==5)s+=1.3;if(e==0&&d==6&&f=='o')s+=1.6;if(d==5&&e==6&&g=='o')s+=1.2;if(e==9&&g=='m'&&d==4&&f=='7')s+=1.2;return s}
+// la meilleure gamme pour chaque accord, en suivant toute la suite : un changement de ton doit se mériter
+function keysOf(H){if(!H.length)return[];let S=Array.from({length:12},(_,k)=>fitKey(H[0],k)*1.25+(parse(H[0]).d==DEG[k]&&'M7'.includes(Q[parse(H[0]).q][4])?1:0)),B=[];const J=7;for(let i=1;i<H.length;i++){const m=Math.max(...S),mi=S.indexOf(m),N=[],P=[];for(let k=0;k<12;k++){const st=S[k]+linkKey(H[i-1],H[i],k),mv=m-J;P[k]=st>=mv?k:mi;N[k]=Math.max(st,mv)+fitKey(H[i],k)}S=N;B.push(P)}
+ let k=S.indexOf(Math.max(...S));const o=[k];for(let i=B.length-1;i>=0;i--){k=B[i][k];o.unshift(k)}return o}
+// une suite qui tourne : renvoie [début, longueur] de la boucle à la fin de l'historique
+function loopOf(H){const n=H.length;for(let l=2;l<=16&&2*l<=n;l++){let i=0;while(i<l&&H[n-1-i]==H[n-1-l-i])i++;if(i<l)continue;let a=n-2*l;while(a>0&&H[a-1]==H[a-1+l])a--;return[a,l]}return null}

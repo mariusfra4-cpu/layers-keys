@@ -4,9 +4,10 @@ async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'X-Token':TOK
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
 const oops=e=>toast(e.message||String(e));
 // ---------- Bibliothèque ----------
-const demo=()=>({id:uid(),name:'Exemple',author:'JB Praise',songs:[
- {name:'Chant exemple',key:8,sections:[{name:'Couplet',reps:2,chords:['1:maj9','4:maj9','6:m9','5:9sus']},{name:'Refrain',reps:2,chords:['1:maj9','3:m7','6:7#5#9','2:m9','5:13','1:6/9']},{name:'Pont',reps:2,chords:['4:maj9','#4:dim7','1/5','6:7#5#9','2:m9','5:9sus']}]},
- {name:'Louange exemple',key:5,sections:[{name:'Couplet',reps:4,chords:['1:9','4:9','1:9','5:9']},{name:'Final',reps:1,chords:['b6','b7','1']}]}]});
+// Rien n'est proposé tant que le musicien n'a rien planifié : on commence vide.
+const vide=()=>({id:uid(),name:'Mon setup',author:'',songs:[]});
+// les deux chants d'exemple des premières installations, retirés seulement si personne n'y a touché
+const EX=['{"name":"Chant exemple","key":8,"sections":[{"name":"Couplet","reps":2,"chords":["1:maj9","4:maj9","6:m9","5:9sus"]},{"name":"Refrain","reps":2,"chords":["1:maj9","3:m7","6:7#5#9","2:m9","5:13","1:6/9"]},{"name":"Pont","reps":2,"chords":["4:maj9","#4:dim7","1/5","6:7#5#9","2:m9","5:9sus"]}]}','{"name":"Louange exemple","key":5,"sections":[{"name":"Couplet","reps":4,"chords":["1:9","4:9","1:9","5:9"]},{"name":"Final","reps":1,"chords":["b6","b7","1"]}]}'];
 let D={v:1,prefs:{fr:false,rom:false,noBass:false,name:'',out:''},active:'',profiles:[]},mode='prep',si=0,sel=0,undo=[];
 const P=()=>D.prefs,prof=()=>D.profiles.find(p=>p.id==D.active)||D.profiles[0],song=()=>prof().songs[si];
 let sv,dirty=false;function save(){dirty=true;clearTimeout(sv);sv=setTimeout(flush,350)}
@@ -59,7 +60,7 @@ function on(n){if(rec&&rec.c&&performance.now()-rec.t>260)commit();if(rec)rec.t=
 function off(n){held.delete(n);scoreNote(0,n);if(!ped&&n==low)low=null;if(!rec&&held.size>2&&performance.now()-lastOn<160){clearTimeout(tm);tm=setTimeout(think,45)}if(!held.size){rel=true;if(rec){clearTimeout(tm);think();commit()}}keys()}
 function think(){const n=sounding();if(!n.length)return;if(rec){const d=detect(n,song().key);if(d&&n.length>=rec.n){rec.c=d;rec.n=n.length}return}
  if(mode=='live'){const d=detect(n,lkey());if(d)got=d;follow(n);draw()}
- else if(mode=='free'){const d=detect(n,free.key);if(d){free.got=d;const h=free.hist.at(-1);if(!h||!same(h,d))free.hist.push(d);if(free.hist.length>12)free.hist.shift();draw()}}}
+ else if(mode=='free'){const d=detect(n,free.key);if(d){retain(d,n);const e=detect(n,free.key);free.got=e;draw()}}}
 function note([a,b,c,ts]){recNote(a,b,c,ts);const s=a&240;if(s==144&&c)on(b);else if(s==128||s==144){if(rec&&held.size==1&&held.has(b)&&tm){clearTimeout(tm);think()}off(b)}else if(s==176&&b==64){ped=c>=64;if(!ped&&low!==null&&!held.has(low))low=null}else if(s==176&&(b==120||b==123)){held.clear();low=null;rel=true;keys()}}
 // ---------- Dessin ----------
 const isB=n=>[1,3,6,8,10].includes(n%12);let kbArg=null;
@@ -110,17 +111,15 @@ function drawLive(p){const k=lkey(),sc=secs()[L.s],a=ref(),b=L.end?null:nx(a),A=
 <div class="path" id="path"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`;
  const e=$('path'),[sv,al]=path(e.clientWidth,e.clientHeight);e.innerHTML=sv+(al?`<span class="alt m">En pointillé : une autre route, ${degShort(al,p)} (${cname(al,k,p)})</span>`:'');
  kbArg=[[...va.L,...va.R],vb?[...vb.L,...vb.R]:[],A,B||A,k];keys()}
-function drawFree(p){const g=free.got,k=free.key,H=free.hist,o=[],seen=c=>o.some(y=>same(y.x,c));if(g)for(const q of PROGS)q.c.forEach((c,j)=>{const x=q.c[j+1]&&parse(q.c[j+1]);if(x&&same(parse(c),g)&&!seen(x))o.push({x,q})});
- const done=PROGS.filter(q=>q.c.length<=H.length&&q.c.every((c,i)=>same(parse(c),H[H.length-q.c.length+i]))).sort((a,b)=>b.c.length-a.c.length)[0],pn=q=>progTxt(q,p);
+function drawFree(p){const g=free.got,k=free.key,o=g?planned(g):null;
  if(Rec.on)return drawRec(p,g,o);
- $('top').innerHTML=topbar(`<label class="r">Tonalité <select id="fk">${KEYS.map((_,i)=>`<option value="${i}" ${i==k?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label>`);
- $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div>${recBar()}<div class="r wrap" style="min-height:44px">${H.map(c=>`<b>${degShort(c,p)}</b>`).join('<span class="m">→</span>')}</div>
-<div style="min-height:28px">${done?`<b style="color:#3ddc84">${esc(done.t)} : ${pn(done)}</b>`:''}</div><div class="f"><div class="m" style="margin-bottom:12px">${g?o.length?'Tu peux aller vers':'Pas de suite enregistrée pour cet accord':'Je te montre son degré et où aller ensuite.'}</div><div class="sug">${o.slice(0,5).map(y=>`<div style="padding:12px 20px;background:#24262a;border-radius:10px"><b style="font-size:34px;color:var(--b)">${degShort(y.x,p)}</b> <b style="font-size:24px">${cname(y.x,k,p)}</b><div class="m">${esc(y.q.t)}</div></div>`).join('')}</div></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`;
- $('fk').onchange=e=>{free={key:+e.target.value,got:null,hist:[]};draw()};recBind();kbArg=[[],[],g,g,k];keys()}
+ $('top').innerHTML=topbar(`<label class="r">Tonalité <select id="fk"><option value="a" ${FR().auto?'selected':''}>Auto${Hist().length?' : '+keyName(k,p):''}</option>${KEYS.map((_,i)=>`<option value="${i}" ${!FR().auto&&i==k?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label>`);
+ $('view').innerHTML=`<div class="live free"><div class="now"><div>Tu joues</div><div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):'Joue un accord'}</b></div>${recBar()}${histPanel(p)}${o?`<div class="sugs">${sugTxt(o,g,k,p)}</div>`:''}<div class="kbw"><div class="kb" id="kb"></div></div></div>`;
+ $('fk').onchange=e=>{const v=e.target.value;FR().auto=v=='a';if(v!='a')FR().key=free.key=+v;free.got=null;reKey();save();draw()};histBind();recBind();kbArg=[[],[],g,g,k];keys()}
 // pendant l'écriture : la partition reste en place, seul l'accord change
-function drawRec(p,g,o){const k=Rec.key,h=`<div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):''}</b><div class="go2">${o.length?`Tu peux aller vers <b>${degShort(o[0].x,p)}</b> ${cname(o[0].x,k,p)}`:''}</div>`;
- if(!$('rnow')){$('top').innerHTML=topbar(`<span>Tonalité <b>${keyName(k,p)}</b></span>`);$('view').innerHTML=`<div class="live free recon"><div class="now" id="rnow"></div>${recBar()}<div class="paper f" id="paper"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`}
- $('rnow').innerHTML=h;kbArg=[[],[],g,g,k];keys()}
+function drawRec(p,g,o){const k=free.key,h=`<div class="d">${g?degHTML(g,p):'–'}</div><b class="cn">${g?heard(g,k,p):''}</b><div class="go2">${o?`Ensuite <b>${degShort(o.x,p)}</b> ${cname(o.x,k,p)}`:''}</div>`;
+ if(!$('rnow')){$('top').innerHTML=topbar('<span>Tonalité <b id="rk"></b></span>');$('view').innerHTML=`<div class="live free recon"><div class="now" id="rnow"></div>${recBar()}<div class="paper f" id="paper"></div><div class="kbw"><div class="kb" id="kb"></div></div></div>`}
+ $('rnow').innerHTML=h;$('rk').textContent=keyName(free.key,p);kbArg=[[],[],g,g,k];keys()}
 // un clic fait entendre l'accord ; deux clics, ou « Modifier l'accord », pour le changer
 let pick='',pickT=0;
 function clickChord(d){const[i,j]=d.split(',').map(Number),t=performance.now(),two=pick==d&&t-pickT<350;if(sel!=i)rec=null;sel=i;pick=j<0?'':d;pickT=t;if(j<0||two){rec=null;draw();return chordDlg(i,j)}draw();const a=song().sections[i].chords;ring(a[j],song().key,a[j-1])}
@@ -131,7 +130,7 @@ function drawPrep(p){const s=song(),st=$('view').querySelector('.edit')?.scrollT
 <div class="edit">${s?`<div class="r wrap"><h2 class="f el">${esc(s.name)}</h2><label class="r">Tonalité <select id="sk">${KEYS.map((_,i)=>`<option value="${i}" ${i==s.key?'selected':''}>${keyName(i,p)}</option>`).join('')}</select></label><button data-a="sedit">Modifier</button><button class="pri" data-a="live">Démarrer le live</button></div>
 ${s.sections.map((x,i)=>`<section class="sec ${i==sel?'sel':''}" data-pick="${i}"><div class="r"><h3>${esc(x.name)}</h3><span class="m f">${x.reps>1?'joué '+x.reps+' fois':'joué 1 fois'}</span><button data-rec="${i}" class="${rec?.i==i?'rec':''}">${rec?.i==i?'Arrêter':'Écrire en jouant'}</button><button data-se="${i}">Modifier</button></div><div class="chips">${x.chords.map((c,j)=>{const q=parse(c);const on=pick==i+','+j;return`<button class="chip ${on?'on':''}" data-c="${i},${j}"><b>${degShort(q,p)}</b><span>${cname(q,s.key,p)}</span></button>`}).join('')}<button class="chip add" data-c="${i},-1">Ajouter</button>${pick.startsWith(i+',')?`<button class="chipm" data-cm="${pick}">Modifier l'accord</button><button class="chipm" data-pa="${pick}">Accords de passage</button>`:''}</div>${rec?.i==i?'<p style="margin-top:10px">Joue tes accords au clavier : ils s\'écrivent ici.</p>':''}</section>`).join('')}
 <button data-a="secadd" style="margin-top:18px">Ajouter une partie</button>`:'<h2>Aucun chant</h2><p class="m">Ajoute ton premier chant à gauche.</p>'}</div>
-<div class="lib"><h2>Progressions gospel</h2><p class="m">${s?.sections[sel]?'Clique pour ajouter à : '+esc(s.sections[sel].name):'Ajoute d\'abord une partie'}</p>${PROGS.map((q,i)=>`<button data-prog="${i}">${progTxt(q,p)}<small>${q.t}</small></button>`).join('')}</div>`;
+<div class="lib">${myProgs(p,s)}<h2>Progressions gospel</h2><p class="m">${s?.sections[sel]?'Clique pour ajouter à : '+esc(s.sections[sel].name):'Ajoute d\'abord une partie'}</p>${PROGS.map((q,i)=>`<button data-prog="${i}">${progTxt(q,p)}<small>${q.t}</small></button>`).join('')}</div>`;
  $('view').querySelector('.edit').scrollTop=st;
  $('pf').onchange=e=>{rec=null;D.active=e.target.value;si=sel=0;save();draw()};if(s)$('sk').onchange=e=>change(()=>s.key=+e.target.value)}
 const progTxt=(q,p)=>q.c.map(x=>{const c=parse(x);return degShort(c,p)+(!p.rom&&Q[c.q][4]=='m'&&!['2','3','6'].includes(c.d)?'m':'')}).join(' - ');
@@ -172,10 +171,10 @@ const ACT={prep(){rec=null;mode='prep';stopLive();draw()},live(){rec=null;if(mod
  sadd:()=>ask('Ajouter un chant',[['n','Titre','']],v=>{rec=null;change(()=>{prof().songs.push({name:v.n,key:0,sections:['Couplet','Refrain','Pont'].map(n=>({name:n,reps:1,chords:[]}))});si=prof().songs.length-1;sel=0})}),
  sedit(){const s=song();ask('Modifier le chant',[['n','Titre',s.name]],v=>change(()=>s.name=v.n),mvBtns);arrange(prof().songs,si,j=>{si=j;sel=0;rec=null})},
  secadd:()=>ask('Ajouter une partie',[['n','Nom','Tag']],v=>change(()=>{secs().push({name:v.n,reps:1,chords:[]});sel=secs().length-1}))};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-song],[data-sec],[data-c],[data-cm],[data-pa],[data-se],[data-rec],[data-prog],[data-pick]');if(!b||b.disabled||dlg.contains(b))return;const d=b.dataset;b.blur?.();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-song],[data-sec],[data-c],[data-cm],[data-pa],[data-se],[data-rec],[data-prog],[data-mp],[data-md],[data-pick]');if(!b||b.disabled||dlg.contains(b))return;const d=b.dataset;b.blur?.();
  if(d.a)ACT[d.a]();else if(d.song){rec=null;pick='';si=+d.song;sel=0;draw()}else if(d.sec)toSec(+d.sec);else if(d.pa)passDlg(...d.pa.split(',').map(Number));else if(d.cm){const[i,j]=d.cm.split(',').map(Number);rec=null;chordDlg(i,j)}else if(d.c)clickChord(d.c)
  else if(d.se){const i=+d.se,x=secs()[i];rec=null;ask('Modifier la partie',[['n','Nom',x.name],['r','Nombre de fois',x.reps,'n']],v=>change(()=>{x.name=v.n;x.reps=int(+v.r,1,32,1)}),mvBtns);arrange(secs(),i,j=>sel=j)}
- else if(d.rec){const i=+d.rec;commit();rec=rec?.i==i?null:{i,c:null,n:0,t:0};sel=i;draw()}else if(d.prog){const x=secs()?.[sel];if(!x)return toast('Ajoute d\'abord une partie.');change(()=>x.chords.push(...PROGS[+d.prog].c))}else if(d.pick&&sel!=+d.pick){sel=+d.pick;draw()}});
+ else if(d.rec){const i=+d.rec;commit();rec=rec?.i==i?null:{i,c:null,n:0,t:0};sel=i;draw()}else if(d.md)delProg(+d.md);else if(d.mp||d.prog){const x=secs()?.[sel];if(!x)return toast('Ajoute d\'abord une partie.');change(()=>x.chords.push(...(d.mp?progs()[+d.mp]:PROGS[+d.prog]).c))}else if(d.pick&&sel!=+d.pick){sel=+d.pick;draw()}});
 addEventListener('keydown',e=>{if(dlg.open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key;if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='z'){e.preventDefault();if(mode=='prep')back();else if(mode=='score')sBack();return}if(e.ctrlKey||e.altKey)return;
  if(mode=='score'&&k==' '){e.preventDefault();return ACT.play()}if(mode=='score'&&k=='Delete')return tech('x');if(k=='F11'){e.preventDefault();if(mode=='live')ACT.full()}else if(k=='Escape'&&full)ACT.full();else if(mode=='live'){
  // une pédale Bluetooth tourne-page envoie PageDown et PageUp
@@ -185,6 +184,6 @@ addEventListener('resize',()=>{if((mode=='live'||mode=='score')&&!dlg.open)draw(
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.size>8<<20?toast('Fichier trop gros'):receive(await f.text())});
 addEventListener('pagehide',()=>{if(dirty)fetch('/api/library',{method:'PUT',headers:{'X-Token':TOKEN},body:JSON.stringify(D),keepalive:true})});
 function link(){const es=new EventSource('/api/events?k='+TOKEN);es.onmessage=e=>{const m=JSON.parse(e.data);if(m.t=='n')note(m.v);else if(m.t=='midi'){midi=m.v;held.clear();low=null;draw()}else if(m.t=='open')pending();else if(m.t=='team'){team.n=m.v;if($('tn'))$('tn').textContent=m.v;const b=document.querySelector('#top [data-a=team]');if(b&&team.on)b.textContent='Groupe : '+m.v}}}
-(async()=>{try{const x=await api('GET','/api/library');if(x&&Array.isArray(x.profiles)&&x.profiles.length){D={v:1,prefs:{...D.prefs,...x.prefs},active:x.active,profiles:x.profiles.map(clean),scores:(Array.isArray(x.scores)?x.scores:[]).map(okScore).filter(Boolean)}}}catch(e){oops(e)}
- if(!D.profiles.length)D.profiles=[demo()];if(!D.profiles.some(p=>p.id==D.active))D.active=D.profiles[0].id;
+(async()=>{if(document.readyState=='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));try{const x=await api('GET','/api/library');if(x&&Array.isArray(x.profiles)&&x.profiles.length){D={v:1,prefs:{...D.prefs,...x.prefs},active:x.active,profiles:x.profiles.map(clean),scores:(Array.isArray(x.scores)?x.scores:[]).map(okScore).filter(Boolean),progs:cleanProgs(x.progs),free:cleanFree(x.free)};free.key=D.free.key;reKey()}}catch(e){oops(e)}
+ if(!D.profiles.length)D.profiles=[vide()];for(const q of D.profiles)q.songs=q.songs.filter(x=>!EX.includes(JSON.stringify(x)));if(!D.profiles.some(p=>p.id==D.active))D.active=D.profiles[0].id;
  if(D.prefs.out)api('POST','/api/midi/out',D.prefs.out).catch(()=>{});try{midi=await api('GET','/api/midi')}catch{}draw();link();pending()})();
