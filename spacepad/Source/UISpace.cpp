@@ -242,7 +242,8 @@ void KeyRing::paintKey (juce::Graphics& g, int i, bool sel, bool active, bool ho
     juce::Colour txt;
     if (sel && active)
     {
-        softGlow (g, kc, btn * 0.9f, btn * 2.0f, theme::accent.withAlpha (0.5f));
+        softGlow (g, kc, btn * 0.9f, btn * 2.7f, theme::violet.withAlpha (0.35f));
+        softGlow (g, kc, btn * 0.9f, btn * 2.1f, theme::accent.withAlpha (0.6f));
         juce::ColourGradient kg (juce::Colours::white, kc.x - btn * 0.3f, kc.y - btn * 0.5f, theme::accent.darker (0.9f), kc.x + btn, kc.y + btn, true);
         kg.addColour (0.5, theme::accent);
         g.setGradientFill (kg);
@@ -253,12 +254,18 @@ void KeyRing::paintKey (juce::Graphics& g, int i, bool sel, bool active, bool ho
     }
     else
     {
-        softGlow (g, kc.translated (0, 6 * s), btn * 0.8f, btn * 1.45f, juce::Colours::black.withAlpha (0.5f));
+        // éclat de galaxie derrière chaque touche (bleu et violet en alternance), discret
+        const auto halo = (i % 2 == 0 ? theme::accent : theme::violet);
+        softGlow (g, kc, btn * 0.85f, btn * 2.1f, halo.withAlpha (hov ? 0.5f : 0.36f));
+        softGlow (g, kc.translated (0, 5 * s), btn * 0.8f, btn * 1.3f, juce::Colours::black.withAlpha (0.35f));
         juce::ColourGradient kg (juce::Colour (hov ? 0xf04a5878 : 0xf03a4560), kc.x - btn * 0.3f, kc.y - btn * 0.5f, juce::Colour (0xf0151b2b), kc.x + btn, kc.y + btn, true);
         g.setGradientFill (kg);
         g.fillEllipse (kr);
-        g.setColour (sel ? theme::accent : juce::Colours::white.withAlpha (0.16f));
-        g.drawEllipse (kr.reduced (0.5f), sel ? 2.0f : 1.0f);
+        // bord éclairé par la galaxie : plus lumineux du côté du centre
+        juce::ColourGradient rim (halo.withAlpha (0.75f), c.x, c.y, juce::Colours::white.withAlpha (0.10f), kc.x + (kc.x - c.x) * 0.25f, kc.y + (kc.y - c.y) * 0.25f, false);
+        g.setGradientFill (rim);
+        g.drawEllipse (kr.reduced (0.75f), 1.5f);
+        if (sel) { g.setColour (theme::accent); g.drawEllipse (kr.reduced (0.5f), 2.0f); }
         txt = sel ? theme::accentLight : juce::Colour (0xffdfe6f5);
     }
     const auto name = keyText (i);

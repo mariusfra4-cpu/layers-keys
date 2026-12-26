@@ -437,7 +437,6 @@ void MainView::timerCallback()
         }
         if (tick % 3 == 0) fxPanel.tick();
         if (tick % 2 == 0) header.repaint();
-        repaint (getLocalBounds().removeFromBottom (40));
     }
 }
 
@@ -458,7 +457,7 @@ void MainView::resized()
     gear.setBounds (top.getRight() - 64, top.getY() + 18, 48, 48);
     stageBtn.setBounds (top.getRight() - 120, top.getY() + 18, 48, 48);
     masterBar.setBounds (top.getRight() - 440, top.getY() + 20, 180, 46);     // à gauche du vumètre
-    r.removeFromBottom (38);
+    r.removeFromBottom (6);
     library.setVisible (leftOpen);
     fxPanel.setVisible (rightOpen);
     if (leftOpen) library.setBounds (r.removeFromLeft (370));
@@ -520,9 +519,6 @@ void MainView::paint (juce::Graphics& g)
     g.setGradientFill (juce::ColourGradient (theme::chassisTop, ch.getX(), ch.getY(), theme::chassisBottom, ch.getX(), ch.getBottom(), false));
     g.fillRoundedRectangle (ch.reduced (2), 24.0f);
 
-    auto ft = juce::Rectangle<float> (18, (float) getHeight() - 12 - 38, (float) getWidth() - 36, 38);
-    g.setColour (theme::line);
-    g.drawLine (ft.getX(), ft.getY(), ft.getRight(), ft.getY());
 }
 
 void MainView::paintOverChildren (juce::Graphics& g)
@@ -552,27 +548,6 @@ void MainView::paintOverChildren (juce::Graphics& g)
         return;
     }
     if (scan || settings || stage || task || licenceView) return;
-    auto ft = juce::Rectangle<float> (40, (float) getHeight() - 12 - 38, (float) getWidth() - 80, 38);
-    const bool midi = juce::Time::getMillisecondCounter() < midiFlashUntil;
-    auto dot = juce::Rectangle<float> (ft.getX(), ft.getCentreY() - 4, 8, 8);
-    if (midi) softGlow (g, dot.getCentre(), 3, 10, theme::green.withAlpha (0.6f));
-    g.setColour (midi ? theme::green : theme::muted.withAlpha (0.5f));
-    g.fillEllipse (dot);
-    g.setColour (theme::muted);
-    g.setFont (theme::ui (12.0f));
-    const auto us = uiSettings();
-    static const char* nn[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
-    auto nt = [] (int n) { return juce::String (nn[n % 12]) + juce::String (n / 12 - 1); };
-    const juce::String midiTxt = us.midiKeyMode == 0 ? L ("MIDI \xc2\xb7 zone de tonalit\xc3\xa9 ", "MIDI \xc2\xb7 key zone ", "MIDI \xc2\xb7 zona de tonalidad ") + nt (us.zoneLow) + U ("\xe2\x80\x93") + nt (us.zoneLow + 11)
-                               : us.midiKeyMode == 1 ? L ("MIDI \xc2\xb7 les notes ne changent pas la tonalit\xc3\xa9", "MIDI \xc2\xb7 notes don't change the key", "MIDI \xc2\xb7 las notas no cambian la tonalidad")
-                                                     : L ("MIDI \xc2\xb7 chaque note choisit la tonalit\xc3\xa9", "MIDI \xc2\xb7 every note picks the key", "MIDI \xc2\xb7 cada nota elige la tonalidad");
-    g.drawText (midiTxt, ft.withTrimmedLeft (16), juce::Justification::centredLeft);
-    auto tf = theme::logo (11.5f); tf.setExtraKerningFactor (0.3f);   // le nom SPACEPAD : police d'origine
-    g.setFont (tf);
-    g.setColour (theme::text.withAlpha (0.75f));
-    g.drawText (U ("SPACEPAD \xc2\xb7 BY JB PRAISE"), ft, juce::Justification::centred);
-    g.setFont (theme::ui (12.0f));
-    g.setColour (theme::muted);
-    g.drawText ("v" + juce::String (JucePlugin_VersionString), ft, juce::Justification::centredRight);
+    // pas de barre en bas : l'interface reste simple
 }
 }

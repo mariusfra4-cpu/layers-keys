@@ -354,7 +354,9 @@ void Header::paint (juce::Graphics& g)
     g.drawText ("BY JB PRAISE", juce::Rectangle<float> (30, 52, 240, 16), juce::Justification::centredLeft);
 
     // écran
-    auto lcd = juce::Rectangle<float> (300, 16, r.getWidth() - 300 - 460, 52);
+    // la librairie au milieu de la fenêtre (entre le logo et le volume général)
+    const float cx = r.getCentreX(), half = juce::jmax (150.0f, juce::jmin (cx - 300.0f, r.getRight() - 470.0f - cx));
+    auto lcd = juce::Rectangle<float> (cx - half, 16, 2 * half, 52);
     insetBox (g, lcd, 14.0f, theme::lcd);
     lcdArea = lcd;
     // ‹ › : librairie précédente / suivante (on peut aussi glisser ou tourner la molette sur l'écran)

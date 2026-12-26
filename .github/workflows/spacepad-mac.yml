@@ -113,6 +113,8 @@ jobs:
           python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
           python3 spacepad/tools/padgen/padgen.py "/tmp/in/Spacepad Pads" --factory 2>&1 | tee /tmp/splogs/05_pads.txt
           test "$(find "/tmp/in/Spacepad Pads" -name '*.ogg' | wc -l | tr -d ' ')" = 288
+          python3 -m pip install --quiet --break-system-packages scipy 2>/dev/null || python3 -m pip install --quiet scipy
+          python3 spacepad/tools/crowdgen/crowdgen.py /tmp/in 2>&1 | tee /tmp/splogs/05b_crowds.txt
           if [ "$EDITION" = perso ]; then
             [ "${{ github.event.repository.private }}" = true ] || { echo "édition perso : seulement dans un dépôt privé"; exit 1; }
             spacepad/tools/perso_merge.sh /tmp/in 2>&1 | tee /tmp/splogs/05_perso.txt

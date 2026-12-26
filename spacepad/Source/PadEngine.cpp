@@ -213,6 +213,27 @@ void computeLoopPoints (SampleData& d)
         d.loopStart = 0;
         d.loopEnd = L - d.loopXfade;
     };
+    // son préparé pour tourner sans fin (pads et crowds Spacepad) : ses 3 dernières secondes reprennent
+    // exactement le début. On boucle alors sur tout le son, sans jamais chercher de « partie pleine ».
+    {
+        const int X = (int) (3.0 * sr);
+        if (L > 4 * X)
+        {
+            double ab = 0, aa = 0, bb = 0;
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                const float* p = d.buffer.getReadPointer (ch);
+                for (int i = 0; i < X; i += 7) { const double a = p[i], b = p[L - X + i]; ab += a * b; aa += a * a; bb += b * b; }
+            }
+            if (aa > 1e-9 && bb > 1e-9 && ab / std::sqrt (aa * bb) > 0.85)    // un son ordinaire est à ~0 ; la compression Vorbis laisse ~0,94-0,99
+            {
+                d.loopStart = 0;
+                d.loopXfade = X;
+                d.loopEnd = L - X;
+                return;
+            }
+        }
+    }
     const int W = juce::jmax (64, (int) (0.05 * sr));
     const int nw = L / W;
     if (L < (int) (1.5 * sr) || nw < 12) { fallback(); return; }
