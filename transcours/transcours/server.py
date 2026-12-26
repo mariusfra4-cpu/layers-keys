@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 WORK_FILES = {
     "francais.vtt", "original.vtt", "francais.srt", "original.srt", "transcription_fr.txt",
-    "apercu.mp4", "voix_homme.m4a", "voix_femme.m4a",
+    "apercu.mp4", "voix_homme.m4a", "voix_femme.m4a", "fond.m4a",
 }
 
 

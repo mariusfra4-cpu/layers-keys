@@ -37,7 +37,8 @@ QUALITIES = {
 DEFAULT_SETTINGS = {
     "voice": "homme",
     "quality": "equilibre",
-    "original_volume": 0.25,  # son d'origine (piano, musique…) PENDANT que la voix française parle ; plein volume sinon
+    "original_volume": 0.45,  # piano, musique… PENDANT que la voix française parle ; plein volume sinon
+    "remove_voice": True,  # retire la voix de l'intervenant du son d'origine (garde la musique)
     "use_gpu": False,
     "cpu_share": "moitie",  # « moitie » ou « max » des cœurs du processeur
 }
@@ -91,7 +92,7 @@ def save_settings(new: dict) -> dict:
                 v = min(1.0, max(0.0, float(v)))
             except (TypeError, ValueError):
                 continue
-        if k == "use_gpu":
+        if k in ("use_gpu", "remove_voice"):
             v = bool(v)
         if k == "cpu_share" and v not in ("moitie", "max"):
             continue

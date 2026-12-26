@@ -10,8 +10,8 @@ let searchQuery = "";
 let player = null;         // lecteur ouvert
 
 const TINTS = ["#2A3140", "#33283A", "#24352F", "#3A3125", "#2B2F3F", "#3A2A2A", "#263238", "#352B3D"];
-const STAGE_LABELS = { preparation: "Préparation", transcription: "Transcription", traduction: "Traduction", voix: "Voix française", "sous-titres": "Sous-titres" };
-const STEP_ORDER = ["transcription", "traduction", "voix", "sous-titres"];
+const STAGE_LABELS = { preparation: "Préparation", isolation: "Isolation de la voix", transcription: "Transcription", traduction: "Traduction", voix: "Voix française", fond: "Retrait de sa voix", "sous-titres": "Sous-titres" };
+const STEP_ORDER = ["isolation", "transcription", "traduction", "voix", "fond", "sous-titres"];
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -169,10 +169,10 @@ function queueHtml() {
     const idx = STEP_ORDER.indexOf(cur.stage);
     const steps = STEP_ORDER.map((st, i) => {
       let pct = 0, label = "En attente", color = "var(--dim)";
-      if (idx > i || (cur.stage === "sous-titres" && i < 3)) { pct = 100; label = "Terminé"; color = "var(--lime)"; }
+      if (idx > i || (cur.stage === "sous-titres" && i < STEP_ORDER.length - 1)) { pct = 100; label = "Terminé"; color = "var(--lime)"; }
       if (cur.stage === st) { pct = Math.round((cur.progress || 0) * 100); label = `${pct} %`; color = "var(--text)"; }
       if (cur.stage === "preparation" && i === 0) { label = "Préparation…"; color = "var(--text)"; }
-      if (st === "voix" && cur.lang === "fr") { pct = 100; label = "Déjà en français"; }
+      if ((st === "voix" || st === "fond") && cur.lang === "fr") { pct = 100; label = "Déjà en français"; }
       return `<div class="step"><div class="bar"><i style="width:${pct}%"></i></div><b>${STAGE_LABELS[st]}</b><span style="color:${color}">${label}</span></div>`;
     }).join("");
     body = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -397,11 +397,16 @@ class Player {
   }
 
   setupFrAudio() {
-    if (this.fr) { this.fr.pause(); this.fr.src = ""; }
+    for (const a of [this.fr, this.bg]) if (a) { a.pause(); a.src = ""; }
     this.fr = null;
+    this.bg = null;
     if (this.item.voice_file) {
       this.fr = new Audio(`/media/${this.id}/${this.item.voice_file}`);
       this.fr.preload = "auto";
+      if (this.item.fond_file) {  // son d'origine sans la voix de l'intervenant
+        this.bg = new Audio(`/media/${this.id}/${this.item.fond_file}`);
+        this.bg.preload = "auto";
+      }
     } else if (this.audioMode !== "orig") {
       this.audioMode = "orig";
     }
@@ -429,15 +434,18 @@ class Player {
   }
 
   frActive() { return this.fr && this.audioMode !== "orig"; }
+  /* en mode « Voix française », on joue le fond sans sa voix à la place du son de la vidéo */
+  bgActive() { return this.bg && this.audioMode === "fr"; }
 
   applyAudio() {
     const v = this.video;
     if (!v) return;
-    v.muted = false;
+    v.muted = !!this.bgActive();
     if (this.fr) this.fr.volume = this.userVol();
     if (!this.frActive() && this.fr) this.fr.pause();
+    if (!this.bgActive() && this.bg) this.bg.pause();
     this.duck(true);
-    const badges = { fr: "Doublage français · piano et musique conservés", orig: this.item.lang === "fr" ? "Audio original (français)" : "Audio original", mix: "Français + original en fond" };
+    const badges = { fr: this.bg ? "Voix française seule · piano et musique conservés" : "Doublage français · piano et musique conservés", orig: this.item.lang === "fr" ? "Audio original (français)" : "Audio original", mix: "Français + original en fond" };
     $("#badge").textContent = badges[this.audioMode];
     this.sync(true);
   }
@@ -460,7 +468,7 @@ class Player {
   duck(instant) {
     const v = this.video;
     if (!v) return;
-    const floor = state ? state.settings.original_volume : 0.25;
+    const floor = state ? state.settings.original_volume : 0.45;
     let target = 1;
     if (this.frActive()) {
       if (this.audioMode === "mix") target = Math.max(floor, 0.6);
@@ -470,24 +478,29 @@ class Player {
     // baisse rapide quand la voix commence, remontée douce quand elle se tait
     this.gain = instant ? target : g + (target - g) * (target < g ? 0.5 : 0.18);
     if (Math.abs(this.gain - target) < 0.01) this.gain = target;
-    v.volume = Math.min(1, Math.max(0, this.userVol() * this.gain));
+    const vol = Math.min(1, Math.max(0, this.userVol() * this.gain));
+    if (this.bgActive()) this.bg.volume = vol; else v.volume = vol;
   }
 
   /* garde la voix française calée sur l'image */
   sync(force) {
-    const v = this.video, fr = this.fr;
-    if (!fr || !v) return;
-    if (!this.frActive() || v.paused || v.seeking || v.readyState < 3) {
-      if (!fr.paused) fr.pause();
-      if (force && this.frActive()) { try { fr.currentTime = v.currentTime; } catch (e) {} }
+    this.syncTrack(this.fr, this.frActive(), force, 0.25);
+    this.syncTrack(this.bg, this.bgActive(), force, 0.12);
+  }
+  syncTrack(a, active, force, tol) {
+    const v = this.video;
+    if (!a || !v) return;
+    if (!active || v.paused || v.seeking || v.readyState < 3) {
+      if (!a.paused) a.pause();
+      if (force && active) { try { a.currentTime = v.currentTime; } catch (e) {} }
       return;
     }
-    fr.playbackRate = v.playbackRate;
-    if (fr.duration && v.currentTime >= fr.duration) { fr.pause(); return; }
-    if (force || Math.abs(fr.currentTime - v.currentTime) > 0.25) {
-      try { fr.currentTime = v.currentTime; } catch (e) {}
+    a.playbackRate = v.playbackRate;
+    if (a.duration && v.currentTime >= a.duration) { a.pause(); return; }
+    if (force || Math.abs(a.currentTime - v.currentTime) > tol) {
+      try { a.currentTime = v.currentTime; } catch (e) {}
     }
-    if (fr.paused) fr.play().catch(() => {});
+    if (a.paused) a.play().catch(() => {});
   }
 
   tick() {
@@ -586,7 +599,7 @@ class Player {
   update() {
     const it = state.items.find((i) => i.id === this.id);
     if (!it) { location.hash = "#/"; return; }
-    const changedVoice = it.voice_file !== this.item.voice_file;
+    const changedVoice = it.voice_file !== this.item.voice_file || it.fond_file !== this.item.fond_file;
     const changed = JSON.stringify(it) !== JSON.stringify(this.item);
     this.item = it;
     if (changedVoice) { this.setupFrAudio(); this.drawSegs(); this.load(); }
@@ -597,7 +610,7 @@ class Player {
     clearInterval(this.timer);
     clearInterval(this.duckTimer);
     document.removeEventListener("keydown", this.onKey);
-    if (this.fr) { this.fr.pause(); this.fr.src = ""; }
+    for (const a of [this.fr, this.bg]) if (a) { a.pause(); a.src = ""; }
     if (this.video) { this.video.pause(); this.video.removeAttribute("src"); this.video.load(); }
     libBuilt = false;
   }
@@ -614,6 +627,7 @@ $("#open-settings").addEventListener("click", () => {
   document.querySelectorAll('input[name="cpu"]').forEach((r) => { r.checked = r.value === s.cpu_share; });
   $("#set-gpu").checked = !!s.use_gpu;
   $("#set-orig").value = s.original_volume;
+  $("#set-remove").checked = s.remove_voice !== false;
   $("#settings").showModal();
 });
 $("#save-settings").addEventListener("click", async (e) => {
@@ -621,7 +635,7 @@ $("#save-settings").addEventListener("click", async (e) => {
   const pick = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
   await api("/api/settings", {
     voice: pick("voice"), quality: pick("quality"), cpu_share: pick("cpu"),
-    use_gpu: $("#set-gpu").checked, original_volume: parseFloat($("#set-orig").value),
+    use_gpu: $("#set-gpu").checked, remove_voice: $("#set-remove").checked, original_volume: parseFloat($("#set-orig").value),
   });
   $("#settings").close();
   toast("Réglages enregistrés");

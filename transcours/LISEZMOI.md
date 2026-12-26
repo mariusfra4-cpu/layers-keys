@@ -42,11 +42,17 @@ Dans le lecteur :
 
 **Exporter** crée une vraie vidéo MP4 dans un dossier `Transcours (français)` à côté de ta vidéo d'origine. Elle contient la voix française, la voix originale et les sous-titres, et se lit avec VLC, ton téléphone ou ta télé.
 
-## Le piano et la musique sont conservés
+## On n'entend plus la voix de l'intervenant, le piano reste
 
-Le son d'origine n'est jamais coupé. Dès que la voix française se tait, quand le prof joue une démonstration par exemple, le piano revient **à plein volume**, exactement comme dans la vidéo d'origine. Il baisse seulement pendant que la voix française parle, pour qu'on la comprenne bien.
+Transcours sépare la voix de l'intervenant du piano et de la musique, puis **retire sa voix** du son d'origine. Dans le mode « Voix française », on n'entend que la voix française, avec le piano et la musique.
 
-Si tu veux entendre plus fort le piano pendant que la voix française parle, monte le curseur « Son d'origine » dans les Réglages. Ce réglage s'applique aussi aux vidéos exportées.
+- Entre ses phrases, par exemple pendant une démonstration au piano, le son d'origine est gardé tel quel, **à plein volume**.
+- Pendant qu'il parle, sa voix est retirée et le piano continue.
+- Pendant que la voix française parle, le piano baisse un peu pour qu'on la comprenne bien. Le curseur « Son d'origine » des Réglages choisit ce niveau. Il s'applique aussi aux vidéos exportées.
+
+Cette séparation sert aussi à **mieux comprendre l'intervenant quand il parle en jouant** : si le piano couvre sa voix, Transcours réécoute sa voix isolée.
+
+Tu peux désactiver le retrait de sa voix dans les Réglages : sa voix sera alors seulement baissée sous le français. Le mode « Original » du lecteur fait toujours entendre la vidéo d'origine, sans rien changer.
 
 ## Ton PC reste fluide
 
@@ -58,13 +64,14 @@ Si tu veux entendre plus fort le piano pendant que la voix française parle, mon
 
 ## Durée de traitement
 
-Sur un PC portable récent (4 cœurs), compte environ **un tiers de la durée de la vidéo** : une heure de cours prend 20 à 30 minutes. Si ton PC a une carte graphique NVIDIA, tu peux l'activer dans les Réglages pour aller plus vite.
+Le traitement se fait une seule fois par cours, en arrière-plan, et tu peux utiliser ton PC pendant ce temps. En mode « Douce », sur un PC portable à 4 cœurs, compte environ **une fois et demie la durée de la vidéo** : un cours de 10 minutes prend environ 15 minutes. Le mode « Maximale » va environ deux fois plus vite, mais il occupe davantage le PC. Ensuite, le cours se regarde instantanément.
 
 ## Bon à savoir
 
 - **La voix française** est une voix de synthèse naturelle (homme ou femme, au choix dans les Réglages ou dans le lecteur). Elle ne reproduit pas le timbre de l'intervenant : ce clonage de voix n'est pas assez rapide pour fonctionner hors ligne sans ralentir le PC.
 - **Qualité de reconnaissance** (dans les Réglages) : « Équilibré » est recommandé. « Rapide » va environ trois fois plus vite et convient aux vieux PC, mais fait un peu plus d'erreurs sur les accents forts. Le mode « Précis » n'est pas inclus dans la version hors ligne (1,5 Go de plus).
 - Le traducteur (NLLB de Meta) est sous licence non commerciale : parfait pour suivre tes propres cours, pas pour revendre les traductions.
+- Le retrait de la voix utilise le modèle « Kim_Vocal_2 » du projet Ultimate Vocal Remover (licence MIT), créé par KimberleyJensen et l'équipe UVR (Anjok07, aufr33).
 - En cas de souci, le journal se trouve dans `donnees\journaux\transcours.log`.
 
 ## Dossiers

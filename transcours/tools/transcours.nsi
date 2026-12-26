@@ -7,7 +7,7 @@ SetCompressor zlib
 !include "MUI2.nsh"
 
 !define APP "Transcours"
-!define VERSION "1.0.0"
+!define VERSION "1.1.0"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Transcours"
 
 Name "${APP}"

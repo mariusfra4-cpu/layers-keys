@@ -68,7 +68,8 @@ def prepare(src: Path, work: Path, cancel, progress) -> dict:
     if info["duration"] <= 0:
         raise PipelineError("Impossible de lire la durée de ce fichier : il est peut-être abîmé.")
     audio = work / "audio16k.wav"
-    if not audio.exists() and not (work / "transcription.json").exists():
+    done = config.read_json(work / "transcription.json")
+    if not audio.exists() and not (done and done.get("sentences")):
         tmp = work / "audio16k.tmp.wav"
         media.run_ffmpeg(
             ["-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", str(tmp)],
@@ -145,11 +146,78 @@ def _load_whisper(model_dir: Path, gpu: bool):
                         cpu_threads=config.cpu_threads(), num_workers=1), False
 
 
+def speech_coverage(voice16k: Path, words: list[dict]) -> float:
+    """Part des moments où la voix isolée est présente qui sont couverts par des mots reconnus."""
+    sr, hop = 16000, 1600  # trames de 0,1 s
+    rms = []
+    with wave.open(str(voice16k), "rb") as w:
+        while True:
+            d = np.frombuffer(w.readframes(hop * 600), dtype="<i2")
+            if not len(d):
+                break
+            d = d[: len(d) // hop * hop].astype(np.float32).reshape(-1, hop) / 32768.0
+            rms.append(np.sqrt((d ** 2).mean(axis=1)))
+    if not rms:
+        return 1.0
+    rms = np.concatenate(rms)
+    voiced = rms > max(0.01, 0.15 * float(np.percentile(rms, 95)))
+    if voiced.sum() < 20:  # moins de 2 s de voix : rien à comparer
+        return 1.0
+    covered = np.zeros_like(voiced)
+    for w_ in words:
+        a, b = int((w_["start"] - 0.4) * 10), int((w_["end"] + 0.4) * 10) + 1
+        covered[max(0, a):max(0, b)] = True
+    return float((voiced & covered).sum() / voiced.sum())
+
+
+def _transcribe_pass(state: dict, model_dir: Path, path: Path, duration: float, vad: bool,
+                     cancel, progress) -> tuple[list[dict], str | None]:
+    words: list[dict] = []
+    lang = None
+    offset = 0.0
+    for audio in _wav_chunks(path):
+        chunk_len = len(audio) / 16000
+        while True:
+            try:
+                segments, info = state["model"].transcribe(
+                    audio, beam_size=5, vad_filter=vad,
+                    word_timestamps=True, condition_on_previous_text=False, language=lang,
+                    no_speech_threshold=0.6, log_prob_threshold=-1.0,
+                )
+                chunk_words = []
+                for seg in segments:
+                    if cancel():
+                        raise Cancelled()
+                    if not vad and seg.no_speech_prob > 0.6 and seg.avg_logprob < -0.8:
+                        continue  # sans détecteur, on écarte ce qui ressemble à de la musique seule
+                    for w in seg.words or []:
+                        chunk_words.append({"start": offset + float(w.start), "end": offset + float(w.end),
+                                            "word": w.word})
+                    progress(min(0.99, (offset + float(seg.end)) / max(duration, 1.0)))
+                break
+            except Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001
+                if not state["gpu"]:
+                    raise
+                log.warning("Erreur sur la carte graphique, on continue avec le processeur : %s", e)
+                state["model"] = None
+                gc.collect()
+                state["model"], state["gpu"] = _load_whisper(model_dir, False)
+        if lang is None and chunk_words:
+            lang = info.language  # la langue détectée au début vaut pour tout le cours
+        words.extend(chunk_words)
+        offset += chunk_len
+        del audio
+    return words, lang
+
+
 def transcribe(work: Path, duration: float, cancel, progress) -> dict:
     out = work / "transcription.json"
     cached = config.read_json(out)
-    if cached:
+    if cached and cached.get("sentences"):
         return cached
+    # (une transcription vide d'une version précédente est refaite)
 
     settings = config.load_settings()
     model_dir = config.whisper_model_dir(settings["quality"])
@@ -159,44 +227,35 @@ def transcribe(work: Path, duration: float, cancel, progress) -> dict:
             raise PipelineError("Le modèle de reconnaissance vocale n'est pas installé. Relance l'installation.")
         model_dir = config.whisper_model_dir(installed[0])
 
-    model, on_gpu = _load_whisper(model_dir, bool(settings.get("use_gpu")))
-    words: list[dict] = []
-    lang = None
-    offset = 0.0
+    # 1) on écoute le son d'origine ; 2) si la voix isolée (sans piano ni musique) montre que des
+    # passages parlés ont été manqués — l'intervenant parle en jouant —, on réécoute la voix isolée.
+    original = work / "audio16k.wav"
+    clean = work / "audio16k_voix.wav"
+    state = {"model": None, "gpu": False}
+    state["model"], state["gpu"] = _load_whisper(model_dir, bool(settings.get("use_gpu")))
+    has_clean = clean.exists()
     try:
-        for audio in _wav_chunks(work / "audio16k.wav"):
-            chunk_len = len(audio) / 16000
-            while True:
-                try:
-                    segments, info = model.transcribe(
-                        audio, beam_size=3, vad_filter=True, word_timestamps=True,
-                        condition_on_previous_text=False, language=lang,
-                    )
-                    chunk_words = []
-                    for seg in segments:
-                        if cancel():
-                            raise Cancelled()
-                        for w in seg.words or []:
-                            chunk_words.append({"start": offset + float(w.start), "end": offset + float(w.end),
-                                                "word": w.word})
-                        progress(min(0.99, (offset + float(seg.end)) / max(duration, 1.0)))
-                    break
-                except Cancelled:
-                    raise
-                except Exception as e:  # noqa: BLE001
-                    if not on_gpu:
-                        raise
-                    log.warning("Erreur sur la carte graphique, on continue avec le processeur : %s", e)
-                    del model
-                    gc.collect()
-                    model, on_gpu = _load_whisper(model_dir, False)
-            if lang is None and chunk_words:
-                lang = info.language  # la langue détectée au début vaut pour tout le cours
-            words.extend(chunk_words)
-            offset += chunk_len
-            del audio
+        path = original if original.exists() else clean
+        words, lang = _transcribe_pass(state, model_dir, path, duration, True, cancel,
+                                       lambda x: progress((0.5 if has_clean else 0.9) * x))
+        if has_clean and path == original:
+            cov = speech_coverage(clean, words)
+            log.info("Parole reconnue sur %.0f %% des passages où l'intervenant parle", cov * 100)
+            if cov < 0.8:
+                alt, lang2 = _transcribe_pass(state, model_dir, clean, duration, True, cancel,
+                                              lambda x: progress(0.5 + 0.4 * x))
+                if len(alt) > len(words) * 1.1:
+                    words, lang, path = alt, lang2, clean
+        minutes = max(duration, 1.0) / 60
+        if duration > 30 and len(words) / minutes < 3:
+            # Presque rien trouvé : le détecteur de parole a pu être trompé par la musique.
+            log.info("Peu de paroles trouvées (%d mots) : nouvelle écoute sans détecteur de parole", len(words))
+            again, lang2 = _transcribe_pass(state, model_dir, clean if has_clean else path, duration, False,
+                                            cancel, lambda x: progress(0.9 + 0.09 * x))
+            if len(again) > len(words):
+                words, lang = again, lang2
     finally:
-        del model
+        state["model"] = None
         gc.collect()
 
     lang = lang or "en"
@@ -208,6 +267,30 @@ def transcribe(work: Path, duration: float, cancel, progress) -> dict:
 
 
 # ---------------------------------------------------------------- étape 2 : traduction
+
+_SENT_END = re.compile(r"(?<=[.!?…])[\"'»”)]*\s+(?=\S)|(?<=[。！？])")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Coupe un passage en phrases. Les morceaux de moins de 3 mots (« Mr. », « 1. »…) restent
+    attachés à la phrase suivante pour ne pas casser les abréviations."""
+    raw = [p.strip() for p in _SENT_END.split(text.strip()) if p and p.strip()]
+    out: list[str] = []
+    carry = ""
+    for p in raw:
+        p = f"{carry} {p}".strip() if carry else p
+        carry = ""
+        if len(p.split()) < 3 and len(p) < 12 and not re.search(r"[\u3000-\u9fff\uac00-\ud7af]", p):
+            carry = p
+            continue
+        out.append(p)
+    if carry:
+        if out:
+            out[-1] = f"{out[-1]} {carry}"
+        else:
+            out.append(carry)
+    return out
+
 
 class Translator:
     def __init__(self):
@@ -222,6 +305,33 @@ class Translator:
                                          inter_threads=1, intra_threads=config.cpu_threads())
 
     def translate(self, texts: list[str], src_code: str, cancel, progress, batch: int = 12) -> list[str]:
+        """Traduit chaque passage en entier (le contexte donne une meilleure traduction), puis vérifie
+        qu'aucune phrase n'a été oubliée : le modèle saute parfois la 2e phrase d'un passage.
+        Dans ce cas seulement, le passage est retraduit phrase par phrase."""
+        full = self._translate(texts, src_code, cancel, lambda x: progress(0.85 * x), batch)
+        pieces: list[str] = []
+        owner: list[int] = []
+        for i, (t, f) in enumerate(zip(texts, full)):
+            parts = split_sentences(t)
+            # Le français est en général un peu plus long que l'original : une traduction nettement plus
+            # courte, ou qui a moins de phrases sans être plus longue, a sauté un morceau.
+            ratio = len(f) / max(1, len(t))
+            if len(parts) > 1 and (ratio < 0.75 or (len(split_sentences(f)) < len(parts) and ratio < 1.0)):
+                pieces += parts
+                owner += [i] * len(parts)
+        if pieces:
+            log.info("Retraduction phrase par phrase de %d passage(s)", len(set(owner)))
+            done = self._translate(pieces, src_code, cancel, lambda x: progress(0.85 + 0.15 * x), batch)
+            redo: dict[int, list[str]] = {}
+            for i, d in zip(owner, done):
+                if d:
+                    redo.setdefault(i, []).append(d)
+            for i, parts in redo.items():
+                full[i] = " ".join(parts)
+        progress(1.0)
+        return full
+
+    def _translate(self, texts: list[str], src_code: str, cancel, progress, batch: int) -> list[str]:
         order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
         result: list[str] = [""] * len(texts)
         for b in range(0, len(order), batch):
@@ -230,7 +340,7 @@ class Translator:
             idx = order[b:b + batch]
             toks = [self.sp.encode(texts[i], out_type=str)[:400] + ["</s>", src_code] for i in idx]
             res = self.tr.translate_batch(
-                toks, target_prefix=[[TARGET]] * len(idx), beam_size=2,
+                toks, target_prefix=[[TARGET]] * len(idx), beam_size=4,
                 max_decoding_length=300, no_repeat_ngram_size=4, repetition_penalty=1.05,
             )
             for i, r in zip(idx, res):
@@ -340,7 +450,82 @@ def merge_intervals(iv: list[list[float]], gap: float = 0.8) -> list[list[float]
     return out
 
 
-# ---------------------------------------------------------------- étape 4 : sous-titres
+# ---------------------------------------------------------------- étape 1 bis : isolation de la voix
+
+def isolate(src: Path, work: Path, cancel, progress) -> bool:
+    """Sépare la voix de l'intervenant du piano et de la musique, avant la transcription.
+    Produit orig44.wav (son d'origine), voix44.wav (voix seule) et audio16k_voix.wav."""
+    from . import separation
+
+    clean = work / "audio16k_voix.wav"
+    if clean.exists() and (work / "voix44.wav").exists():
+        return True
+    done = config.read_json(work / "transcription.json")
+    if not separation.available() or (done and done.get("sentences")):
+        return False
+    orig = work / "orig44.wav"
+    voice = work / "voix44.wav"
+    media.run_ffmpeg(["-i", str(src), "-map", "0:a:0", "-vn", "-ac", "2", "-ar", "44100",
+                      "-c:a", "pcm_s16le", str(orig)], cancel=cancel)
+    progress(0.03)
+    try:
+        separation.isolate_voice(orig, voice, cancel, lambda x: progress(0.03 + 0.94 * x),
+                                 gpu=bool(config.load_settings().get("use_gpu")))
+    except InterruptedError:
+        raise Cancelled() from None
+    tmp = work / "audio16k_voix.tmp.wav"
+    media.run_ffmpeg(["-i", str(voice), "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(tmp)],
+                     cancel=cancel)
+    tmp.replace(clean)
+    progress(1.0)
+    return True
+
+
+def cleanup_temp(work: Path) -> None:
+    for name in ("audio16k.wav", "audio16k_voix.wav", "orig44.wav", "voix44.wav"):
+        (work / name).unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------- étape 4 : retrait de la voix d'origine
+
+def remove_voice(src: Path, work: Path, tx: dict, duration: float, channels: str, cancel, progress) -> str | None:
+    """Fabrique le « fond » : le son d'origine sans la voix de l'intervenant (piano et musique gardés)."""
+    from . import separation
+
+    out = work / "fond.m4a"
+    if out.exists():
+        return out.name
+    if not separation.available():
+        log.warning("Modèle de séparation absent : la voix d'origine sera seulement baissée.")
+        return None
+    wav = work / "orig44.wav"
+    isolated = work / "voix44.wav"
+    clean = work / "fond.wav"
+    try:
+        if not (wav.exists() and isolated.exists()):
+            isolated = None
+            media.run_ffmpeg(["-i", str(src), "-map", "0:a:0", "-vn", "-ac", "2", "-ar", "44100",
+                              "-c:a", "pcm_s16le", str(wav)], cancel=cancel)
+        progress(0.03)
+        regions = separation.speech_regions(tx["sentences"], duration)
+        settings = config.load_settings()
+        try:
+            separation.remove_voice(wav, clean, regions, cancel, lambda x: progress(0.03 + 0.92 * x),
+                                    out_channels=1 if channels == "mono" else 2,
+                                    gpu=bool(settings.get("use_gpu")), voice_wav=isolated)
+        except InterruptedError:
+            raise Cancelled() from None
+        tmp = work / "fond.tmp.m4a"
+        media.run_ffmpeg(["-i", str(clean), "-c:a", "aac", "-b:a", "192k", str(tmp)], cancel=cancel)
+        tmp.replace(out)
+    finally:
+        clean.unlink(missing_ok=True)
+        gc.collect()
+    progress(1.0)
+    return out.name
+
+
+# ---------------------------------------------------------------- étape 5 : sous-titres
 
 def subtitles(work: Path, tr: dict) -> None:
     sents = tr["sentences"]
@@ -389,14 +574,23 @@ def export(src: Path, work: Path, item: dict, cancel, progress) -> Path:
     tmp = out.with_name(out.stem + ".en-cours" + out.suffix)
     vol = float(settings["original_volume"])
 
+    fond = work / item["fond_file"] if item.get("fond_file") else None
+    has_fond = bool(fond and fond.exists())
     args = ["-i", str(src)]
+    n_inputs = 1
     if voice_file and voice_file.exists():
         args += ["-i", str(voice_file)]
+        n_inputs += 1
+        bg = "[0:a:0]"
+        if has_fond:  # fond sans la voix de l'intervenant : on n'entend que le français et la musique
+            args += ["-i", str(fond)]
+            bg = "[2:a]"
+            n_inputs += 1
         # Le son d'origine (musique, piano…) garde son plein volume quand la voix française se tait ;
         # il ne baisse jusqu'à `vol` que pendant qu'elle parle (« ducking »).
         # même disposition (mono/stéréo) que l'original : le son d'origine n'est jamais atténué par une conversion
         fmt = f"aformat=sample_rates=44100:channel_layouts={item.get('channels', 'stereo')}"
-        filt = (f"[0:a:0]{fmt},asplit=2[o1][o2];[1:a]{fmt},asplit=2[f1][f2];"
+        filt = (f"{bg}{fmt},asplit=2[o1][o2];[1:a]{fmt},asplit=2[f1][f2];"
                 f"[o1][f1]sidechaincompress=threshold=0.003:ratio=20:attack=30:release=500[dk];"
                 f"[o2]volume={vol:.3f}[fl];[dk]volume={1 - vol:.3f}[dk2];"
                 f"[fl][dk2][f2]amix=inputs=3:duration=first:normalize=0[m]")
@@ -406,7 +600,7 @@ def export(src: Path, work: Path, item: dict, cancel, progress) -> Path:
         amap = ["-map", "0:a:0"]
     if is_video:
         args += ["-i", str(srt)]
-        sub_index = 2 if voice_file and voice_file.exists() else 1
+        sub_index = n_inputs
         vcodec = ["-c:v", "copy"] if item.get("video_codec") == "h264" else [
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
             "-threads", str(config.cpu_threads())]

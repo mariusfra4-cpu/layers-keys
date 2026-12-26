@@ -14,7 +14,7 @@ from .media import Cancelled, MediaError
 
 log = logging.getLogger(__name__)
 
-STAGES = ["preparation", "transcription", "traduction", "voix", "sous-titres"]
+STAGES = ["preparation", "isolation", "transcription", "traduction", "voix", "fond", "sous-titres"]
 
 
 def item_id(path: Path) -> str:
@@ -36,8 +36,22 @@ class Library:
                 it["status"] = "queued"
             if it.get("export", {}).get("status") == "running":
                 it["export"] = {"status": "queued"}
+        self._upgrade_old_courses()
         self._save()
         self.thread = threading.Thread(target=self._run, name="worker", daemon=True)
+
+    def _upgrade_old_courses(self):
+        """Cours doublés avant la version 1.1 : on leur ajoute le fond sans la voix de l'intervenant.
+        Le reste (transcription, traduction, voix française) est déjà sur le disque et n'est pas refait."""
+        from . import separation
+
+        if not (config.load_settings().get("remove_voice", True) and separation.available()):
+            return
+        for it in self.items.values():
+            if it.get("status") == "done" and it.get("voice_file") and not it.get("fond_file") \
+                    and not it.get("fond_failed"):
+                it["status"] = "queued"
+                it["stage"] = "fond"
 
     # ------------------------------------------------------------ stockage
     def _save(self):
@@ -220,6 +234,9 @@ class Library:
         self._set(iid, duration=info["duration"], video_codec=info["video"], preview=info["preview"],
                   channels=info["channels"])
 
+        self._set(iid, stage="isolation", progress=0.0)
+        pipeline.isolate(src, work, cancel, prog("isolation"))
+
         self._set(iid, stage="transcription", progress=0.0)
         tx = pipeline.transcribe(work, info["duration"], cancel, prog("transcription"))
         self._set(iid, lang=tx["lang"], lang_name=tx["lang_name"], sentences=len(tx["sentences"]))
@@ -237,10 +254,23 @@ class Library:
             self._set(iid, stage="voix", progress=0.0)
             voice_file = pipeline.dub(work, tr, info["duration"], self.get(iid)["voice"], cancel, prog("voix"))
 
+        fond_file = None
+        if voice_file and config.load_settings().get("remove_voice", True):
+            self._set(iid, stage="fond", progress=0.0)
+            try:
+                fond_file = pipeline.remove_voice(src, work, tx, info["duration"], info["channels"],
+                                                  cancel, prog("fond"))
+            except (Cancelled, pipeline.PipelineError):
+                raise
+            except Exception:  # noqa: BLE001 - le cours reste utilisable, sa voix est seulement baissée
+                log.error("Retrait de la voix impossible pour %s :\n%s", iid, traceback.format_exc())
+                self._set(iid, fond_failed=True)
+
         self._set(iid, stage="sous-titres", progress=0.5)
         pipeline.subtitles(work, tr)
-        (work / "audio16k.wav").unlink(missing_ok=True)  # libère de la place
-        self._set(iid, status="done", stage=None, progress=1.0, voice_file=voice_file, done_at=time.time())
+        pipeline.cleanup_temp(work)  # libère de la place
+        self._set(iid, status="done", stage=None, progress=1.0, voice_file=voice_file,
+                  fond_file=fond_file, done_at=time.time())
         self._save()
 
     def _export(self, iid: str):

@@ -39,3 +39,43 @@ def test_wav_chunks_keeps_every_sample(tmp_path: Path, monkeypatch):
     chunks = list(pipeline._wav_chunks(f))
     assert sum(len(c) for c in chunks) == len(sig)
     assert len(chunks) >= 3
+
+
+def test_split_sentences_keeps_abbreviations_together():
+    assert pipeline.split_sentences("Welcome to this piano lesson. Today we will learn a new chord.") == [
+        "Welcome to this piano lesson.", "Today we will learn a new chord."]
+    assert pipeline.split_sentences("Mr. Smith plays the scale. Then he moves on!") == [
+        "Mr. Smith plays the scale.", "Then he moves on!"]
+    assert pipeline.split_sentences("Un seul passage sans point") == ["Un seul passage sans point"]
+
+
+def test_translate_redoes_passages_that_lost_a_sentence():
+    t = pipeline.Translator.__new__(pipeline.Translator)
+    calls = []
+
+    def fake(texts, *a):
+        calls.append(list(texts))
+        # 1er passage : le « modèle » oublie la 2e phrase ; ensuite il traduit phrase par phrase
+        return ["Bienvenue." if x.startswith("Welcome") and "Today" in x else f"FR[{x}]" for x in texts]
+
+    t._translate = fake
+    out = t.translate(["Welcome to this piano lesson. Today we will learn a new chord."], "eng_Latn",
+                      lambda: False, lambda x: None)
+    assert out == ["FR[Welcome to this piano lesson.] FR[Today we will learn a new chord.]"]
+    assert len(calls) == 2
+
+
+def test_separation_stft_roundtrip_and_mask():
+    from transcours import separation as S
+
+    x = (np.random.default_rng(0).standard_normal((2, S.CHUNK)) * 0.1).astype(np.float32)
+    spec = S._stft(x)
+    assert spec.shape == (2, S.DIM_F, S.DIM_T)
+    # sans les fréquences au-dessus de DIM_F, le signal (bruit large bande) reste presque identique
+    y = S._istft(spec)
+    inner = slice(S.TRIM, S.CHUNK - S.TRIM)
+    err = np.sqrt(np.mean((x[:, inner] - y[:, inner]) ** 2)) / np.sqrt(np.mean(x[:, inner] ** 2))
+    assert err < 0.5
+    m = S._mask(0, S.SR * 4, [[1.0, 2.0]], int(0.1 * S.SR))
+    assert m[int(0.5 * S.SR)] == 0 and m[int(1.5 * S.SR)] == 1 and m[int(3 * S.SR)] == 0
+    assert S.speech_regions([{"start": 1, "end": 2}, {"start": 2.5, "end": 3}], 10) == [[0.65, 3.5]]
