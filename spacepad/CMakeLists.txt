@@ -90,6 +90,11 @@ target_sources(Spacepad PRIVATE
 
 # Spacepad complet sans démo ni activation (pour l'usage personnel de JB Praise) : -DSPACEPAD_FREE=ON
 option(SPACEPAD_FREE "Sans démo de 3 jours ni activation" OFF)
+# Licence obligatoire dès la première ouverture, sans essai de 3 jours : -DSPACEPAD_NOTRIAL=ON
+option(SPACEPAD_NOTRIAL "Licence obligatoire, sans essai de 3 jours" OFF)
+if(SPACEPAD_NOTRIAL)
+  target_compile_definitions(Spacepad PUBLIC SPACEPAD_NOTRIAL=1)
+endif()
 if(SPACEPAD_FREE)
   target_compile_definitions(Spacepad PUBLIC SPACEPAD_FREE=1)
 endif()

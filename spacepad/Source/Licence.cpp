@@ -261,6 +261,9 @@ juce::String Licence::demoMac (juce::int64 start, juce::int64 last)
 
 void Licence::startDemo()
 {
+   #if SPACEPAD_NOTRIAL
+    return;                                                // pas d'essai de 3 jours : il faut la clé dès le début
+   #endif
     for (auto& d : dirs()) if (d.getChildFile ("demo.dat").existsAsFile()) return;   // une seule démo par ordinateur
     const auto t = now();
     const auto content = "SPD1\n" + juce::String (t) + "\n" + juce::String (t) + "\n" + demoMac (t, t) + "\n";
@@ -278,6 +281,10 @@ Licence::Status Licence::status()
         if (licensed) { Status st; st.state = State::Licensed; return st; }
     }
     Status st;
+   #if SPACEPAD_NOTRIAL
+    st.demoUsed = true;
+    return st;                                             // pas d'essai : bloqué tant que la clé n'est pas entrée
+   #endif
     juce::int64 start = 0, last = 0;
     bool have = false;
     for (auto& d : dirs())

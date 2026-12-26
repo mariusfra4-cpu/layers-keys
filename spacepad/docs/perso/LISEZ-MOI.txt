@@ -11,9 +11,14 @@ INSTALLER
 - Mac : double-cliquez sur Spacepad-1.0.0.pkg (Apple Silicon et Intel).
   Si le Mac refuse : clic droit (ou Ctrl + clic) sur le fichier, puis « Ouvrir ».
 
+ACTIVER
+1. Ouvrez Spacepad : l'écran « Autoriser Spacepad sur cet ordinateur » s'affiche.
+2. Appuyez sur « Copier » et envoyez le code (JBS-...) à JB Praise.
+3. Collez la clé reçue et appuyez sur ACTIVER.
+
 VOS PADS ET VOS CROWDS
 Vos librairies de pads et de crowds sont déjà dans Spacepad,
-chacune à sa place. Rien à activer : ouvrez et jouez.
+chacune à sa place.
 Pour ajouter les vôtres :
 - glissez le dossier sur la fenêtre de Spacepad (vue PAD pour des pads,
   vue CROWD pour des crowds),

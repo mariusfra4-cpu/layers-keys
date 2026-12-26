@@ -144,9 +144,15 @@ void LicenceOverlay::resized()
     keyEdit.setBounds (c.removeFromTop (58).reduced (2, 6));
     c.removeFromTop (18);
     auto row = c.removeFromTop (54);
+   #if SPACEPAD_NOTRIAL
+    activateBtn.setBounds (row);               // pas d'essai : seulement ACTIVER, sur toute la largeur
+    demoBtn.setBounds (row.withHeight (0));
+    demoBtn.setVisible (false);
+   #else
     activateBtn.setBounds (row.removeFromLeft (row.getWidth() / 2 - 6));
     row.removeFromLeft (12);
     demoBtn.setBounds (row);
+   #endif
 }
 
 void LicenceOverlay::paint (juce::Graphics& g)
@@ -192,7 +198,7 @@ void LicenceOverlay::paint (juce::Graphics& g)
     auto kb = keyEdit.getBounds().expanded (2, 6).toFloat();
     g.setColour (juce::Colour (0xff05080f)); g.fillRoundedRectangle (kb, kb.getHeight() * 0.5f);
     g.setColour (juce::Colours::white.withAlpha (keyEdit.hasKeyboardFocus (true) ? 0.3f : 0.14f)); g.drawRoundedRectangle (kb.reduced (0.5f), kb.getHeight() * 0.5f, 1.0f);
-    auto foot = juce::Rectangle<float> (r.getX(), (float) demoBtn.getBottom() + 14, r.getWidth(), 40);
+    auto foot = juce::Rectangle<float> (r.getX(), (float) activateBtn.getBottom() + 14, r.getWidth(), 40);
     if (error.isNotEmpty())
     {
         g.setColour (juce::Colour (0xffff8a8a));
