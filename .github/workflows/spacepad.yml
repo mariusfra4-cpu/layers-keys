@@ -41,13 +41,11 @@ jobs:
           python3 -m pip install --quiet --break-system-packages numpy soundfile 2>/dev/null || python3 -m pip install --quiet numpy soundfile
           python3 spacepad/tools/padgen/padgen.py "/tmp/pads/Spacepad Pads" --factory 2>&1 | tee /tmp/sp/03_pads.txt
           test "$(find "/tmp/pads/Spacepad Pads" -name '*.ogg' | wc -l)" -eq 288
-          python3 -m pip install --quiet --break-system-packages scipy 2>/dev/null || python3 -m pip install --quiet scipy
-          python3 spacepad/tools/crowdgen/crowdgen.py /tmp/pads 2>&1 | tee /tmp/sp/03b_crowds.txt
       - name: Pads vers la machine Windows (fichier de publication, pas d'artefact)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tar -C /tmp/pads -cf "/tmp/pads-${{ github.run_id }}.tar" "Spacepad Pads" "Spacepad Crowds"
+          tar -C /tmp/pads -cf "/tmp/pads-${{ github.run_id }}.tar" "Spacepad Pads"
           gh release view ci-spacepad-pads -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create ci-spacepad-pads -R "$GITHUB_REPOSITORY" --title "Pads (transfert CI)" --notes "Transfert interne" --prerelease
           gh release upload ci-spacepad-pads "/tmp/pads-${{ github.run_id }}.tar" -R "$GITHUB_REPOSITORY" --clobber
       - name: Publier
