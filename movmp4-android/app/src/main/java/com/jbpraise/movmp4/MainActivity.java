@@ -30,19 +30,21 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.media3.common.MediaItem;
-import androidx.media3.common.MimeTypes;
+import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.transformer.Composition;
-import androidx.media3.transformer.EditedMediaItem;
-import androidx.media3.transformer.EditedMediaItemSequence;
-import androidx.media3.transformer.ExportException;
-import androidx.media3.transformer.ExportResult;
-import androidx.media3.transformer.ProgressHolder;
-import androidx.media3.transformer.Transformer;
 import androidx.media3.ui.PlayerView;
+
+import com.antonkarpenko.ffmpegkit.FFmpegKit;
+import com.antonkarpenko.ffmpegkit.FFmpegKitConfig;
+import com.antonkarpenko.ffmpegkit.FFmpegSession;
+import com.antonkarpenko.ffmpegkit.FFprobeKit;
+import com.antonkarpenko.ffmpegkit.MediaInformation;
+import com.antonkarpenko.ffmpegkit.ReturnCode;
+import com.antonkarpenko.ffmpegkit.StreamInformation;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -51,6 +53,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /** Lit les vidéos MOV et les convertit en MP4, sans internet. */
@@ -67,7 +71,7 @@ public class MainActivity extends Activity {
         State state = State.READY;
         TextView status;
         ProgressBar bar;
-        Button convert, cancel, remove;
+        Button play, convert, cancel, remove;
         View row;
     }
 
@@ -77,7 +81,8 @@ public class MainActivity extends Activity {
     private Button all;
     private PlayerView view;
     private ExoPlayer player;
-    private Transformer transformer;
+    private FFmpegSession session;
+    private boolean stopping;
     private Item current;
     private boolean resume;
 
@@ -95,7 +100,16 @@ public class MainActivity extends Activity {
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(PlaybackException e) {
-                toast("Ce téléphone ne sait pas lire cette vidéo.");
+                unreadable();
+            }
+
+            @Override
+            public void onTracksChanged(Tracks t) {
+                // Image dans un format inconnu du téléphone : il ne jouerait que le son.
+                if (t.containsType(C.TRACK_TYPE_VIDEO) && !t.isTypeSupported(C.TRACK_TYPE_VIDEO)) {
+                    player.stop();
+                    unreadable();
+                }
             }
 
             @Override
@@ -195,6 +209,7 @@ public class MainActivity extends Activity {
         row.addView(it.bar);
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(0, dp(6), 0, 0);
+        it.play = button("Lire", BUTTON, INK, v -> play(it));
         it.convert = button("Convertir en MP4", BUTTON, INK, v -> {
             it.state = State.WAITING;
             start();
@@ -205,7 +220,7 @@ public class MainActivity extends Activity {
             list.removeView(it.row);
             refresh();
         });
-        for (Button x : new Button[] {button("Lire", BUTTON, INK, v -> play(it)), it.convert, it.cancel, it.remove}) {
+        for (Button x : new Button[] {it.play, it.convert, it.cancel, it.remove}) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(44));
             p.rightMargin = dp(8);
             actions.addView(x, p);
@@ -217,8 +232,13 @@ public class MainActivity extends Activity {
         return it;
     }
 
+    private void unreadable() {
+        toast("Ce téléphone ne sait pas lire cette vidéo telle quelle : touchez « Convertir en MP4 ».");
+    }
+
+    /** Lit le MP4 si la vidéo a déjà été convertie, sinon l'original. */
     private void play(Item it) {
-        player.setMediaItem(MediaItem.fromUri(it.uri));
+        player.setMediaItem(MediaItem.fromUri(it.saved != null ? it.saved : it.uri));
         player.prepare();
         player.play();
     }
@@ -237,70 +257,106 @@ public class MainActivity extends Activity {
                 current.state = State.WORKING;
                 current.bar.setProgress(0);
                 player.pause(); // libère le téléphone pour la conversion
-                export(current, true);
+                export(current);
             }
         }
         refresh();
     }
 
     /** H.264 + AAC, lisible partout. Une vidéo déjà dans ce format est recopiée sans perte. */
-    private void export(Item it, boolean h264) {
+    private void export(Item it) {
+        stopping = false;
         File tmp = new File(getCacheDir(), "conversion.mp4");
-        Transformer.Builder b = new Transformer.Builder(this).setAudioMimeType(MimeTypes.AUDIO_AAC);
-        if (h264) b.setVideoMimeType(MimeTypes.VIDEO_H264);
-        transformer = b.addListener(new Transformer.Listener() {
-            @Override
-            public void onCompleted(Composition c, ExportResult r) {
-                transformer = null;
-                it.status.setText("Enregistrement…");
-                new Thread(() -> {
-                    Uri saved = null;
-                    try {
-                        saved = save(tmp, it.name);
-                    } catch (IOException | RuntimeException e) {
-                        android.util.Log.e("movmp4", "enregistrement", e);
-                    }
-                    tmp.delete();
-                    Uri s = saved;
-                    ui.post(() -> {
-                        it.saved = s;
-                        finish(it, s != null ? State.DONE : State.FAILED);
-                        if (s == null) it.status.setText("Enregistrement impossible : vérifiez l'espace libre.");
-                    });
-                }).start();
-            }
-
-            @Override
-            public void onError(Composition c, ExportResult r, ExportException e) {
-                android.util.Log.e("movmp4", "conversion", e);
-                transformer = null;
-                tmp.delete();
-                // Le téléphone ne sait pas réencoder cette image : la garder telle quelle dans un MP4.
-                if (h264) export(it, false);
-                else finish(it, State.FAILED);
-            }
-        }).build();
-        EditedMediaItem m = new EditedMediaItem.Builder(MediaItem.fromUri(it.uri)).build();
-        Composition c = new Composition.Builder(new EditedMediaItemSequence(m))
-                .setHdrMode(h264 ? Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL : Composition.HDR_MODE_KEEP_HDR)
-                .build();
-        transformer.start(c, tmp.getPath());
-        ui.removeCallbacks(tick);
-        ui.post(tick);
+        new Thread(() -> {
+            MediaInformation info = FFprobeKit.getMediaInformation(input(it.uri)).getMediaInformation();
+            List<String> args = info == null ? null : args(info, input(it.uri), tmp.getPath());
+            ui.post(() -> {
+                if (it != current) return;
+                if (args == null || stopping) {
+                    finish(it, stopping ? State.READY : State.FAILED);
+                    return;
+                }
+                double seconds = seconds(info);
+                session = FFmpegKit.executeWithArgumentsAsync(args.toArray(new String[0]),
+                        done -> ended(it, tmp, done), null, stats -> {
+                            double t = stats.getTime();
+                            int p = seconds > 0 ? (int) Math.max(0, Math.min(100, t / 10 / seconds)) : 0;
+                            ui.post(() -> {
+                                if (it != current || it.state != State.WORKING) return;
+                                it.bar.setProgress(p);
+                                it.status.setText("Conversion " + p + " % – gardez l'application ouverte");
+                            });
+                        });
+            });
+        }).start();
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            if (transformer == null || current == null) return;
-            ProgressHolder h = new ProgressHolder();
-            if (transformer.getProgress(h) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                current.bar.setProgress(h.progress);
-                current.status.setText("Conversion " + h.progress + " % – gardez l'application ouverte");
+    /** Fin de FFmpeg (hors du fil d'affichage). */
+    private void ended(Item it, File tmp, FFmpegSession done) {
+        Uri saved = null;
+        boolean ok = ReturnCode.isSuccess(done.getReturnCode());
+        if (ok) {
+            ui.post(() -> it.status.setText("Enregistrement…"));
+            try {
+                saved = save(tmp, it.name);
+            } catch (IOException | RuntimeException e) {
+                android.util.Log.e("movmp4", "enregistrement", e);
             }
-            ui.postDelayed(this, 300);
+        } else {
+            android.util.Log.e("movmp4", "conversion : " + done.getOutput());
         }
-    };
+        tmp.delete();
+        Uri s = saved;
+        ui.post(() -> {
+            session = null;
+            it.saved = s;
+            finish(it, s != null ? State.DONE : ReturnCode.isCancel(done.getReturnCode()) ? State.READY : State.FAILED);
+            if (ok && s == null) it.status.setText("Enregistrement impossible : vérifiez l'espace libre.");
+        });
+    }
+
+    /** Adresse lisible par FFmpeg ; à redemander pour chaque ouverture. */
+    private String input(Uri u) {
+        return "content".equals(u.getScheme()) ? FFmpegKitConfig.getSafParameterForRead(this, u) : u.getPath();
+    }
+
+    private static double seconds(MediaInformation i) {
+        try {
+            return Double.parseDouble(i.getDuration());
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    /** Commande FFmpeg, ou null s'il n'y a pas d'image. */
+    private static List<String> args(MediaInformation info, String src, String dst) {
+        StreamInformation video = null, audio = null;
+        for (StreamInformation s : info.getStreams()) {
+            if (video == null && "video".equals(s.getType())) video = s;
+            if (audio == null && "audio".equals(s.getType())) audio = s;
+        }
+        if (video == null) return null;
+        String pix = video.getStringProperty("pix_fmt"), trc = video.getStringProperty("color_transfer");
+        List<String> a = new ArrayList<>(Arrays.asList("-hide_banner", "-nostdin", "-y", "-i", src,
+                "-map", "0:V:0", "-map", "0:a:0?", "-map_metadata", "0"));
+        if ("h264".equals(video.getCodec()) && ("yuv420p".equals(pix) || "yuvj420p".equals(pix))) {
+            Collections.addAll(a, "-c:v", "copy");
+        } else {
+            // 1080p au plus : bien plus rapide, et lisible par tous les téléphones.
+            String f = "scale=w='if(gt(iw,ih),min(1920,iw),min(1080,iw))':h='if(gt(iw,ih),min(1080,ih),min(1920,ih))'"
+                    + ":force_original_aspect_ratio=decrease:force_divisible_by=2";
+            // HDR de l'iPhone ramené à des couleurs normales.
+            if ("arib-std-b67".equals(trc) || "smpte2084".equals(trc)) {
+                f += ",zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0"
+                        + ",zscale=t=bt709:m=bt709:r=tv";
+            }
+            Collections.addAll(a, "-vf", f + ",format=yuv420p", "-c:v", "libx264", "-preset", "superfast", "-crf", "20");
+        }
+        if (audio != null && "aac".equals(audio.getCodec())) Collections.addAll(a, "-c:a", "copy");
+        else Collections.addAll(a, "-c:a", "aac", "-b:a", "192k");
+        Collections.addAll(a, "-movflags", "+faststart", dst);
+        return a;
+    }
 
     private void finish(Item it, State s) {
         it.state = s;
@@ -312,11 +368,9 @@ public class MainActivity extends Activity {
         if (it != current) {
             it.state = State.READY;
             refresh();
-        } else if (transformer != null) {
-            transformer.cancel();
-            transformer = null;
-            new File(getCacheDir(), "conversion.mp4").delete();
-            finish(it, State.READY);
+        } else {
+            stopping = true;
+            if (session != null) FFmpegKit.cancel(session.getSessionId());
         }
     }
 
@@ -452,8 +506,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (transformer != null) transformer.cancel();
-        transformer = null;
+        if (session != null) FFmpegKit.cancel(session.getSessionId());
         ui.removeCallbacksAndMessages(null);
         player.release();
         super.onDestroy();
