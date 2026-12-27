@@ -1,0 +1,289 @@
+Shekinah Glory     C   plein 0.00-27.00/27.00s OK
+Shekinah Glory     C#  plein 0.00-27.00/27.00s OK
+Shekinah Glory     D   plein 0.00-27.00/27.00s OK
+Shekinah Glory     D#  plein 0.00-27.00/27.00s OK
+Shekinah Glory     E   plein 0.00-27.00/27.00s OK
+Shekinah Glory     F   plein 0.00-27.00/27.00s OK
+Shekinah Glory     F#  plein 0.00-27.00/27.00s OK
+Shekinah Glory     G   plein 0.00-26.95/27.00s OK
+Shekinah Glory     G#  plein 0.00-27.00/27.00s OK
+Shekinah Glory     A   plein 0.00-26.95/27.00s OK
+Shekinah Glory     A#  plein 0.00-27.00/27.00s OK
+Shekinah Glory     B   plein 0.00-27.00/27.00s OK
+Shekinah Glory     C m plein 0.00-27.00/27.00s OK
+Shekinah Glory     C#m plein 0.00-27.00/27.00s OK
+Shekinah Glory     D m plein 0.00-27.00/27.00s OK
+Shekinah Glory     D#m plein 0.00-27.00/27.00s OK
+Shekinah Glory     E m plein 0.00-27.00/27.00s OK
+Shekinah Glory     F m plein 0.00-27.00/27.00s OK
+Shekinah Glory     F#m plein 0.00-27.00/27.00s OK
+Shekinah Glory     G m plein 0.00-27.00/27.00s OK
+Shekinah Glory     G#m plein 0.00-27.00/27.00s OK
+Shekinah Glory     A m plein 0.00-27.00/27.00s OK
+Shekinah Glory     A#m plein 0.00-27.00/27.00s OK
+Shekinah Glory     B m plein 0.00-27.00/27.00s OK
+Still Waters       C   plein 0.00-27.00/27.00s OK
+Still Waters       C#  plein 0.00-27.00/27.00s OK
+Still Waters       D   plein 0.00-27.00/27.00s OK
+Still Waters       D#  plein 0.00-27.00/27.00s OK
+Still Waters       E   plein 0.00-27.00/27.00s OK
+Still Waters       F   plein 0.00-27.00/27.00s OK
+Still Waters       F#  plein 0.00-27.00/27.00s OK
+Still Waters       G   plein 0.00-27.00/27.00s OK
+Still Waters       G#  plein 0.00-27.00/27.00s OK
+Still Waters       A   plein 0.00-27.00/27.00s OK
+Still Waters       A#  plein 0.00-27.00/27.00s OK
+Still Waters       B   plein 0.00-27.00/27.00s OK
+Still Waters       C m plein 0.00-27.00/27.00s OK
+Still Waters       C#m plein 0.00-27.00/27.00s OK
+Still Waters       D m plein 0.00-27.00/27.00s OK
+Still Waters       D#m plein 0.00-27.00/27.00s OK
+Still Waters       E m plein 0.00-27.00/27.00s OK
+Still Waters       F m plein 0.00-27.00/27.00s OK
+Still Waters       F#m plein 0.00-27.00/27.00s OK
+Still Waters       G m plein 0.00-27.00/27.00s OK
+Still Waters       G#m plein 0.00-26.95/27.00s OK
+Still Waters       A m plein 0.00-27.00/27.00s OK
+Still Waters       A#m plein 0.00-27.00/27.00s OK
+Still Waters       B m plein 0.00-27.00/27.00s OK
+Cradle of Grace    C   plein 0.00-27.00/27.00s OK
+Cradle of Grace    C#  plein 0.00-27.00/27.00s OK
+Cradle of Grace    D   plein 0.00-27.00/27.00s OK
+Cradle of Grace    D#  plein 0.00-27.00/27.00s OK
+Cradle of Grace    E   plein 0.00-27.00/27.00s OK
+Cradle of Grace    F   plein 0.00-27.00/27.00s OK
+Cradle of Grace    F#  plein 0.00-27.00/27.00s OK
+Cradle of Grace    G   plein 0.00-27.00/27.00s OK
+Cradle of Grace    G#  plein 0.00-27.00/27.00s OK
+Cradle of Grace    A   plein 0.00-27.00/27.00s OK
+Cradle of Grace    A#  plein 0.00-27.00/27.00s OK
+Cradle of Grace    B   plein 0.00-27.00/27.00s OK
+Cradle of Grace    C m plein 0.00-27.00/27.00s OK
+Cradle of Grace    C#m plein 0.00-27.00/27.00s OK
+Cradle of Grace    D m plein 0.00-27.00/27.00s OK
+Cradle of Grace    D#m plein 0.00-27.00/27.00s OK
+Cradle of Grace    E m plein 0.00-27.00/27.00s OK
+Cradle of Grace    F m plein 0.00-27.00/27.00s OK
+Cradle of Grace    F#m plein 0.00-27.00/27.00s OK
+Cradle of Grace    G m plein 0.00-27.00/27.00s OK
+Cradle of Grace    G#m plein 0.00-27.00/27.00s OK
+Cradle of Grace    A m plein 0.00-27.00/27.00s OK
+Cradle of Grace    A#m plein 0.00-27.00/27.00s OK
+Cradle of Grace    B m plein 0.00-27.00/27.00s OK
+Holy of Holies     C   plein 0.00-27.00/27.00s OK
+Holy of Holies     C#  plein 0.00-27.00/27.00s OK
+Holy of Holies     D   plein 0.00-27.00/27.00s OK
+Holy of Holies     D#  plein 0.00-27.00/27.00s OK
+Holy of Holies     E   plein 0.00-27.00/27.00s OK
+Holy of Holies     F   plein 0.00-27.00/27.00s OK
+Holy of Holies     F#  plein 0.00-27.00/27.00s OK
+Holy of Holies     G   plein 0.00-27.00/27.00s OK
+Holy of Holies     G#  plein 0.00-27.00/27.00s OK
+Holy of Holies     A   plein 0.00-27.00/27.00s OK
+Holy of Holies     A#  plein 0.00-27.00/27.00s OK
+Holy of Holies     B   plein 0.00-27.00/27.00s OK
+Holy of Holies     C m plein 0.00-27.00/27.00s OK
+Holy of Holies     C#m plein 0.00-27.00/27.00s OK
+Holy of Holies     D m plein 0.00-27.00/27.00s OK
+Holy of Holies     D#m plein 0.00-27.00/27.00s OK
+Holy of Holies     E m plein 0.00-27.00/27.00s OK
+Holy of Holies     F m plein 0.00-27.00/27.00s OK
+Holy of Holies     F#m plein 0.00-27.00/27.00s OK
+Holy of Holies     G m plein 0.00-27.00/27.00s OK
+Holy of Holies     G#m plein 0.00-27.00/27.00s OK
+Holy of Holies     A m plein 0.00-27.00/27.00s OK
+Holy of Holies     A#m plein 0.00-27.00/27.00s OK
+Holy of Holies     B m plein 0.00-27.00/27.00s OK
+Gentle Whisper     C   plein 0.00-27.00/27.00s OK
+Gentle Whisper     C#  plein 0.00-27.00/27.00s OK
+Gentle Whisper     D   plein 0.00-26.95/27.00s OK
+Gentle Whisper     D#  plein 0.00-27.00/27.00s OK
+Gentle Whisper     E   plein 0.00-27.00/27.00s OK
+Gentle Whisper     F   plein 0.00-27.00/27.00s OK
+Gentle Whisper     F#  plein 0.00-27.00/27.00s OK
+Gentle Whisper     G   plein 0.00-27.00/27.00s OK
+Gentle Whisper     G#  plein 0.00-27.00/27.00s OK
+Gentle Whisper     A   plein 0.00-27.00/27.00s OK
+Gentle Whisper     A#  plein 0.00-27.00/27.00s OK
+Gentle Whisper     B   plein 0.00-27.00/27.00s OK
+Gentle Whisper     C m plein 0.00-27.00/27.00s OK
+Gentle Whisper     C#m plein 0.00-27.00/27.00s OK
+Gentle Whisper     D m plein 0.00-27.00/27.00s OK
+Gentle Whisper     D#m plein 0.00-27.00/27.00s OK
+Gentle Whisper     E m plein 0.00-27.00/27.00s OK
+Gentle Whisper     F m plein 0.00-27.00/27.00s OK
+Gentle Whisper     F#m plein 0.00-27.00/27.00s OK
+Gentle Whisper     G m plein 0.00-27.00/27.00s OK
+Gentle Whisper     G#m plein 0.00-27.00/27.00s OK
+Gentle Whisper     A m plein 0.00-27.00/27.00s OK
+Gentle Whisper     A#m plein 0.00-27.00/27.00s OK
+Gentle Whisper     B m plein 0.00-27.00/27.00s OK
+Little Angels      C   plein 0.00-27.00/27.00s OK
+Little Angels      C#  plein 0.00-27.00/27.00s OK
+Little Angels      D   plein 0.00-27.00/27.00s OK
+Little Angels      D#  plein 0.00-27.00/27.00s OK
+Little Angels      E   plein 0.00-27.00/27.00s OK
+Little Angels      F   plein 0.00-27.00/27.00s OK
+Little Angels      F#  plein 0.00-27.00/27.00s OK
+Little Angels      G   plein 0.00-27.00/27.00s OK
+Little Angels      G#  plein 0.00-27.00/27.00s OK
+Little Angels      A   plein 0.00-27.00/27.00s OK
+Little Angels      A#  plein 0.00-27.00/27.00s OK
+Little Angels      B   plein 0.00-27.00/27.00s OK
+Little Angels      C m plein 0.00-27.00/27.00s OK
+Little Angels      C#m plein 0.00-27.00/27.00s OK
+Little Angels      D m plein 0.00-27.00/27.00s OK
+Little Angels      D#m plein 0.00-27.00/27.00s OK
+Little Angels      E m plein 0.00-27.00/27.00s OK
+Little Angels      F m plein 0.00-27.00/27.00s OK
+Little Angels      F#m plein 0.00-27.00/27.00s OK
+Little Angels      G m plein 0.00-27.00/27.00s OK
+Little Angels      G#m plein 0.00-27.00/27.00s OK
+Little Angels      A m plein 0.00-27.00/27.00s OK
+Little Angels      A#m plein 0.00-27.00/27.00s OK
+Little Angels      B m plein 0.00-27.00/27.00s OK
+Ruach              C   plein 0.00-27.00/27.00s OK
+Ruach              C#  plein 0.00-27.00/27.00s OK
+Ruach              D   plein 0.00-27.00/27.00s OK
+Ruach              D#  plein 0.00-27.00/27.00s OK
+Ruach              E   plein 0.00-27.00/27.00s OK
+Ruach              F   plein 0.00-27.00/27.00s OK
+Ruach              F#  plein 0.00-27.00/27.00s OK
+Ruach              G   plein 0.00-27.00/27.00s OK
+Ruach              G#  plein 0.00-27.00/27.00s OK
+Ruach              A   plein 0.00-27.00/27.00s OK
+Ruach              A#  plein 0.00-27.00/27.00s OK
+Ruach              B   plein 0.00-27.00/27.00s OK
+Ruach              C m plein 0.00-27.00/27.00s OK
+Ruach              C#m plein 0.00-27.00/27.00s OK
+Ruach              D m plein 0.00-27.00/27.00s OK
+Ruach              D#m plein 0.00-27.00/27.00s OK
+Ruach              E m plein 0.00-27.00/27.00s OK
+Ruach              F m plein 0.00-27.00/27.00s OK
+Ruach              F#m plein 0.00-27.00/27.00s OK
+Ruach              G m plein 0.00-27.00/27.00s OK
+Ruach              G#m plein 0.00-27.00/27.00s OK
+Ruach              A m plein 0.00-27.00/27.00s OK
+Ruach              A#m plein 0.00-27.00/27.00s OK
+Ruach              B m plein 0.00-26.95/27.00s OK
+Selah              C   plein 0.00-27.00/27.00s OK
+Selah              C#  plein 0.00-27.00/27.00s OK
+Selah              D   plein 0.00-26.95/27.00s OK
+Selah              D#  plein 0.00-27.00/27.00s OK
+Selah              E   plein 0.00-27.00/27.00s OK
+Selah              F   plein 0.00-27.00/27.00s OK
+Selah              F#  plein 0.00-27.00/27.00s OK
+Selah              G   plein 0.00-27.00/27.00s OK
+Selah              G#  plein 0.00-27.00/27.00s OK
+Selah              A   plein 0.00-27.00/27.00s OK
+Selah              A#  plein 0.00-27.00/27.00s OK
+Selah              B   plein 0.00-27.00/27.00s OK
+Selah              C m plein 0.00-27.00/27.00s OK
+Selah              C#m plein 0.00-27.00/27.00s OK
+Selah              D m plein 0.00-26.95/27.00s OK
+Selah              D#m plein 0.00-27.00/27.00s OK
+Selah              E m plein 0.00-27.00/27.00s OK
+Selah              F m plein 0.00-27.00/27.00s OK
+Selah              F#m plein 0.00-27.00/27.00s OK
+Selah              G m plein 0.00-27.00/27.00s OK
+Selah              G#m plein 0.00-27.00/27.00s OK
+Selah              A m plein 0.00-27.00/27.00s OK
+Selah              A#m plein 0.00-27.00/27.00s OK
+Selah              B m plein 0.00-27.00/27.00s OK
+Living Water       C   plein 0.00-27.00/27.00s OK
+Living Water       C#  plein 0.00-27.00/27.00s OK
+Living Water       D   plein 0.00-27.00/27.00s OK
+Living Water       D#  plein 0.00-27.00/27.00s OK
+Living Water       E   plein 0.00-27.00/27.00s OK
+Living Water       F   plein 0.00-27.00/27.00s OK
+Living Water       F#  plein 0.00-27.00/27.00s OK
+Living Water       G   plein 0.00-27.00/27.00s OK
+Living Water       G#  plein 0.00-27.00/27.00s OK
+Living Water       A   plein 0.00-27.00/27.00s OK
+Living Water       A#  plein 0.00-27.00/27.00s OK
+Living Water       B   plein 0.00-26.95/27.00s OK
+Living Water       C m plein 0.00-27.00/27.00s OK
+Living Water       C#m plein 0.00-27.00/27.00s OK
+Living Water       D m plein 0.00-27.00/27.00s OK
+Living Water       D#m plein 0.00-27.00/27.00s OK
+Living Water       E m plein 0.00-27.00/27.00s OK
+Living Water       F m plein 0.00-27.00/27.00s OK
+Living Water       F#m plein 0.00-27.00/27.00s OK
+Living Water       G m plein 0.00-27.00/27.00s OK
+Living Water       G#m plein 0.00-27.00/27.00s OK
+Living Water       A m plein 0.00-27.00/27.00s OK
+Living Water       A#m plein 0.00-27.00/27.00s OK
+Living Water       B m plein 0.00-27.00/27.00s OK
+Abide              C   plein 0.00-27.00/27.00s OK
+Abide              C#  plein 0.00-27.00/27.00s OK
+Abide              D   plein 0.00-27.00/27.00s OK
+Abide              D#  plein 0.00-27.00/27.00s OK
+Abide              E   plein 0.00-27.00/27.00s OK
+Abide              F   plein 0.00-27.00/27.00s OK
+Abide              F#  plein 0.00-27.00/27.00s OK
+Abide              G   plein 0.00-27.00/27.00s OK
+Abide              G#  plein 0.00-27.00/27.00s OK
+Abide              A   plein 0.00-27.00/27.00s OK
+Abide              A#  plein 0.00-27.00/27.00s OK
+Abide              B   plein 0.00-27.00/27.00s OK
+Abide              C m plein 0.00-27.00/27.00s OK
+Abide              C#m plein 0.00-27.00/27.00s OK
+Abide              D m plein 0.00-27.00/27.00s OK
+Abide              D#m plein 0.00-27.00/27.00s OK
+Abide              E m plein 0.00-27.00/27.00s OK
+Abide              F m plein 0.00-27.00/27.00s OK
+Abide              F#m plein 0.00-27.00/27.00s OK
+Abide              G m plein 0.00-27.00/27.00s OK
+Abide              G#m plein 0.00-27.00/27.00s OK
+Abide              A m plein 0.00-27.00/27.00s OK
+Abide              A#m plein 0.00-27.00/27.00s OK
+Abide              B m plein 0.00-27.00/27.00s OK
+Hosanna            C   plein 0.00-27.00/27.00s OK
+Hosanna            C#  plein 0.00-27.00/27.00s OK
+Hosanna            D   plein 0.00-27.00/27.00s OK
+Hosanna            D#  plein 0.00-27.00/27.00s OK
+Hosanna            E   plein 0.00-27.00/27.00s OK
+Hosanna            F   plein 0.00-27.00/27.00s OK
+Hosanna            F#  plein 0.00-27.00/27.00s OK
+Hosanna            G   plein 0.00-27.00/27.00s OK
+Hosanna            G#  plein 0.00-27.00/27.00s OK
+Hosanna            A   plein 0.00-27.00/27.00s OK
+Hosanna            A#  plein 0.00-27.00/27.00s OK
+Hosanna            B   plein 0.00-27.00/27.00s OK
+Hosanna            C m plein 0.00-27.00/27.00s OK
+Hosanna            C#m plein 0.00-27.00/27.00s OK
+Hosanna            D m plein 0.00-27.00/27.00s OK
+Hosanna            D#m plein 0.00-27.00/27.00s OK
+Hosanna            E m plein 0.00-27.00/27.00s OK
+Hosanna            F m plein 0.00-27.00/27.00s OK
+Hosanna            F#m plein 0.00-27.00/27.00s OK
+Hosanna            G m plein 0.00-27.00/27.00s OK
+Hosanna            G#m plein 0.00-27.00/27.00s OK
+Hosanna            A m plein 0.00-27.00/27.00s OK
+Hosanna            A#m plein 0.00-27.00/27.00s OK
+Hosanna            B m plein 0.00-27.00/27.00s OK
+Eden               C   plein 0.00-27.00/27.00s OK
+Eden               C#  plein 0.00-26.95/27.00s OK
+Eden               D   plein 0.00-27.00/27.00s OK
+Eden               D#  plein 0.00-27.00/27.00s OK
+Eden               E   plein 0.00-26.95/27.00s OK
+Eden               F   plein 0.00-27.00/27.00s OK
+Eden               F#  plein 0.00-26.95/27.00s OK
+Eden               G   plein 0.00-27.00/27.00s OK
+Eden               G#  plein 0.00-27.00/27.00s OK
+Eden               A   plein 0.00-27.00/27.00s OK
+Eden               A#  plein 0.00-27.00/27.00s OK
+Eden               B   plein 0.00-27.00/27.00s OK
+Eden               C m plein 0.00-27.00/27.00s OK
+Eden               C#m plein 0.00-27.00/27.00s OK
+Eden               D m plein 0.00-27.00/27.00s OK
+Eden               D#m plein 0.00-27.00/27.00s OK
+Eden               E m plein 0.00-27.00/27.00s OK
+Eden               F m plein 0.00-27.00/27.00s OK
+Eden               F#m plein 0.00-27.00/27.00s OK
+Eden               G m plein 0.00-27.00/27.00s OK
+Eden               G#m plein 0.00-27.00/27.00s OK
+Eden               A m plein 0.00-26.95/27.00s OK
+Eden               A#m plein 0.00-27.00/27.00s OK
+Eden               B m plein 0.00-27.00/27.00s OK
+288 sons, 0 a verifier
