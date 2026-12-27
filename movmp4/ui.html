@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>MOV en MP4</title>
+<style>
+:root{color-scheme:dark;--bg:#17191c;--panel:#212429;--line:#343941;--ink:#f3f4f5;--dim:#a9b0ba;--acc:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(150px,38vh);background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:var(--ink);background:#30353d;border:0;border-radius:8px;min-height:40px;padding:0 16px;cursor:pointer}
+button:hover{background:#3d434d}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--acc);color:#1d0c07;font-weight:600}button.main:hover{background:#ff8368}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#stage{background:#000;display:grid;place-items:center;position:relative;overflow:hidden}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#msg{position:relative;color:var(--dim);text-align:center;padding:20px;pointer-events:none}
+#bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel)}
+#play{width:104px}#seek{flex:1}#vol{width:100px}input[type=range]{accent-color:var(--acc);height:28px}
+#time{font-variant-numeric:tabular-nums;color:var(--dim)}
+#low{display:flex;flex-direction:column;padding:12px 16px}
+#top{display:flex;gap:10px;margin-bottom:10px}
+#list{overflow-y:auto;flex:1;margin:0;padding:0;list-style:none}
+li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--line)}
+li.on{background:var(--panel)}
+.t{flex:1}.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s{font-size:14px;color:var(--dim)}.err{color:#ff9c86}
+progress{width:100%;height:6px;accent-color:var(--acc);display:block;margin-top:4px}
+</style></head><body>
+<div id="stage"><video id="v"></video><div id="msg">Cliquez sur « Ouvrir des vidéos » pour commencer</div></div>
+<div id="bar"><button id="play" disabled>Lire</button><span id="time">0:00 / 0:00</span>
+<input id="seek" type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Position">
+<input id="vol" type="range" min="0" max="1" step="0.02" value="1" aria-label="Volume">
+<button id="full" disabled>Plein écran</button></div>
+<div id="low"><div id="top"><button id="open" class="main">Ouvrir des vidéos</button>
+<button id="all" disabled>Tout convertir en MP4</button></div><ul id="list"></ul></div>
+<script>{
+const $=i=>document.getElementById(i),v=$('v'),post=(a,id=0)=>fetch(`${a}?id=${id}`,{method:'POST'});
+const live=v.canPlayType('video/mp4; codecs="avc1.42E01E,mp4a.40.2"')?'mp4':'webm';
+let items=[],cur=null,base=0,drag=false,ended=false;
+const isLive=()=>!cur.direct||live==='webm';
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=n=>String(n).padStart(2,'0');return(h?h+':'+p(m):m)+':'+p(s%60)};
+const pos=()=>base+(v.currentTime||0);
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+function load(t,play=true){
+  ended=false;
+  if(isLive()){base=t;v.src=`media?id=${cur.id}&live=${live}&t=${t}`}
+  else{base=0;const u=`media?id=${cur.id}`;if(!v.src.endsWith(u))v.src=u;v.currentTime=t}
+  say(isLive()?'Chargement…':'');
+  if(play)v.play().catch(()=>{});
+}
+function select(it){
+  cur=it;$('seek').max=it.duration||1;
+  for(const i of['play','seek','full'])$(i).disabled=false;
+  load(0);draw();
+}
+function tick(){
+  if(!cur)return;
+  if(!drag)$('seek').value=pos();
+  $('time').textContent=fmt(drag?+$('seek').value:pos())+' / '+fmt(cur.duration);
+}
+v.ontimeupdate=tick;v.onplaying=()=>say('');
+v.onplay=v.onpause=()=>{$('play').textContent=v.paused?'Lire':'Pause'};
+v.onended=()=>{ended=true;$('play').textContent='Lire'};
+v.onerror=()=>{if(cur&&v.getAttribute('src'))say('Impossible de lire cette vidéo.')};
+$('play').onclick=()=>{if(ended)load(0);else if(v.paused)v.play().catch(()=>{});else v.pause()};
+$('stage').onclick=()=>{if(cur)$('play').click()};
+$('seek').oninput=()=>{drag=true;tick()};
+$('seek').onchange=()=>{drag=false;load(+$('seek').value,ended||!v.paused||isLive())};
+$('vol').oninput=()=>{v.volume=+$('vol').value};
+$('full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&cur&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}});
+$('open').onclick=async()=>{$('open').disabled=true;try{await post('open')}finally{$('open').disabled=false}};
+$('all').onclick=()=>post('convert');
+for(const n of['dragover','drop'])addEventListener(n,e=>e.preventDefault());
+const busy=()=>items.some(i=>/attente|encours/.test(i.state));
+addEventListener('beforeunload',e=>{if(busy())e.preventDefault()});
+const rows=new Map();
+function row(id){
+  const li=document.createElement('li');
+  li.innerHTML='<div class="t"><div class="n"></div><div class="s"></div><progress max="1"></progress></div>';
+  const b={};
+  for(const[k,t,f]of[['play','Lire',()=>select(items.find(i=>i.id===id))],['conv','Convertir en MP4',()=>post('convert',id)],
+    ['stop','Annuler',()=>post('cancel',id)],['show','Ouvrir le dossier',()=>post('reveal',id)],['del','Retirer',()=>post('remove',id)]]){
+    b[k]=document.createElement('button');b[k].textContent=t;b[k].onclick=f;li.append(b[k]);
+  }
+  return{li,b,n:li.querySelector('.n'),s:li.querySelector('.s'),p:li.querySelector('progress')};
+}
+function draw(){
+  for(const[id,r]of rows)if(!items.some(i=>i.id===id)){r.li.remove();rows.delete(id)}
+  for(const i of items){
+    let r=rows.get(i.id);if(!r){rows.set(i.id,r=row(i.id));$('list').append(r.li)}
+    const work=i.state==='encours',wait=i.state==='attente',bad=!i.duration&&i.state==='erreur';
+    r.li.classList.toggle('on',!!cur&&cur.id===i.id);
+    r.n.textContent=i.name;r.n.title=i.name;
+    r.s.textContent={pret:fmt(i.duration),attente:'En attente',encours:`Conversion ${Math.floor(i.progress*100)} %`,
+      fini:'Converti : '+i.out.split(/[\\/]/).pop(),erreur:i.error}[i.state];
+    r.s.classList.toggle('err',i.state==='erreur');
+    r.p.hidden=!work;r.p.style.display=work?'':'none';r.p.value=i.progress;
+    r.b.play.hidden=bad;r.b.conv.hidden=bad||work||wait||i.state==='fini';
+    r.b.stop.hidden=!work&&!wait;r.b.show.hidden=i.state!=='fini';r.b.del.hidden=work||wait;
+  }
+  $('all').disabled=!items.some(i=>i.state==='pret');
+}
+new EventSource('events').onmessage=e=>{
+  items=JSON.parse(e.data);
+  if(cur&&!items.some(i=>i.id===cur.id)){cur=null;v.removeAttribute('src');v.load();say('Choisissez une vidéo');for(const i of['play','seek','full'])$(i).disabled=true}
+  draw();
+};
+}</script></body></html>
