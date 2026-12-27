@@ -7,7 +7,9 @@ on:
 permissions:
   contents: read
 jobs:
+  # L'APK n'est déposé que si le message du commit contient [apk], pour ne pas alourdir le dépôt.
   build:
+    if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -41,5 +43,7 @@ jobs:
         with:
           api-level: 33
           arch: x86_64
+          disk-size: 4096M
+          emulator-boot-timeout: 240
           disable-animations: true
           script: bash movmp4-android/test.sh
