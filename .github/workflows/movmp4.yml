@@ -9,6 +9,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,8 +18,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.11.1 }
       - run: cd movmp4-android && gradle --no-daemon assembleRelease && mv app/build/outputs/apk/release/app-release.apk ../MOV-en-MP4.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: MOV-en-MP4.apk }
+      - name: Déposer l'APK sur cette branche
+        run: |
+          mkdir -p movmp4-android/apk && mv MOV-en-MP4.apk movmp4-android/apk/
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add movmp4-android/apk && git commit -qm "MOV en MP4 : APK [skip ci]"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
   emulateur:
     runs-on: ubuntu-latest
     steps:
@@ -37,6 +43,3 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash movmp4-android/test.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: captures, path: captures }
