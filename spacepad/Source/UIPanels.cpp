@@ -1352,7 +1352,7 @@ void SettingsOverlay::refreshMidiButtons()
     if (keyModeIdx != u.midiKeyMode) { keyModeIdx = u.midiKeyMode; }
 }
 
-juce::Rectangle<int> SettingsOverlay::card() const { return getLocalBounds().withSizeKeepingCentre (900, 700); }
+juce::Rectangle<int> SettingsOverlay::card() const { return getLocalBounds().withSizeKeepingCentre (900, juce::jmin (800, getHeight() - 16)); }   // assez haut pour que rien ne chevauche les boutons du bas
 
 void SettingsOverlay::resized()
 {
@@ -1376,10 +1376,12 @@ void SettingsOverlay::resized()
 
     if (page == 0)
     {
+        // petit écran : on resserre les espaces pour que tout tienne au-dessus des boutons du bas
+        const int gap = c.getHeight() >= 572 ? 10 : 4;
         accentArea = left.removeFromTop (60);
         for (int i = 0; i < 7; ++i) swatches.push_back (juce::Rectangle<int> (accentArea.getX() + i * 46, accentArea.getY() + 22, 36, 36));
         seg ({ L ("TH\xc3\x88ME", "THEME", "TEMA"), { { L ("Nuit", "Night", "Noche"), {} }, { L ("Minuit bleu", "Midnight", "Medianoche"), {} }, { "Graphite", {} }, { L ("Clair", "Light", "Claro"), {} } }, &themeIdx, right.removeFromTop (60) });
-        left.removeFromTop (12); right.removeFromTop (12);
+        left.removeFromTop (gap); right.removeFromTop (gap);
         bgArea = c.withY (left.getY()).withHeight (86);
         const int tw = (bgArea.getWidth() - 16) / 3;
         for (int i = 0; i < 3; ++i) tiles.push_back (juce::Rectangle<int> (bgArea.getX() + i * (tw + 8), bgArea.getY() + 24, tw, 60));
@@ -1387,25 +1389,26 @@ void SettingsOverlay::resized()
         auto bArea = left.removeFromTop (52), sArea = right.removeFromTop (52);
         brightness.setBounds (bArea.withTrimmedTop (22));
         speed.setBounds (sArea.withTrimmedTop (22));
-        left.removeFromTop (10); right.removeFromTop (10);
+        left.removeFromTop (gap); right.removeFromTop (gap);
         seg ({ L ("VISUALISEUR AUDIO", "AUDIO VISUALIZER", "VISUALIZADOR DE AUDIO"), { { L ("Barres + bulles", "Bars + bubbles", "Barras + burbujas"), {} }, { L ("Barres", "Bars", "Barras"), {} }, { L ("Onde", "Wave", "Onda"), {} }, { L ("Masqu\xc3\xa9", "Hidden", "Oculto"), {} } }, &vizIdx, left.removeFromTop (60) });
         seg ({ L ("NOMS DES NOTES", "NOTE NAMES", "NOMBRES DE LAS NOTAS"), { { "C D E", {} }, { L ("Do R\xc3\xa9 Mi", "Do Re Mi", "Do Re Mi"), {} } }, &namesIdx, right.removeFromTop (60) });
-        left.removeFromTop (10); right.removeFromTop (10);
+        left.removeFromTop (gap); right.removeFromTop (gap);
         seg ({ L ("TAILLE DE L'INTERFACE", "INTERFACE SIZE", "TAMA\xc3\x91O DE LA INTERFAZ"), { { "90 %", {} }, { "100 %", {} }, { "125 %", {} }, { "150 %", {} } }, &sizeIdx, left.removeFromTop (60) });
         seg ({ L ("TAILLE DES \xc3\x89""CRITURES", "TEXT SIZE", "TAMA\xc3\x91O DEL TEXTO"), { { L ("Normale", "Normal", "Normal"), {} }, { L ("Grande", "Large", "Grande"), {} }, { L ("Tr\xc3\xa8s grande", "Extra large", "Muy grande"), {} } }, &textSizeIdx, right.removeFromTop (60) });
-        left.removeFromTop (10); right.removeFromTop (10);
+        left.removeFromTop (gap); right.removeFromTop (gap);
         seg ({ L ("ANIMATIONS", "ANIMATIONS", "ANIMACIONES"), { { L ("D\xc3\xa9sactiv\xc3\xa9""es", "Off", "Desactivadas"), {} }, { L ("Activ\xc3\xa9""es", "On", "Activadas"), {} } }, &animIdx, left.removeFromTop (60) });
         seg ({ L ("LANGUE", "LANGUAGE", "IDIOMA"), { { U ("Fran\xc3\xa7""ais"), {} }, { "English", {} }, { U ("Espa\xc3\xb1ol"), {} } }, &langIdx, right.removeFromTop (60) });
-        left.removeFromTop (10); right.removeFromTop (10);
+        left.removeFromTop (gap); right.removeFromTop (gap);
         if (! inPlugin)   // dans un logiciel de musique, c'est lui (et Windows) qui gèrent l'écran
         {
-            seg ({ L ("GARDER L'\xc3\x89""CRAN ALLUM\xc3\x89", "KEEP THE SCREEN ON", "MANTENER LA PANTALLA ENCENDIDA"), { { L ("Non", "No", "No"), {} }, { L ("Oui, pendant le jeu", "Yes, while playing", "S\xc3\xad, al tocar"), {} } }, &awakeIdx, left.removeFromTop (60) });
-            left.removeFromTop (10);
+            // à côté de « Animations / Langue » : la page tient aussi sur un petit écran d'ordinateur portable
+            seg ({ L ("GARDER L'\xc3\x89""CRAN ALLUM\xc3\x89", "KEEP THE SCREEN ON", "MANTENER LA PANTALLA ENCENDIDA"), { { L ("Non", "No", "No"), {} }, { L ("Oui, pendant le jeu", "Yes, while playing", "S\xc3\xad, al tocar"), {} } }, &awakeIdx, right.removeFromTop (60) });
+            right.removeFromTop (gap);
         }
         seg ({ L ("FOND DES CROWDS (MODE CROWD)", "CROWDS BACKGROUND (CROWD MODE)", "FONDO DE LOS CROWDS (MODO CROWD)"),
                { { L ("Photo douce", "Soft photo", "Foto suave"), {} }, { L ("Photo naturelle", "Natural photo", "Foto natural"), {} },
                  { L ("Photo teinte Spacepad", "Spacepad-tinted photo", "Foto tono Spacepad"), {} }, { L ("Salle dessin\xc3\xa9""e", "Drawn hall", "Sala dibujada"), {} } },
-               &crowdBgIdx, c.withY (left.getY()).withHeight (60) });
+               &crowdBgIdx, c.withY (juce::jmax (left.getY(), right.getY())).withHeight (60) });
     }
     else if (page == 1)
     {
