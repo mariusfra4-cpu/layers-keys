@@ -1,0 +1,42 @@
+# Construit l'APK « MOV en MP4 » et le teste dans un émulateur.
+name: MOV en MP4 Android
+on:
+  push:
+    paths: ['movmp4-android/**', '.github/workflows/movmp4.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: cd movmp4-android && gradle --no-daemon assembleRelease && mv app/build/outputs/apk/release/app-release.apk ../MOV-en-MP4.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: MOV-en-MP4.apk }
+  emulateur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: cd movmp4-android && gradle --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          disable-animations: true
+          script: bash movmp4-android/test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures, path: captures }
