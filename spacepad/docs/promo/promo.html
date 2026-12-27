@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mich;src:url(Michroma-Regular.ttf)}
+@font-face{font-family:Jost;src:url(Jost-Medium.ttf);font-weight:500}
+@font-face{font-family:Jost;src:url(Jost-Bold.ttf);font-weight:700}
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:1200px;overflow:hidden;font-family:Jost;color:#e8f1ff;
+background:radial-gradient(ellipse 70% 45% at 50% 62%,rgba(120,90,220,.30),transparent 70%),
+radial-gradient(ellipse 60% 40% at 50% 20%,rgba(60,170,255,.22),transparent 70%),#03060f;position:relative}
+#stars{position:absolute;inset:0}
+.top{position:absolute;top:84px;width:100%;text-align:center}
+.pre{letter-spacing:.45em;font-size:22px;color:#7fd3ff;font-weight:500}
+h1{font-family:Mich;font-weight:400;font-size:118px;letter-spacing:.12em;margin-top:26px;padding-left:.12em;
+background:linear-gradient(180deg,#ffffff 0%,#bfe9ff 45%,#5cc4ff 100%);-webkit-background-clip:text;color:transparent;
+filter:drop-shadow(0 0 28px rgba(80,190,255,.45))}
+.by{font-family:Mich;letter-spacing:.6em;font-size:22px;color:#9fb4d6;margin-top:14px;padding-left:.6em}
+.sub{font-size:31px;margin-top:30px;color:#fff}
+.shotwrap{position:absolute;left:110px;top:440px;width:980px;perspective:1600px}
+.shot{position:relative;width:980px;border-radius:18px;overflow:hidden;transform:rotateX(9deg);
+box-shadow:0 40px 90px rgba(0,0,0,.8),0 0 0 2px rgba(140,200,255,.25),0 0 80px rgba(70,160,255,.25)}
+.shot img{width:100%;display:block}
+.lcdfix{position:absolute;left:39.6%;top:4.2%;width:20.6%;height:4.1%;background:#050b1b;color:#bfeaff;
+font-weight:700;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center}
+.fade{position:absolute;left:0;right:0;top:820px;height:380px;background:linear-gradient(180deg,rgba(3,6,15,0),rgba(3,6,15,.92) 38%,#03060f)}
+.badge{position:absolute;right:62px;top:372px;width:180px;height:180px;border-radius:50%;
+background:radial-gradient(circle at 35% 30%,#d6f3ff,#55c2ff 45%,#1b6fd0);box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 50px rgba(80,190,255,.5);
+display:flex;flex-direction:column;align-items:center;justify-content:center;color:#04162c}
+.badge b{font-size:72px;line-height:.9;font-weight:700}.badge span{font-size:22px;letter-spacing:.14em;font-weight:700;margin-top:6px}
+.bot{position:absolute;top:948px;width:100%;text-align:center}
+.styles{font-size:25px;color:#fff;line-height:1.45}
+.feat{font-size:25px;color:#7fd3ff;margin-top:14px}
+.pills{display:flex;gap:16px;justify-content:center;margin-top:26px}
+.pills div{border:2px solid #5cc4ff;border-radius:40px;padding:12px 26px;font-size:21px;letter-spacing:.1em;color:#e8f6ff}
+</style></head><body><canvas id="stars" width="1200" height="1200"></canvas>
+<div class="top"><div class="pre">JB PRAISE PRESENTS</div><h1>SPACEPAD</h1><div class="sub">Ambient pads in every key, always in loop</div></div>
+<div class="shotwrap"><div class="shot"><img src="shot.png"><div class="lcdfix">SHEKINAH GLORY</div></div></div>
+<div class="badge"><b>12</b><span>PADS</span><span style="font-size:16px;margin-top:2px">24 KEYS</span></div>
+<div class="fade"></div>
+<div class="bot"><div class="styles">Worship · Live · Prayer · Ambient · Major &amp; Minor</div>
+<div class="feat">Seamless loops · One-tap keys · Pro FX · Stage mode</div>
+<div class="pills"><div>WINDOWS</div><div>MAC</div><div>VST3</div><div>AU</div><div>STANDALONE</div></div></div>
+<script>const c=document.getElementById('stars').getContext('2d');let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<420;i++){const x=r()*1200,y=r()*1200,a=r()*.8+.1,z=r()*1.4+.3;c.fillStyle=`rgba(200,225,255,${a})`;c.beginPath();c.arc(x,y,z,0,7);c.fill()}</script>
+</body></html>
