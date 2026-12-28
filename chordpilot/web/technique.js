@@ -3,7 +3,7 @@
 // ---------- le ton : x.key est la gamme du chant, x.tr le nombre de demi-tons en plus ----------
 const eTr=x=>{const t=mod(x?.tr||0);return t>6?t-12:t},eKey=x=>mod(x.key+eTr(x));
 // la position entendue dans le chant, sinon la plus proche
-function eVoice(x,c,prev){if(!c.n)return voice(parse(relC(c.c,x.key)),eKey(x),prev);const s=eTr(x),R=c.n.slice(1).map(m=>m+s);return{L:[nearBass(mod(c.n[0]+s),Math.min(...R),c.n[0]+s)],R}}
+function eVoice(x,c,prev){if(!c.n)return voice(parse(relC(c.c,x.key)),eKey(x),prev);const s=eTr(x);return tight(mod(c.n[0]+s),c.n.slice(1).map(m=>m+s))}
 function ringV(v){hushSeq();if(Rec.on||Play.on)return;audio();hush();const n=[...v.L,...v.R];n.forEach(x=>tone(x,AC.currentTime+.02,1.8,1.3/Math.sqrt(n.length)))}
 let tNode=null,tSrc=null;
 async function eTon(){const x=ec(),s=eTr(x);if(!s&&!tSrc)return;audio();if(!tSrc){await AC.audioWorklet.addModule('ton.js');tSrc=AC.createMediaElementSource(SON)}const p=2**(s/12);tSrc.disconnect();if(!s)return void tSrc.connect(AC.destination);if(!tNode){tNode=new AudioWorkletNode(AC,'ton',{outputChannelCount:[2],processorOptions:{p}});tNode.connect(AC.destination)}tNode.port.postMessage(p);tSrc.connect(tNode)}

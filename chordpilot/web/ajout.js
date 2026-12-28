@@ -20,7 +20,7 @@ const hAdd=(i)=>{const k=HK[Math.min(i,HK.length-1)],a=[];chordDlg(0,-1,{key:k,a
 // ---------- Préparer : devant un accord ----------
 function prepAvant(i,j){const s=song(),a=s.sections[i].chords,prev=a.slice(0,j),q=vers(prev,a[j]).find(r=>r.n==P25&&!r.mine);if(!q)return toast('Il y a déjà un 2-5-1 avant cet accord.');change(()=>a.splice(j,0,...q.c));toast('2-5-1 ajouté. Ctrl+Z pour annuler.')}
 const prepAdd=(i,j)=>{const a=song().sections[i].chords,t=[];chordDlg(0,-1,{key:song().key,a:t,done:f=>{f();change(()=>a.splice(j,0,t[0]))}})};
-function earAvant(i){const x=ec(),R=x.ch.map(c=>relC(c.c,x.key)),q=vers(R.slice(Math.max(0,i-8),i),R[i]).find(r=>r.n==P25&&!r.mine);if(!q)return toast('Il y a déjà un 2-5-1 avant cet accord.');eEdit(z=>{z.ch.splice(i,0,...q.c.map(c=>({c:absC(c,z.key)})));Ec.a=i;Ec.b=i+q.c.length-1});toast('2-5-1 ajouté. Ctrl+Z pour annuler.')}
+function earAvant(i){const x=ec(),R=x.ch.map(c=>relC(c.c,x.key)),q=vers(R.slice(Math.max(0,i-8),i),R[i]).find(r=>r.n==P25&&!r.mine);if(!q)return toast('Il y a déjà un 2-5-1 avant cet accord.');eEdit(z=>{epPut(z,i,q.c.map(c=>({c:absC(c,z.key)})));Ec.a=i;Ec.b=i+q.c.length-1});toast('2-5-1 ajouté. Ctrl+Z pour annuler.')}
 // ---------- Partition : ajouter des accords dans une mesure ----------
 const rawOf=s=>s.raw?.length;
 // tout ce qui sonne encore au temps t s'arrête là

@@ -36,8 +36,8 @@ function hear(F,O,o={}){const T=F.length/88|0,step=8,N=Math.floor(T/step);if(N<4
  // la gamme départage les accords presque à égalité
  let K=keysOf(seg.map(abs));for(let t=0;t<2;t++){seg.forEach((s,i)=>{const R=s.R.map(([v,j])=>{const c=EC[j],x=str({d:DEG[c.r],q:c.q});return[v+(o.kp??.4)*fitKey(x,K[i]),j]}).sort((x,y)=>y[0]-x[0]);s.c=EC[R[0][1]];const alt=R.find(([v,j])=>EC[j].r!=s.c.r||Q[EC[j].q][4]!=Q[s.c.q][4]);s.sure=R[0][0]-(alt?alt[0]:-9);s.v=R[0][0]});K=keysOf(seg.map(abs))}
  // la fondamentale et la basse sont choisies ; la couleur se décide sur les touches vraiment jouées
- seg.forEach((s,i)=>{let b=null,m=-1e9;for(const c of EC){if(c.r!=s.c.r||c.b!=s.c.b)continue;const v=escore(s.P,c)+tscore(s.H,c)*(1+EH.a2)+(o.kp??.4)*fitKey(str({d:DEG[c.r],q:c.q}),K[i]);if(v>m){m=v;b=c}}s.c=b});
- return{chords:seg.map((s,i)=>{const n=played(s.H,s.c);return{t:s.a/EFPS,e:s.b/EFPS,c:abs(s),k:K[i],sure:s.sure,v:s.v,...(n?{n}:{})}})}}
+ seg.forEach((s,i)=>{let b=null,m=-1e9;s.al={};for(const c of EC){if(c.r!=s.c.r||c.b!=s.c.b)continue;const v=s.al[c.q]=escore(s.P,c)+tscore(s.H,c)*(1+EH.a2)+(o.kp??.4)*fitKey(str({d:DEG[c.r],q:c.q}),K[i]);if(v>m){m=v;b=c}}s.c=b});
+ return{chords:seg.map((s,i)=>{const n=played(s.H,s.c);return{t:s.a/EFPS,e:s.b/EFPS,c:abs(s),k:K[i],sure:s.sure,v:s.v,...(n?{n}:{}),al:s.al,re:q=>{const c=EC.find(c=>c.r==s.c.r&&c.b==s.c.b&&c.q==q),n=played(s.H,c);return{c:abs({c}),n}}}})}}
 
 // Une touche vraiment jouée, ou seulement une harmonique ? Poids appris sur des chants dont on connaît chaque note.
 const NW=[-8.4,2.95,2.2,3.53,-1.12,-1.58,1.62,.9,2.26,-3.44,1.7,.76,.52,-.15,3.45,.16,-2.02,-.32],EH={thr:.5,bas:.5,w:60,a:1.2,a2:2,b:.5,dbl:.97};
@@ -48,4 +48,7 @@ function touches(F,O,a,b){const w=Math.min(b-a,EH.w),nf=F.length/88,X=new Float3
 const tscore=(H,c)=>{let s=0;for(let i=0;i<12;i++)s+=c.all.has(i)?(H.pe[i]-.5)*(c.need.has(i)?1:.7):-Math.max(0,H.pe[i]-.5);return s*EH.a+(H.g>=0&&(H.g+21)%12==c.b?EH.b:0)};
 // la position vraiment jouée : les notes de l'accord, à leur vraie hauteur ; la basse vient juste dessous
 function played(H,c){let L=[];for(let k=27;k<62;k++){if(k==H.g||H.p[k]<=EH.thr||!c.all.has((k+21)%12))continue;const m=k+21;if(m<55&&m%12==c.b&&!L.length)continue;// un double à l'octave, ou une quinte au-dessus, doit être très sûr : c'est souvent une harmonique
-  if(L.some(x=>m-x==12||m-x==24||m-x==19&&m>74)&&H.p[k]<EH.dbl)continue;L.push(m)}if(!L.length)return null;const B=nearBass(c.b,Math.min(...L),H.g>=0&&(H.g+21)%12==c.b?H.g+21:undefined);L=L.filter(m=>m>B+1);if(new Set([...L,B].map(m=>m%12)).size<3||L.length<2)return null;return[B,...L]}
+  if(L.some(x=>m-x==12||m-x==24||m-x==19&&m>74)&&H.p[k]<EH.dbl)continue;L.push(m)}if(!L.length)return null;
+ // une note qui fait l'accord (tierce, septième…) ne doit jamais manquer sous les doigts
+ for(const p of c.need)if(p!=c.r&&p!=c.b&&!L.some(m=>m%12==p)){let m=55+(p+5)%12;const mid=L.reduce((x,y)=>x+y)/L.length;if(Math.abs(m+12-mid)<Math.abs(m-mid)&&m<67)m+=12;L.push(m)}L.sort((x,y)=>x-y);
+ const v=tight(c.b,L);if(new Set([...v.L,...v.R].map(m=>m%12)).size<3||v.R.length<2)return null;return[...v.L,...v.R]}
