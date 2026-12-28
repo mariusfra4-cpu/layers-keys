@@ -61,7 +61,9 @@ function voice(c,key,prev){const r=mod(key+degSemi(c.d)),b=mod(key+degSemi(c.b||
   if(n[0]<55||n.at(-1)>81)continue;const mean=n.reduce((x,y)=>x+y)/n.length;let s=Math.abs(mean-66)*.35;
   if(prev)s+=n.reduce((t,x)=>t+Math.min(...prev.R.map(y=>Math.abs(x-y))),0)+prev.R.reduce((t,x)=>t+Math.min(...n.map(y=>Math.abs(x-y))),0);
   if(s<bs){bs=s;best=n}}
- let L=b+36;if(prev&&prev.L[0]-L>6&&L+12<=51)L+=12;return{L:[L],R:best}}
+ return{L:[nearBass(b,best[0],prev?.L[0])],R:best}}
+// la basse reste tout près de la main droite : entre F2 et F3, jamais au fond du clavier
+function nearBass(b,lo,prev){const C=[24,36,48].map(o=>o+mod(b)).filter(n=>n>=41&&n<=53&&n<lo-1);if(!C.length)return mod(b)+36;return C.sort((x,y)=>prev?Math.abs(x-prev)-Math.abs(y-prev):y-x)[0]}
 function moves(a,b,ca,cb,key,p){const from=a.R.filter(n=>!b.R.includes(n)),to=b.R.filter(n=>!a.R.includes(n)),bass=a.L[0]==b.L[0]?'garde '+noteIn(a.L[0],ca,key,p):noteIn(a.L[0],ca,key,p)+' → '+noteIn(b.L[0],cb,key,p);
  if(!from.length&&!to.length)return{n:0,rh:['ne bouge pas'],lh:bass};
  if(from.length==to.length)return{n:from.length,rh:from.map((x,i)=>noteIn(x,ca,key,p)+' → '+noteIn(to[i],cb,key,p)),lh:bass};

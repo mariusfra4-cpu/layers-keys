@@ -1,0 +1,38 @@
+'use strict';
+// Écoute : les techniques du chant (2-5-1 et les autres) sont reconnues, montrées, et se gardent. Le chant se joue dans le ton qu'on veut.
+// ---------- le ton : x.key est la gamme du chant, x.tr le nombre de demi-tons en plus ----------
+const eTr=x=>{const t=mod(x?.tr||0);return t>6?t-12:t},eKey=x=>mod(x.key+eTr(x));
+// la position entendue dans le chant, sinon la plus proche
+function eVoice(x,c,prev){if(!c.n)return voice(parse(relC(c.c,x.key)),eKey(x),prev);const s=eTr(x),R=c.n.slice(1).map(m=>m+s);return{L:[nearBass(mod(c.n[0]+s),Math.min(...R),c.n[0]+s)],R}}
+function ringV(v){hushSeq();if(Rec.on||Play.on)return;audio();hush();const n=[...v.L,...v.R];n.forEach(x=>tone(x,AC.currentTime+.02,1.8,1.3/Math.sqrt(n.length)))}
+let tNode=null,tSrc=null;
+async function eTon(){const x=ec(),s=eTr(x);if(!s&&!tSrc)return;audio();if(!tSrc){await AC.audioWorklet.addModule('ton.js');tSrc=AC.createMediaElementSource(SON)}const p=2**(s/12);tSrc.disconnect();if(!s)return void tSrc.connect(AC.destination);if(!tNode){tNode=new AudioWorkletNode(AC,'ton',{outputChannelCount:[2],processorOptions:{p}});tNode.connect(AC.destination)}tNode.port.postMessage(p);tSrc.connect(tNode)}
+// ---------- reconnaître ----------
+// un même degré rejoué (5sus puis 5) compte une fois ; T : l'accord où ça arrive
+const FAM=c=>Q[c.q][4],isM=c=>'mho'.includes(FAM(c));
+const TK=[['3-6-2-5-1',[[4,'mh7'],[9,'mh7'],[2,'mh7'],[7,'7sM']]],['2-5-1',[[2,'mh7'],[7,'7sM']]],['2-5-1 avec triton',[[2,'mh'],[1,'7']]],['Retour par le ♭7',[[5,'mh'],[10,'7s']]],['Dominante',[[7,'7']]],['Substitution tritonique',[[1,'7']]],['Diminué qui monte',[[11,'o']]]];
+function techs(cs){const C=cs.map(parse),G=[];C.forEach((c,i)=>{const g=G.at(-1);if(g&&g.d==c.d&&isM(g.c)==isM(c))g.b=i,g.c='7'==FAM(c)||FAM(g.c)!='7'?c:g.c;else G.push({a:i,b:i,d:c.d,c})});
+ const out=[],used=Array(G.length).fill(0),free=(i,n)=>{for(let k=i;k<i+n;k++)if(used[k]==1)return false;return true},put=(i,n,t)=>{for(let k=i;k<i+n;k++)used[k]=1;used[i+n]||=2;out.push({a:G[i].a,b:G[i+n].a,to:G[i+n].d,...t})};
+ const mine=mpas().map(q=>[q.n,q.c.map(parse).map(c=>[degSemi(c.d),isM(c)?'mho':'7sM+']),q.m]);
+ for(const[n,L,m]of[...mine.filter(q=>q[1].length>1),...TK])for(let i=0;i+L.length<G.length;i++){const T=G[i+L.length],t=degSemi(T.d);if(m!==undefined&&!!m!=isM(T.c)||'o'==FAM(T.c)||L.length==1&&n=='Dominante'&&T.d=='1'||!free(i,L.length))continue;if(L.every(([s,f],k)=>mod(degSemi(G[i+k].d)-t)==s&&f.includes(FAM(G[i+k].c))))put(i,L.length,{n,to:T.d})}
+ const S=G.map(g=>g.c);for(let i=0;i<G.length;i++){const m=moveAt(S,i);if(!m||!free(i,m.c.length-1)||used[i+m.c.length-1]==1)continue;const n=m.c.length-1;for(let k=i;k<=i+n;k++)used[k]=1;out.push({a:G[i].a,b:G[i+n].b,n:m.mine?m.n:m.t})}
+ return out.sort((x,y)=>x.a-y.a)}
+const tName=t=>t.n+(t.to?' vers le '+pretty(t.to):'');
+let tkC='',tkL=[];function eTechs(){const x=ec();if(!x)return[];const k=JSON.stringify([x.id,x.key,x.ch.map(c=>c.c),D.mpas,D.progs?.map(q=>[q.n,q.c]),D.gos]);if(k!=tkC){tkC=k;tkL=techs(x.ch.map(c=>relC(c.c,x.key)))}return tkL}
+// ---------- montrer ----------
+function techBar(p){const x=ec(),L=eTechs();if(!L.length)return'';const M=new Map();L.forEach((t,i)=>{const n=tName(t);M.has(n)?M.get(n).push(i):M.set(n,[i])});const[a,b]=eSel(),pr=n=>/2-5-1/.test(n)?0:1;
+ return`<div class="tkb"><b>Techniques trouvées</b><div class="tks" id="tks">${[...M].sort((u,v)=>pr(u[0])-pr(v[0])||v[1].length-u[1].length).map(([n,I])=>{const k=I.find(i=>L[i].a==a&&L[i].b==b),t=L[k??I[0]];return`<button data-tk="${I.join()}" class="${k!==undefined?'on':''}"><b>${esc(n)}</b>${I.length>1?`<i>${k!==undefined?I.indexOf(k)+1+' sur ':'× '}${I.length}</i>`:''}<span>${x.ch.slice(t.a,t.b+1).map(c=>cname(parse(relC(c.c,x.key)),eKey(x),p)).join('  ')}</span></button>`}).join('')}</div></div>`}
+let tkx=0;function techBind(){const e=$('tks');if(!e)return;e.scrollLeft=tkx;e.onscroll=()=>tkx=e.scrollLeft;e.onwheel=w=>{if(!w.deltaX){e.scrollLeft+=w.deltaY;w.preventDefault()}};
+ // un clic choisit la technique et la fait entendre ; un autre clic va à la suivante
+ e.onclick=v=>{const b=v.target.closest('[data-tk]');if(!b)return;const I=b.dataset.tk.split(',').map(Number),L=eTechs(),[s,z]=eSel(),k=I.findIndex(i=>L[i].a==s&&L[i].b==z),t=L[I[(k+1)%I.length]];Ec.a=t.a;Ec.b=t.b;Ec.swap=false;draw();document.querySelectorAll('.ec')[t.b]?.scrollIntoView({block:'nearest'});document.querySelectorAll('.ec')[t.a]?.scrollIntoView({block:'nearest'});ePart(t.a,t.b)};
+ e.oncontextmenu=v=>{const b=v.target.closest('[data-tk]');if(!b)return;v.preventDefault();v.stopPropagation();const t=eTechs()[+b.dataset.tk.split(',')[0]];menu(v.clientX,v.clientY,[['Écouter',()=>b.click()],['Garder',()=>keepTech(t.a,t.b)]])}}
+// fait entendre un passage : dans le chant, sinon au piano
+function ePart(a,b){const x=ec(),L=x.ch.slice(a,b+1),ok=L.every((c,i)=>c.t!==undefined&&(!i||c.t>=L[i-1].t));if(ok){Ec.stop=L.at(-1).e;return ePlay(L[0].t,true)}ePiano(a,b)}
+function ePiano(a,b){eStop();hushSeq();if(Rec.on||Play.on)return;audio();hush();const x=ec();let pv=null;x.ch.slice(a,b+1).forEach((c,i,A)=>{const v=pv=eVoice(x,c,pv),n=[...v.L,...v.R];n.forEach(y=>tone(y,AC.currentTime+.03+i*.85,i==A.length-1?2:.82,1.3/Math.sqrt(n.length)));seqT.push(setTimeout(()=>document.querySelectorAll('.ec').forEach(e=>e.classList.toggle('lit',+e.dataset.i==a+i)),30+i*850))});seqT.push(setTimeout(()=>document.querySelectorAll('.ec.lit').forEach(e=>e.classList.remove('lit')),(b-a+1)*850+900))}
+// ---------- garder ----------
+function keepTech(a,b){const x=ec(),p=P(),k=eKey(x),R=x.ch.slice(a,b+1).map(c=>relC(c.c,x.key)).filter((c,i,A)=>c!=A[i-1]);if(R.length<2)return toast('Choisis au moins deux accords : clique le premier, puis Maj + clic sur le dernier.');if(R.length>64)return toast('C\'est trop long pour une technique. Choisis 64 accords au plus.');
+ const t=eTechs().find(t=>t.a==a&&t.b==b),B=R.at(-1),bt=parse(B),nm=t?t.n:'Ma technique '+(mpas().length+progs().length+1);let w=t&&!t.to?'pr':'av';
+ dialog(`<h2>Garder cette technique</h2><form><p><label for="kn">Nom</label><input id="kn" maxlength="60" required value="${esc(nm)}"></p><div class="hs kp">${R.map(c=>`<span class="hc"><b>${degShort(parse(c),p)}</b><span>${cname(parse(c),k,p)}</span></span>`).join('')}</div><p class="m">Pour l'utiliser comme :</p><div class="r two"><button type="button" data-w="av">Accords de passage vers ${cname(bt,k,p)}</button><button type="button" data-w="pr">Progression entière</button></div><p class="m" id="kw"></p><div class="foot"><button type="button" id="kecou">Écouter</button><button type="button" data-x>Annuler</button><button class="pri">Garder</button></div></form>`);
+ const sh=()=>{dlg.querySelectorAll('[data-w]').forEach(e=>e.classList.toggle('on',e.dataset.w==w));$('kw').textContent=w=='av'?'Elle s\'affichera devant tes accords '+(isM(bt)?'mineurs':'majeurs')+', dans tous les tons.':'Tu la retrouveras dans « Mes progressions ».'};sh();dlg.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>{w=e.dataset.w;sh()});$('kecou').onclick=()=>ePiano(a,b);$('kn').select();
+ dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const n=$('kn').value.trim()||nm,s=degSemi(bt.d);hushSeq();if(w=='av'){const c=R.slice(0,-1).map(y=>shiftC(y,s)),m=isM(bt)?1:0;if(mpas().some(q=>q.m==m&&q.c.join()==c.join()))return toast('Tu as déjà gardé cette technique.');mpas().push({n,m,c})}else{if(progs().some(q=>q.c.join()==R.join()))return toast('Tu as déjà gardé cette progression.');progs().unshift({n,t:'',mine:true,k,c:R})}close();save();draw();toast(w=='av'?'Gardée. Elle s\'affiche en Jeu libre et dans « Accords de passage ».':'Gardée dans « Mes progressions ».')}}
+EA.keep=()=>keepTech(...eSel());
