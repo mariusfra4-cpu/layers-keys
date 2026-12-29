@@ -201,6 +201,7 @@ type UI struct {
 	keyMot    [128]keyMotion // toucher : mouvement de chaque touche du clavier de l'écran
 	kbAnim    bool           // une touche bouge encore : on redessine
 	midiDown  map[int]bool
+	midiHeld  [128]int32 // touches MIDI réellement tenues (écrit par le fil MIDI, lu par l'écran)
 	spaceDown bool
 	lblB      map[int]string
 	lblT      map[int]string
@@ -1056,6 +1057,9 @@ func (u *UI) PanicAll() {
 	u.kbDown = map[uint32]int{}
 	u.counts = map[int]int{}
 	u.midiDown = map[int]bool{}
+	for n := range u.midiHeld {
+		atomic.StoreInt32(&u.midiHeld[n], 0)
+	}
 	u.mouseNote = -1
 	u.spaceDown = false
 	u.host.Invalidate()
@@ -1109,11 +1113,14 @@ func (u *UI) MidiFast(msg uint32) {
 			u.lastVel[0], u.lastVel[1] = int32(in), int32(d2)
 			u.splitCatch(d1)
 			u.eng.NoteOn(d1, d2, 1000+d1)
+			atomic.StoreInt32(&u.midiHeld[d1], 1)
 		} else {
 			u.eng.NoteOff(1000 + d1)
+			atomic.StoreInt32(&u.midiHeld[d1], 0)
 		}
 	case 0x80:
 		u.eng.NoteOff(1000 + d1)
+		atomic.StoreInt32(&u.midiHeld[d1], 0)
 	case 0xB0:
 		if u.learnMidi(d1, d2) {
 			return // consommé par l'apprentissage
@@ -1170,7 +1177,22 @@ func (u *UI) DrainMidi() {
 			u.midiMark(d1)
 		}
 	}
-	if len(q) > 0 {
+	// état réel des touches MIDI (tenu à jour sans file d'attente) : même si des messages ont été perdus
+	// (fenêtre du plugin fermée, écran bloqué un instant), aucune touche ne reste allumée ni dans la barre d'accord
+	fixed := false
+	for n := 0; n < 128; n++ {
+		held := atomic.LoadInt32(&u.midiHeld[n]) == 1
+		if held != u.midiDown[n] {
+			if held {
+				u.midiDown[n] = true
+				u.counts[n]++
+			} else {
+				u.midiMark(n)
+			}
+			fixed = true
+		}
+	}
+	if len(q) > 0 || fixed {
 		if u.drawRoom() {
 			u.host.Invalidate()
 		} else {

@@ -495,14 +495,11 @@ func (u *UI) drawChordBox(c *Canvas, r rect) {
 	if txt == "" {
 		txt = strings.Join(u.chord.Notes, "  ")
 	}
-	if txt == "" {
+	if txt == "" || !u.chordLive { // on ne joue pas : la barre est vide (aucune note ne reste affichée)
 		c.Text(r.x, r.y, r.w, r.h, "JOUE UN ACCORD", fontSm, colText2, 1)
 		return
 	}
 	col := uint32(colGoldHi)
-	if !u.chordLive {
-		col = 0x8c7a3c // le dernier accord reste affiché, plus discret
-	}
 	f := fontHg
 	switch n := len([]rune(txt)); {
 	case n > 26:
