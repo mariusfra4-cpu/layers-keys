@@ -31,7 +31,7 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** JB Générateur de clés — Layers Keys. Outil PRIVÉ de JB Praise. */
+/** JB Générateur de clés, pour Layers Keys ou pour JB ChordPilot (APP=chordpilot ./build.sh). Outil PRIVÉ de JB Praise. */
 public class MainActivity extends Activity {
     static final int BG = 0xFF0A101B, PANEL = 0xFF131D31, GOLD = 0xFFF2B705, GOLD_HI = 0xFFFFD23A, TEXT = 0xFFEEF2FA, GREY = 0xFF8D9AB2, RED = 0xFFFF6B5E, GREEN = 0xFF54D18C;
 
@@ -76,6 +76,11 @@ public class MainActivity extends Activity {
             String c = KeyCore.normalizeCode(t);
             if (c != null) pendingCode = c;
         }
+    }
+
+    // le même programme sert aux deux logiciels : le nom du paquet dit lequel
+    boolean chordPilot() {
+        return getPackageName().contains("chordpilot");
     }
 
     // ---------------------------------------------------------------- petits outils d'interface
@@ -146,7 +151,7 @@ public class MainActivity extends Activity {
 
     void header(LinearLayout col) {
         col.addView(text("JB Générateur de clés", 24, GOLD_HI, true));
-        col.addView(text("Layers Keys · By JB Praise", 14, GREY, false), lp(-2, -2, 2));
+        col.addView(text((chordPilot() ? "JB ChordPilot" : "Layers Keys") + " · By JB Praise", 14, GREY, false), lp(-2, -2, 2));
     }
 
     // ---------------------------------------------------------------- écran de déverrouillage
@@ -199,7 +204,7 @@ public class MainActivity extends Activity {
     void showMain() {
         LinearLayout col = page();
         header(col);
-        col.addView(text("Code du client (Windows ou Mac)", 14, GOLD, true), lp(-1, -2, 24));
+        col.addView(text(chordPilot() ? "Code du client" : "Code du client (Windows ou Mac)", 14, GOLD, true), lp(-1, -2, 24));
         codeEdit = edit("JBK-XXXX-XXXX-XXXX-XXXX", true);
         codeEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         col.addView(codeEdit, lp(-1, -2, 6));
@@ -286,7 +291,8 @@ public class MainActivity extends Activity {
         send.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (lastKey.length() == 0) return;
-                share("Voici votre clé de licence Layers Keys :\n\n" + lastKey + "\n\nOuvrez Layers Keys, allez dans l'écran « Autoriser le logiciel », collez la clé et validez.\nMerci pour votre confiance !\n— JB Praise");
+                if (chordPilot()) share("Voici votre clé de licence JB ChordPilot :\n\n" + lastKey + "\n\nOuvrez JB ChordPilot, collez la clé et cliquez sur « Activer ».\nMerci pour votre confiance !\n— JB Praise");
+                else share("Voici votre clé de licence Layers Keys :\n\n" + lastKey + "\n\nOuvrez Layers Keys, allez dans l'écran « Autoriser le logiciel », collez la clé et validez.\nMerci pour votre confiance !\n— JB Praise");
             }
         });
         exp.setOnClickListener(new View.OnClickListener() {
