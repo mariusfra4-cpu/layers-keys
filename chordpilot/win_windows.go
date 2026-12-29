@@ -13,6 +13,7 @@ import (
 	webview2 "github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
 var testMode = os.Getenv("JBCP_TEST") == "1"
@@ -338,3 +339,25 @@ func runMidi(a *app) {
 		}
 	}
 }
+
+// machineID : l'identifiant interne de Windows, le même que pour Layers Keys
+func machineID() string {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Cryptography`, registry.QUERY_VALUE|registry.WOW64_64KEY)
+	if err == nil {
+		defer k.Close()
+		if s, _, err := k.GetStringValue("MachineGuid"); err == nil && s != "" {
+			return "windows|" + s
+		}
+	}
+	return "windows-inconnu|" + os.Getenv("COMPUTERNAME")
+}
+
+func licenceDirs(dir string) []string {
+	pd := os.Getenv("ProgramData")
+	if pd == "" {
+		pd = `C:\ProgramData`
+	}
+	return []string{filepath.Join(pd, "JB Praise", "ChordPilot"), dir}
+}
+
+func openLicence(dir string) *licence { return newLicence(machineID(), licenceDirs(dir)) }

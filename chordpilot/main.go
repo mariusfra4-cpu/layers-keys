@@ -136,6 +136,7 @@ type app struct {
 	teamURL []string
 	pending []string // contenu des fichiers à ouvrir
 	midi    midiState
+	lic     *licence
 }
 
 type midiState struct {
@@ -560,10 +561,30 @@ func (a *app) handler(host string) http.Handler {
 	})
 	m.HandleFunc("GET /ia/{f}", func(w http.ResponseWriter, r *http.Request) { static(w, r, "ia/"+r.PathValue("f")) })
 	m.HandleFunc("GET /{f}", func(w http.ResponseWriter, r *http.Request) { static(w, r, r.PathValue("f")) })
-	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { static(w, r, "app.html") })
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		if a.lic.open() {
+			static(w, r, "app.html")
+		} else {
+			static(w, r, "licence.html")
+		}
+	})
+	api("GET /api/licence", func(r *http.Request) (any, error) { return a.lic.state(), nil })
+	api("POST /api/licence/essai", func(r *http.Request) (any, error) { return true, a.lic.startDemo() })
+	api("POST /api/licence", func(r *http.Request) (any, error) {
+		var k string
+		if err := json.NewDecoder(r.Body).Decode(&k); err != nil {
+			return nil, err
+		}
+		return true, a.lic.activate(k)
+	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host { // empêche un site web de viser le programme
 			http.Error(w, "refusé", 403)
+			return
+		}
+		// sans licence ni démo, seul l'écran de la licence répond
+		if p := r.URL.Path; strings.HasPrefix(p, "/api/") && !strings.HasPrefix(p, "/api/licence") && p != "/api/open" && !a.lic.open() {
+			http.Error(w, "Il faut une licence.", 402)
 			return
 		}
 		m.ServeHTTP(w, r)
@@ -612,7 +633,7 @@ func main() {
 	if already(dir, file) {
 		return
 	}
-	a := &app{dir: dir, docs: filepath.Join(documents(), appName), token: randHex(16), ui: newHub(), team: newHub(), midi: midiState{In: []string{}, Busy: []string{}, Outs: []string{}}}
+	a := &app{lic: openLicence(dir), dir: dir, docs: filepath.Join(documents(), appName), token: randHex(16), ui: newHub(), team: newHub(), midi: midiState{In: []string{}, Busy: []string{}, Outs: []string{}}}
 	cp := filepath.Join(dir, "groupe.txt") // code fixe : les membres peuvent garder le lien
 	if b, err := os.ReadFile(cp); err == nil && len(b) == 8 {
 		a.code = string(b)

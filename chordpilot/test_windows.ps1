@@ -21,6 +21,11 @@ function Snap($n) {
   [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $bmp.Save("C:\cp\$n.png"); $bmp
 }
+# la licence : fermé au départ, puis l'essai de 3 jours ouvre le logiciel
+$r.licenceFermee = (Invoke-WebRequest "$u/api/library" -Headers $h -SkipHttpErrorCheck).StatusCode -eq 402
+[void](Snap 'licence'); [void](Api POST '/api/licence/essai' 'true')
+$r.essai = (Api GET '/api/licence' $null).state
+[void](Api POST '/api/test/eval' '"location.reload()"'); Start-Sleep 4
 # l'interface dessinée contient beaucoup plus de jaune que l'écran d'accueil : on l'attend, 40 s au plus
 $t0 = Get-Date
 do {
@@ -62,4 +67,4 @@ $r.desinstalle = -not (Test-Path "$d\JBChordPilot.exe"); $r.chantsGardes = (Test
 $j = $r | ConvertTo-Json -Compress
 $j | Tee-Object C:\cp\resultat.txt
 "::notice title=Essai JB ChordPilot::$j"
-if (-not ($r.enMarche -and $r.webview2 -and $r.pixelsJaunes -gt 50 -and $r.exportExiste -and $r.uneSeuleInstance -and $r.fermeture -and $r.instExe -and $r.raccourci -and $r.doubleClic -and $r.desinstalle -and $r.chantsGardes -and $r.ecoute -like 'Ab 1:maj9 4:maj9 6:m9 5:9sus 1:maj9*')) { throw 'essai incomplet' }
+if (-not ($r.enMarche -and $r.licenceFermee -and $r.essai -eq 'demo' -and $r.webview2 -and $r.pixelsJaunes -gt 50 -and $r.exportExiste -and $r.uneSeuleInstance -and $r.fermeture -and $r.instExe -and $r.raccourci -and $r.doubleClic -and $r.desinstalle -and $r.chantsGardes -and $r.ecoute -like 'Ab 1:maj9 4:maj9 6:m9 5:9sus 1:maj9*')) { throw 'essai incomplet' }
