@@ -640,7 +640,8 @@ func degreeOf(i int, mask uint16) (string, uint32) {
 	case 7:
 		return "5", cFif
 	case 8:
-		if has(7) {
+		// dominante altérée (3, b7 et b9 ou #9) : la sixte mineure se lit #5, comme dans le nom de l'accord
+		if has(7) && !(has(4) && has(10) && !has(11) && (has(1) || has(3))) {
 			return "b13", cAlt
 		}
 		return "#5", cAlt
