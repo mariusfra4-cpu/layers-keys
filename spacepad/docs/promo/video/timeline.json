@@ -1,0 +1,113 @@
+{
+ "segs": [
+  {
+   "id": "A1",
+   "text": "Dimanche matin. Le culte commence dans cinq minutes.",
+   "dur": 4.535,
+   "start": 1.2
+  },
+  {
+   "id": "A2",
+   "text": "Le chantre lance la louange... et change de tonalité. Et toi, tu cherches encore ton pad : un dossier, une clé USB, un téléphone...",
+   "dur": 9.731,
+   "start": 6.485
+  },
+  {
+   "id": "A3",
+   "text": "Deux secondes de silence. Et toute l'atmosphère retombe.",
+   "dur": 4.57,
+   "start": 16.966
+  },
+  {
+   "id": "B1",
+   "text": "Tu connais ce moment. Nous aussi. C'est pour ça qu'on a créé Spacepad.",
+   "dur": 6.052,
+   "start": 23.936
+  },
+  {
+   "id": "B2",
+   "text": "Spacepad, de JB Praise.",
+   "dur": 2.485,
+   "start": 30.738
+  },
+  {
+   "id": "C1",
+   "text": "Touche une tonalité. Le pad démarre aussitôt, en douceur. Et il tourne en boucle, sans jamais s'arrêter.",
+   "dur": 9.378,
+   "start": 35.023
+  },
+  {
+   "id": "D1",
+   "text": "Le chantre change de tonalité ? Un seul toucher. Spacepad passe de l'une à l'autre en fondu, sans aucune coupure.",
+   "dur": 8.976,
+   "start": 45.151
+  },
+  {
+   "id": "E1",
+   "text": "Douze librairies de pads, dans les vingt-quatre tonalités, majeures et mineures.",
+   "dur": 5.805,
+   "start": 54.877
+  },
+  {
+   "id": "F1",
+   "text": "Réverbe, shimmeur, chaleur, sous-octave. L'essentiel est là, sous tes doigts. Rien de compliqué.",
+   "dur": 8.659,
+   "start": 61.432
+  },
+  {
+   "id": "G1",
+   "text": "Côté crowd, ajoute une ambiance live : une assemblée, des applaudissements, la nature... mélangés au pad.",
+   "dur": 6.815,
+   "start": 70.841
+  },
+  {
+   "id": "H1",
+   "text": "Sur scène, passe en plein écran. Clavier MIDI, pédales : tu changes de tonalité sans quitter ton instrument.",
+   "dur": 8.599,
+   "start": 78.406
+  },
+  {
+   "id": "I1",
+   "text": "Application, VST 3 et Audio Unit. Sur Windows et sur Mac.",
+   "dur": 5.662,
+   "start": 87.755
+  },
+  {
+   "id": "J1",
+   "text": "Pour l'activer, c'est très simple. Ouvre Spacepad, et appuie sur Copier : c'est le code de ton ordinateur.",
+   "dur": 7.769,
+   "start": 94.167
+  },
+  {
+   "id": "K1",
+   "text": "Envoie ce code à JB Praise, par WhatsApp.",
+   "dur": 3.367,
+   "start": 102.686
+  },
+  {
+   "id": "K2",
+   "text": "Tu reçois ta clé de licence. Colle-la, appuie sur Activer... et c'est prêt.",
+   "dur": 5.4,
+   "start": 106.803
+  },
+  {
+   "id": "L1",
+   "text": "Une clé, un ordinateur. Sans Internet. L'application et les plugins sont activés ensemble.",
+   "dur": 8.264,
+   "start": 112.953
+  },
+  {
+   "id": "M1",
+   "text": "Spacepad. Pour que le silence ne casse plus jamais l'atmosphère.",
+   "dur": 3.866,
+   "start": 121.967
+  },
+  {
+   "id": "M2",
+   "text": "Spacepad, de JB Praise. Disponible maintenant, sur Windows et sur Mac.",
+   "dur": 5.097,
+   "start": 126.583
+  }
+ ],
+ "total": 135.18
+}

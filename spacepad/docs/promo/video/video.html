@@ -1,0 +1,208 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mich;src:url(Michroma-Regular.ttf)}
+@font-face{font-family:Jost;src:url(Jost-Medium.ttf);font-weight:500}
+@font-face{font-family:Jost;src:url(Jost-Bold.ttf);font-weight:700}
+@font-face{font-family:Inter;src:url(Inter-Regular.ttf);font-weight:400}
+@font-face{font-family:Inter;src:url(Inter-SemiBold.ttf);font-weight:600}
+*{margin:0;box-sizing:border-box}
+body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Jost;color:#fff}
+.scene{position:absolute;inset:0;opacity:0;overflow:hidden}
+#stars{position:absolute;inset:0}
+.big{position:absolute;width:100%;text-align:center;font-weight:700}
+.shotbox{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#03060f}
+.shot{position:absolute;left:50%;top:50%;width:1720px;transform-origin:50% 50%;border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 0 1px rgba(140,200,255,.2)}
+.shot img{width:100%;display:block;border-radius:18px}
+.namefix{position:absolute;left:39.6%;top:4.2%;width:20.6%;height:4.1%;background:#050b1b;color:#bfeaff;font-weight:700;font-size:21px;display:flex;align-items:center;justify-content:center}
+.ripple{position:absolute;width:10px;height:10px;border-radius:50%;border:4px solid #7fe0ff;transform:translate(-50%,-50%);opacity:0;box-shadow:0 0 30px #7fe0ff}
+.chip{position:absolute;left:70px;top:150px;padding:16px 34px;border-radius:40px;background:rgba(6,14,30,.82);border:1.5px solid rgba(127,211,255,.6);font-size:34px;font-weight:500;color:#dff4ff;white-space:nowrap;opacity:0;backdrop-filter:blur(6px)}
+#sub{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);max-width:1560px;text-align:center;font-family:Inter;font-weight:600;font-size:36px;line-height:1.35;color:#fff;padding:14px 30px;border-radius:14px;background:rgba(0,0,0,.55);text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0}
+.icon{position:absolute;width:150px;height:150px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:84px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.lib{position:absolute;width:420px;height:96px;border-radius:20px;background:linear-gradient(135deg,rgba(40,80,160,.35),rgba(110,70,200,.25));border:1px solid rgba(140,200,255,.3);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;opacity:0}
+.pill{display:inline-block;border:2.5px solid #5cc4ff;border-radius:60px;padding:22px 44px;font-size:40px;letter-spacing:.1em;margin:0 14px;opacity:0}
+.phone{position:absolute;left:50%;top:60px;width:520px;height:900px;margin-left:-260px;border-radius:60px;background:#0b141a;border:10px solid #1c1f24;box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 0 2px #333;overflow:hidden}
+.phead{height:110px;background:#1f2c34;display:flex;align-items:flex-end;padding:0 24px 18px;gap:16px}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#5cc4ff,#8a6bff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+.pname{font-family:Inter;font-weight:600;font-size:26px}.pstat{font-family:Inter;font-size:18px;color:#8fa3ad}
+.bub{position:absolute;max-width:400px;padding:16px 20px;border-radius:18px;font-family:Inter;font-size:23px;line-height:1.35;opacity:0}
+.out{right:22px;background:#005c4b;border-top-right-radius:4px}
+.in{left:22px;background:#1f2c34;border-top-left-radius:4px}
+.mono{font-family:monospace;font-size:24px;color:#bdf1ff}
+.cursor{position:absolute;width:34px;height:34px;opacity:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.ok{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:30px 60px;border-radius:30px;background:rgba(10,40,30,.92);border:2px solid #5be3a0;font-size:54px;font-weight:700;color:#bff7dd;opacity:0;box-shadow:0 0 60px rgba(90,230,160,.35)}
+</style></head><body>
+<canvas id="stars" width="1920" height="1080"></canvas>
+
+<!-- A : le problème -->
+<div class="scene" id="A">
+  <div class="big" id="aClock" style="top:330px;font-size:150px;font-family:Mich;font-weight:400;letter-spacing:.06em">09:55</div>
+  <div class="big" id="aDay" style="top:540px;font-size:46px;font-weight:500;color:#9fb4d6;letter-spacing:.3em">DIMANCHE MATIN</div>
+  <div id="aIcons"></div>
+  <div class="big" id="aQ" style="top:700px;font-size:64px;color:#ffb3a8;opacity:0">Où est le bon pad ?</div>
+  <div class="big" id="aKey" style="top:170px;font-size:56px;color:#ffd38a;opacity:0">Ré&nbsp;&nbsp;→&nbsp;&nbsp;Mi</div>
+  <svg id="aLine" style="position:absolute;left:0;top:470px;opacity:0" width="1920" height="140"><path id="aPath" fill="none" stroke="#5cc4ff" stroke-width="4"/></svg>
+  <div class="big" id="aSil" style="top:640px;font-size:60px;color:#c9d6ee;opacity:0;font-weight:500">… silence.</div>
+</div>
+
+<!-- B : le moment / logo -->
+<div class="scene" id="B">
+  <div class="big" id="bT1" style="top:420px;font-size:72px;font-weight:500;opacity:0">Tu connais ce moment.</div>
+  <div id="bLogo" style="position:absolute;width:100%;top:330px;text-align:center;opacity:0">
+    <div style="font-family:Mich;font-size:150px;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(180deg,#fff,#bfe9ff 45%,#5cc4ff);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(80,190,255,.55))">SPACEPAD</div>
+    <div style="font-family:Mich;font-size:34px;letter-spacing:.7em;padding-left:.7em;color:#9fb4d6;margin-top:24px">BY JB PRAISE</div>
+  </div>
+</div>
+
+<!-- C D F : l'écran pad -->
+<div class="scene" id="P"><div class="shotbox">
+  <div class="shot" id="pShot"><img src="pad.png"><div class="namefix">SHEKINAH GLORY</div>
+    <div class="ripple" id="r1"></div><div class="ripple" id="r2"></div></div>
+  <div class="chip" id="pChip"></div>
+</div></div>
+
+<!-- E : librairies -->
+<div class="scene" id="E"><div id="libs"></div>
+  <div class="big" id="eT" style="top:860px;font-size:44px;letter-spacing:.2em;color:#7fd3ff;opacity:0;font-weight:500">24 TONALITÉS · MAJEUR &amp; MINEUR</div>
+  <div class="big" style="top:70px;font-size:62px;font-weight:700">12 librairies de pads</div>
+</div>
+
+<!-- G : crowd -->
+<div class="scene" id="G"><div class="shotbox"><div class="shot" id="gShot"><img src="crowd.png"></div><div class="chip" id="gChip">Pad + ambiance live</div></div></div>
+
+<!-- H : scène -->
+<div class="scene" id="H"><div class="shotbox"><div class="shot" id="hShot"><img src="scene.png"></div><div class="chip" id="hChip">Mode scène · MIDI · pédales</div></div></div>
+
+<!-- I : formats -->
+<div class="scene" id="I">
+  <div class="big" style="top:300px;font-size:70px;font-weight:700">Partout où tu joues</div>
+  <div style="position:absolute;width:100%;top:500px;text-align:center" id="pills">
+    <span class="pill">WINDOWS</span><span class="pill">MAC</span><span class="pill">VST3</span><span class="pill">AU</span><span class="pill">STANDALONE</span></div>
+</div>
+
+<!-- J K : licence -->
+<div class="scene" id="J"><div class="shotbox">
+  <div class="shot" id="jShot"><img src="lic.png"><div class="namefix" style="opacity:.25">&nbsp;</div>
+    <div id="keyTxt" style="position:absolute;left:27%;top:55%;width:46%;height:4.6%;padding-left:1.4%;background:#05080f;display:flex;align-items:center;font-family:monospace;font-size:22px;color:#bdf1ff;opacity:0">7QX2-HM4K-PZ8T-3WRN-B6CA</div>
+    <div class="ripple" id="r3"></div></div>
+  <svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#000" stroke-width="1"/></svg>
+  <div class="chip" id="jChip"></div>
+  <div class="ok" id="okBox">Spacepad est activé ✓</div>
+</div></div>
+
+<div class="scene" id="K">
+  <div class="phone"><div class="phead"><div class="avatar">JB</div><div><div class="pname">JB Praise</div><div class="pstat">en ligne</div></div></div>
+    <div class="bub out" id="b1" style="top:170px">Bonjour JB, voici mon code Spacepad :<br><span class="mono">JBS-2430-47CA-93C9-423F</span><div style="text-align:right;font-size:16px;color:#9fd3c7;margin-top:6px">10:02 ✓✓</div></div>
+    <div class="bub in" id="b2" style="top:420px">Merci ! Voici ta clé de licence 🙏<br><span class="mono">7QX2-HM4K-PZ8T-3WRN-B6CA</span><div style="text-align:right;font-size:16px;color:#8fa3ad;margin-top:6px">10:04</div></div>
+  </div>
+  <div style="position:absolute;left:120px;top:420px;font-size:46px;font-weight:700;width:420px;line-height:1.3;opacity:0" id="kL">1. Envoie<br>ton code</div>
+  <div style="position:absolute;right:120px;top:420px;font-size:46px;font-weight:700;width:420px;line-height:1.3;text-align:right;opacity:0" id="kR">2. Reçois<br>ta clé</div>
+</div>
+
+<!-- L : une clé -->
+<div class="scene" id="L">
+  <div class="big lt" style="top:330px;font-size:70px;opacity:0">Une clé = un ordinateur</div>
+  <div class="big lt" style="top:470px;font-size:56px;color:#7fd3ff;opacity:0;font-weight:500">Sans Internet</div>
+  <div class="big lt" style="top:590px;font-size:48px;color:#c9d6ee;opacity:0;font-weight:500">Application + plugins activés ensemble</div>
+</div>
+
+<!-- M : fin -->
+<div class="scene" id="M">
+  <img src="poster.jpg" id="mPoster" style="position:absolute;left:50%;top:50%;height:860px;transform:translate(-50%,-52%);border-radius:24px;box-shadow:0 0 120px rgba(80,170,255,.35);opacity:0">
+  <div class="big" id="mT" style="top:420px;font-size:64px;font-weight:500;opacity:0;line-height:1.35">Pour que le silence<br>ne casse plus jamais l'atmosphère.</div>
+</div>
+
+<div id="sub"></div>
+<script>
+let TL;
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const fade=(t,a,b,f=0.6)=>ease((t-a)/f)*(1-ease((t-b+f)/f));
+// étoiles
+const sc=$('stars').getContext('2d');let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const ST=[...Array(500)].map(()=>({x:rnd()*1920,y:rnd()*1080,a:rnd()*.8+.1,z:rnd()*1.5+.3,p:rnd()*6}));
+function stars(t,alpha){sc.clearRect(0,0,1920,1080);
+  const g=sc.createRadialGradient(960,540,0,960,540,900);g.addColorStop(0,`rgba(70,60,170,${.28*alpha})`);g.addColorStop(.5,`rgba(30,80,170,${.12*alpha})`);g.addColorStop(1,'rgba(0,0,0,0)');
+  sc.fillStyle='#02040b';sc.fillRect(0,0,1920,1080);sc.fillStyle=g;sc.fillRect(0,0,1920,1080);
+  for(const s of ST){const x=(s.x+t*6*s.z)%1920;sc.fillStyle=`rgba(210,230,255,${s.a*alpha*(.7+.3*Math.sin(t*1.5+s.p))})`;sc.beginPath();sc.arc(x,s.y,s.z,0,7);sc.fill()}}
+const icons=['📁','💾','📱','🎹','🎧','📂'];
+$('aIcons').innerHTML=icons.map((e,i)=>`<div class="icon" id="ic${i}">${e}</div>`).join('');
+const LIBS=['Shekinah Glory','Still Waters','Cradle of Grace','Holy of Holies','Gentle Whisper','Little Angels','Ruach','Selah','Living Water','Abide','Hosanna','Eden'];
+$('libs').innerHTML=LIBS.map((n,i)=>`<div class="lib" id="lb${i}" style="left:${150+(i%4)*420+ (i%4)*0}px;top:${230+Math.floor(i/4)*150}px">${n}</div>`).join('');
+function seg(id){return TL.segs.find(s=>s.id==id)}
+function S(id){return seg(id).start}
+function E(id){const s=seg(id);return s.start+s.dur}
+function shot(el,t,a,b,z0,z1,fx0,fy0,fx1,fy1){ // zoom de z0 à z1 vers le point (fx,fy) (fraction de l'image)
+  const k=ease((t-a)/(b-a)),z=z0+(z1-z0)*k,fx=fx0+(fx1-fx0)*k,fy=fy0+(fy1-fy0)*k;
+  const w=1720,h=w*1760/2800;
+  el.style.transform=`translate(${-w*fx}px,${-h*fy}px) scale(${z})`;el.style.transformOrigin=`${fx*100}% ${fy*100}%`;}
+function ripple(el,t,t0,fx,fy){const k=(t-t0)/1.1;el.style.left=(fx*100)+'%';el.style.top=(fy*100)+'%';
+  if(k<0||k>1){el.style.opacity=0;return}el.style.width=el.style.height=(20+160*k)+'px';el.style.opacity=1-k;}
+function chip(el,t,a,b,txt){el.style.opacity=fade(t,a,b,0.4);if(txt!==undefined)el.textContent=txt;}
+window.render=function(t){
+  const T=TL.total;
+  // scènes : [début, fin]
+  const R={A:[0,S('B1')],B:[S('B1')-0.3,S('C1')],P:[S('C1')-0.3,S('E1')],E:[S('E1')-0.3,S('F1')],P2:[S('F1')-0.3,S('G1')],G:[S('G1')-0.3,S('H1')],H:[S('H1')-0.3,S('I1')],I:[S('I1')-0.3,S('J1')],J:[S('J1')-0.3,S('K1')],K:[S('K1')-0.3,S('K2')+2.6],J2:[S('K2')+2.3,S('L1')],L:[S('L1')-0.3,S('M1')],M:[S('M1')-0.3,T+1]};
+  const op=k=>fade(t,R[k][0],R[k][1],0.7);
+  stars(t, 0.25+0.75*cl((t-S('B1')+1)/2));
+  $('A').style.opacity=op('A'); $('B').style.opacity=op('B'); $('E').style.opacity=op('E');$('G').style.opacity=op('G');$('H').style.opacity=op('H');
+  $('I').style.opacity=op('I');$('K').style.opacity=op('K');$('L').style.opacity=op('L');$('M').style.opacity=op('M');
+  $('P').style.opacity=Math.max(op('P'),op('P2'));$('J').style.opacity=Math.max(op('J'),op('J2'));
+  if(t<R.A[1]+1){ // A
+    const a1=S('A1'),a2=S('A2'),a3=S('A3');
+    const sec=Math.floor(t*1.3)%60;$('aClock').textContent=t<a2?`09:5${5+Math.min(4,Math.floor(t/3))}`:'09:59';
+    const ck=fade(t,0,a2+0.8,0.8);$('aClock').style.opacity=ck;$('aDay').style.opacity=ck;
+    const ia=fade(t,a2+0.3,a3+0.2,0.5);
+    icons.forEach((e,i)=>{const el=$('ic'+i);const ang=i/icons.length*6.283+t*0.25;const rr=330+40*Math.sin(t*2+i);
+      el.style.left=(960+Math.cos(ang)*rr*1.5-75+Math.sin(t*17+i)*6)+'px';el.style.top=(470+Math.sin(ang)*rr*0.75-75+Math.cos(t*19+i)*6)+'px';el.style.opacity=ia;el.style.transform=`rotate(${Math.sin(t*3+i)*12}deg)`});
+    $('aQ').style.opacity=fade(t,a2+3.5,a3+0.2,0.5);$('aKey').style.opacity=fade(t,a2+1.2,a3+0.2,0.4);
+    const la=fade(t,a3-0.2,R.A[1],0.6);$('aLine').style.opacity=la;$('aSil').style.opacity=fade(t,a3+1.0,R.A[1],0.8);
+    let d='M0 70';const flat=ease((t-a3)/1.6);for(let x=0;x<=1920;x+=8){const y=70+(1-flat)*50*Math.sin(x*0.03+t*6)*Math.sin(x*0.004+1);d+=` L${x} ${y.toFixed(1)}`}$('aPath').setAttribute('d',d);
+  }
+  if(op('B')>0){$('bT1').style.opacity=fade(t,S('B1')+0.1,S('B2')-0.2,0.6);$('bLogo').style.opacity=ease((t-S('B2')+0.2)/1.2);
+    $('bLogo').style.transform=`scale(${0.92+0.08*ease((t-S('B2'))/3)})`;}
+  if(op('P')>0||op('P2')>0){
+    const el=$('pShot');
+    if(t<R.P2[0]){
+      shot(el,t,S('C1'),S('E1'),1.0,1.22,0.5,0.45,0.52,0.47);
+      ripple($('r1'),t,S('C1')+1.2,0.643,0.562);ripple($('r2'),t,S('D1')+3.0,0.334,0.43);
+      chip($('pChip'),t,S('C1')+0.8,S('D1')-0.1, t<S('D1')?'Un toucher : le pad démarre':'');
+      if(t>=S('D1')){chip($('pChip'),t,S('D1')+0.4,S('E1'),'Changement de tonalité en fondu')}
+    } else {
+      shot(el,t,S('F1')-0.3,S('G1'),1.25,1.75,0.5,0.85,0.5,0.88);ripple($('r1'),-9,0,0,0);ripple($('r2'),-9,0,0,0);
+      chip($('pChip'),t,S('F1')+0.5,S('G1'),'Reverb · Shimmer · Warm · Sub oct.');
+    }
+  }
+  if(op('E')>0){LIBS.forEach((n,i)=>{const k=ease((t-S('E1')-0.15*i)/0.5);const el=$('lb'+i);el.style.opacity=k*op('E');el.style.transform=`translateY(${(1-k)*30}px)`});
+    $('eT').style.opacity=fade(t,S('E1')+2.6,S('F1'),0.6);}
+  if(op('G')>0){shot($('gShot'),t,S('G1')-0.3,S('H1'),1.0,1.12,0.5,0.5,0.5,0.55);chip($('gChip'),t,S('G1')+0.5,S('H1'));}
+  if(op('H')>0){shot($('hShot'),t,S('H1')-0.3,S('I1'),1.12,1.0,0.5,0.55,0.5,0.5);chip($('hChip'),t,S('H1')+0.5,S('I1'));}
+  if(op('I')>0){[...document.querySelectorAll('.pill')].forEach((p,i)=>{const k=ease((t-S('I1')-0.3*i)/0.5);p.style.opacity=k;p.style.display='inline-block';p.style.transform=`translateY(${(1-k)*25}px)`});}
+  if(op('J')>0||op('J2')>0){
+    const el=$('jShot'),cur=$('cur');
+    if(t<R.J2[0]){
+      shot(el,t,S('J1')-0.3,S('K1'),1.0,1.35,0.5,0.5,0.56,0.47);
+      // curseur vers « Copier »
+      const k=ease((t-S('J1')-2.5)/1.6);cur.style.opacity=fade(t,S('J1')+2.3,S('K1'),0.3);
+      cur.style.left=(1300+(1320-1300)*k+ (1-k)*-200)+'px';cur.style.top=(760-(760-540)*k)+'px';
+      ripple($('r3'),t,S('J1')+4.3,0.691,0.457);
+      chip($('jChip'),t,S('J1')+4.4,S('K1'),'Copié ✓');$('keyTxt').style.opacity=0;$('okBox').style.opacity=0;
+    } else {
+      shot(el,t,R.J2[0],S('L1'),1.3,1.3,0.52,0.56,0.52,0.56);
+      $('keyTxt').style.opacity=ease((t-R.J2[0]-0.4)/0.4);
+      const k=ease((t-R.J2[0]-1.0)/1.0);cur.style.opacity=fade(t,R.J2[0]+0.8,S('L1'),0.3);
+      cur.style.left=(1100-(1100-760)*k)+'px';cur.style.top=(900-(900-780)*k)+'px';
+      ripple($('r3'),t,R.J2[0]+2.1,0.378,0.657);
+      chip($('jChip'),-9,0,0);$('okBox').style.opacity=fade(t,R.J2[0]+2.5,S('L1'),0.4);
+    }
+  }
+  if(op('K')>0){$('b1').style.opacity=ease((t-S('K1')-0.3)/0.4);$('b2').style.opacity=ease((t-S('K2')-0.2)/0.4);
+    $('kL').style.opacity=fade(t,S('K1')+0.2,S('K2')+2.6,0.5);$('kR').style.opacity=fade(t,S('K2')+0.2,S('K2')+2.6,0.5);}
+  if(op('L')>0){[...document.querySelectorAll('.lt')].forEach((e,i)=>e.style.opacity=ease((t-S('L1')-1.2*i)/0.6))}
+  if(op('M')>0){$('mT').style.opacity=fade(t,S('M1'),S('M2')-0.1,0.7);$('mPoster').style.opacity=ease((t-S('M2')+0.2)/1.0);
+    $('mPoster').style.transform=`translate(-50%,-52%) scale(${0.96+0.04*ease((t-S('M2'))/5)})`;}
+  // sous-titres
+  const cs=TL.segs.find(s=>t>=s.start-0.1&&t<s.start+s.dur+0.25);const sub=$('sub');
+  if(cs){sub.textContent=cs.text.replace(/\.\.\./g,'…');sub.style.opacity=cl(Math.min((t-cs.start+0.1)/0.2,(cs.start+cs.dur+0.25-t)/0.2))}else sub.style.opacity=0;
+};
+window.setTL=j=>{TL=j;window.ready=true};
+</script></body></html>
