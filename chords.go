@@ -87,6 +87,9 @@ func describe(mask uint16) (suffix string, minor bool, cost float64, ok bool) {
 			use(3)
 			alts = append(alts, "#9")
 			cost += 2.5
+			if has(10) && !has(11) {
+				cost -= 1 // #9 d'une dominante : lecture habituelle
+			}
 		}
 	case has(3):
 		quality, third = "m", true
@@ -106,11 +109,19 @@ func describe(mask uint16) (suffix string, minor bool, cost float64, ok bool) {
 		return "", false, 0, false
 	}
 
+	// dominante altérée (tierce majeure + septième mineure + b9 ou #9) : la sixte mineure s'y lit #5, comme les
+	// musiciens et les logiciels d'enseignement l'écrivent (E7#9#5, A7(b9#9#5)), même avec la quinte juste
+	altDom := quality == "" && has(4) && has(10) && !has(11) && (has(1) || has(3))
+
 	// 2. quinte
 	five := ""
 	switch {
 	case has(7):
 		use(7)
+		if has(8) && altDom {
+			five = "#5"
+			use(8)
+		}
 	case has(6):
 		five = "b5"
 		use(6)
@@ -163,6 +174,9 @@ func describe(mask uint16) (suffix string, minor bool, cost float64, ok bool) {
 		use(1)
 		alts = append(alts, "b9")
 		cost += 2
+		if altDom {
+			cost -= 0.5
+		}
 		if !third {
 			cost += 5
 		}
@@ -289,6 +303,9 @@ func describe(mask uint16) (suffix string, minor bool, cost float64, ok bool) {
 	if five != "" {
 		alts = append(alts, five)
 		cost += 3.5
+		if altDom {
+			cost -= 2 // #5 d'une dominante altérée
+		}
 		if quality == "sus4" || quality == "sus2" {
 			cost += 6
 		} else if !hasSev {
@@ -296,8 +313,10 @@ func describe(mask uint16) (suffix string, minor bool, cost float64, ok bool) {
 		}
 	}
 	if len(alts) > 0 {
-		sort.Strings(alts)
-		sb.WriteString("(" + strings.Join(alts, ",") + ")")
+		// ordre des degrés, comme dans l'enseignement : 9, 11, 13 puis la quinte (7(b9#9#5), 9(#11), 7(#9b13))
+		order := map[string]int{"b9": 0, "#9": 1, "#11": 2, "b13": 3, "b5": 4, "#5": 5}
+		sort.Slice(alts, func(i, j int) bool { return order[alts[i]] < order[alts[j]] })
+		sb.WriteString("(" + strings.Join(alts, "") + ")")
 	}
 	if noFifth && !hasSev && !sixth && seventh == "" {
 		cost += 0.8 // triade sans quinte
@@ -378,13 +397,24 @@ func (n ChordNamer) Detect(notes []int) ChordResult {
 		if !ok {
 			continue
 		}
+		if root == bass && mask&(1<<4) != 0 && mask&(1<<10) != 0 && mask&(1<<11) == 0 {
+			cost -= 1 // dominante à la basse (tierce + septième mineure) : c'est ainsi qu'on la lit
+		}
 		if root != bass {
 			// accord sur basse : petit coût si la basse est une note de l'accord (tierce, quinte, septième), plus grand sinon
-			switch (bass - root + 12) % 12 {
-			case 3, 4, 6, 7, 8, 10, 11:
+			switch iv := (bass - root + 12) % 12; {
+			case iv == 3 && mask&(1<<4) != 0: // tierce mineure d'un accord majeur = #9 : pas une basse d'accord
+				cost += 3.5
+				if mask&(1<<10) != 0 {
+					cost += 2
+				}
+			case iv == 3 || iv == 4 || iv == 6 || iv == 7 || iv == 8 || iv == 10 || iv == 11:
 				cost += 1.5
 			default:
 				cost += 3.5
+				if mask&(1<<4) != 0 && mask&(1<<10) != 0 && (mask&(1<<1) != 0 || mask&(1<<3) != 0) {
+					cost += 2 // dominante altérée posée sur une de ses tensions : lecture tirée par les cheveux
+				}
 			}
 		}
 		if cost < bestCost-1e-9 || (cost < bestCost+1e-9 && root == bass) {

@@ -42,6 +42,14 @@ func TestChords(t *testing.T) {
 		{[]int{60, 64, 69}, "Am/C"},
 		{[]int{60, 61, 62}, ""},
 		{[]int{63, 66, 70}, "Ebm"},
+		// dominantes altérées, écrites comme dans l'enseignement (ordre des degrés 9, 11, 13 puis quinte)
+		{[]int{52, 59, 68, 72, 74, 79}, "E7(#9#5)"},   // E G# B D C G
+		{[]int{57, 61, 65, 67, 70, 72}, "A7(b9#9#5)"}, // A C# F G Bb C
+		{[]int{48, 52, 58, 61, 63, 68}, "C7(b9#9#5)"}, // C7 altéré
+		{[]int{48, 52, 55, 58, 68}, "C7(b13)"},        // quinte juste, pas de 9 altérée : b13
+		{[]int{48, 52, 56, 58}, "C7(#5)"},
+		{[]int{48, 52, 55, 58, 61, 63}, "C7(b9#9)"},
+		{[]int{48, 52, 55, 58, 62, 66}, "C9(#11)"},
 	}
 	for _, c := range cases {
 		got := lettersNamer.Detect(c.notes).Name

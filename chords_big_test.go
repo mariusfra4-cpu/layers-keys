@@ -72,6 +72,9 @@ func TestChordsInversions(t *testing.T) {
 				if tp.suf == "7(#5)" && tp.iv[k] == 8 {
 					continue // gamme par tons : Ab aug(9) et C7(#5)/Ab sont deux lectures aussi justes
 				}
+				if tp.suf == "7(#11)" && tp.iv[k] == 6 {
+					continue // substitution tritonique : F#7(b9b5) se lit depuis la basse, aussi juste que C7(#11)/F#
+				}
 				switch tp.iv[k] {
 				case 3, 4, 6, 7, 8, 10, 11:
 				default:
