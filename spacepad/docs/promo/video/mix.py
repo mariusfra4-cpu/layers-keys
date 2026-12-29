@@ -12,7 +12,7 @@ def loadpad(name,n):
     return np.tile(x,int(np.ceil(n/x.shape[1]))+1)[:, :n]
 Em=loadpad('Em',N); Am=loadpad('Am',N); t=np.arange(N)/SR; db=lambda x:10**(x/20)
 intro=np.clip(t/2.0,0,1); ss=S['A3']+0.3
-gE=db(-30)*intro*np.clip(1-(t-ss)/1.2,0,1)*(t<S['A3']+1.6)
+gE=0*db(-30)*intro*np.clip(1-(t-ss)/1.2,0,1)*(t<S['A3']+1.6)
 back=np.clip((t-S['B1']+0.5)/3.0,0,1)
 logo=np.clip((t-S['B2']+0.3)/1.0,0,1)*np.clip(1-(t-S['B2']-3.0)/2.0,0,1)
 lvl=db(-24)*back*(1+1.0*logo); kc=S['D1']+3.0; xf=np.clip((t-kc)/2.5,0,1); end=np.clip(1-(t-(T-3.0))/3.0,0,1)

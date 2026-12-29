@@ -2,112 +2,112 @@
  "segs": [
   {
    "id": "A1",
-   "text": "Dimanche matin. Le culte commence dans cinq minutes.",
-   "dur": 3.528,
-   "start": 1.2
+   "text": "Le culte n'a pas encore commencé. Les gens arrivent, s'installent, prient en silence.",
+   "dur": 5.725,
+   "start": 1.5
   },
   {
    "id": "A2",
-   "text": "Le chantre lance la louange... et change de tonalité. Et toi, tu cherches encore ton pad : un dossier, une clé USB, un téléphone...",
-   "dur": 9.518,
-   "start": 5.428
+   "text": "Tu es seul au piano. Tu joues doucement... mais derrière, c'est vide. Rien pour porter l'atmosphère. Rien pour remplir l'espace.",
+   "dur": 7.369,
+   "start": 8.225
   },
   {
    "id": "A3",
-   "text": "Deux secondes de silence. Et toute l'atmosphère retombe.",
-   "dur": 4.686,
-   "start": 15.646
+   "text": "Et ce vide, toute la salle le ressent.",
+   "dur": 3.352,
+   "start": 16.794
   },
   {
    "id": "B1",
    "text": "Tu connais ce moment. Nous aussi. C'est pour ça qu'on a créé Spacepad.",
    "dur": 4.352,
-   "start": 22.732
+   "start": 22.746
   },
   {
    "id": "B2",
    "text": "Spacepad, de JB Praise.",
    "dur": 3.691,
-   "start": 27.784
+   "start": 27.798
   },
   {
    "id": "C1",
-   "text": "Touche une tonalité. Le pad démarre aussitôt, en douceur. Et il tourne en boucle, sans jamais s'arrêter.",
-   "dur": 6.423,
-   "start": 33.275
+   "text": "Avant le culte, pendant ce temps de silence, touche la tonalité du piano. Une nappe douce s'installe sous tes doigts, et tourne en boucle, aussi longtemps qu'il le faut.",
+   "dur": 10.807,
+   "start": 33.289
   },
   {
    "id": "D1",
-   "text": "Le chantre change de tonalité ? Un seul toucher. Spacepad passe de l'une à l'autre en fondu, sans aucune coupure.",
-   "dur": 8.571,
-   "start": 40.398
+   "text": "Le culte commence, la louange part dans une autre tonalité ? Un seul toucher. Spacepad passe de l'une à l'autre en fondu, sans aucune coupure.",
+   "dur": 12.26,
+   "start": 44.796
   },
   {
    "id": "E1",
    "text": "Douze librairies de pads, dans les vingt-quatre tonalités, majeures et mineures.",
    "dur": 6.505,
-   "start": 49.669
+   "start": 57.756
   },
   {
    "id": "F1",
    "text": "Reverb, Shimmer, chaleur, sous-octave. L'essentiel est là, sous tes doigts. Rien de compliqué.",
    "dur": 8.378,
-   "start": 56.874
+   "start": 64.961
   },
   {
    "id": "G1",
    "text": "Côté crowd, ajoute une ambiance live : une assemblée, des applaudissements, la nature... mélangés au pad.",
    "dur": 7.957,
-   "start": 65.952
+   "start": 74.039
   },
   {
    "id": "H1",
    "text": "Sur scène, passe en plein écran. Clavier MIDI, pédales : tu changes de tonalité sans quitter ton instrument.",
    "dur": 7.92,
-   "start": 74.609
+   "start": 82.696
   },
   {
    "id": "I1",
    "text": "Application, VST3 et Audio Unit. Sur Windows et sur Mac.",
    "dur": 5.488,
-   "start": 83.229
+   "start": 91.316
   },
   {
    "id": "J1",
    "text": "Pour l'activer, c'est très simple. Ouvre Spacepad, et appuie sur Copier : c'est le code de ton ordinateur.",
    "dur": 6.608,
-   "start": 89.417
+   "start": 97.504
   },
   {
    "id": "K1",
    "text": "Envoie ce code à JB Praise, par WhatsApp.",
    "dur": 3.773,
-   "start": 96.725
+   "start": 104.812
   },
   {
    "id": "K2",
    "text": "Tu reçois ta clé de licence. Colle-la, appuie sur Activer... et c'est prêt.",
    "dur": 5.449,
-   "start": 101.198
+   "start": 109.285
   },
   {
    "id": "L1",
    "text": "Une clé, un ordinateur. Sans Internet. L'application et les plugins sont activés ensemble.",
    "dur": 7.795,
-   "start": 107.347
+   "start": 115.434
   },
   {
    "id": "M1",
-   "text": "Spacepad. Pour que le silence ne casse plus jamais l'atmosphère.",
-   "dur": 4.036,
-   "start": 115.842
+   "text": "Spacepad. Pour que chaque temps de silence devienne un moment de présence.",
+   "dur": 5.716,
+   "start": 123.929
   },
   {
    "id": "M2",
    "text": "Spacepad, de JB Praise. Disponible maintenant, sur Windows et sur Mac.",
    "dur": 7.542,
-   "start": 120.578
+   "start": 130.345
   }
  ],
- "total": 131.62
+ "total": 141.39
 }
