@@ -403,11 +403,6 @@ func (n ChordNamer) Detect(notes []int) ChordResult {
 		if root != bass {
 			// accord sur basse : petit coût si la basse est une note de l'accord (tierce, quinte, septième), plus grand sinon
 			switch iv := (bass - root + 12) % 12; {
-			case iv == 3 && mask&(1<<4) != 0: // tierce mineure d'un accord majeur = #9 : pas une basse d'accord
-				cost += 3.5
-				if mask&(1<<10) != 0 {
-					cost += 2
-				}
 			case iv == 3 || iv == 4 || iv == 6 || iv == 7 || iv == 8 || iv == 10 || iv == 11:
 				cost += 1.5
 			default:
