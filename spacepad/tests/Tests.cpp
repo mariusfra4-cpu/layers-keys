@@ -351,6 +351,12 @@ static void testProcessor()
     buf.clear(); p.processBlock (buf, midi); midi.clear();
     juce::Thread::sleep (60);
     CHECK (p.currentKey() == 0, "une melodie jouee hors de la zone ne change pas la tonalite");
+    // par défaut, Spacepad ne suit pas le clavier : Ré2 ne change rien
+    midi.addEvent (juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100), 0);
+    buf.clear(); p.processBlock (buf, midi); midi.clear();
+    juce::Thread::sleep (60);
+    CHECK (p.currentKey() == 0, "par defaut : jouer Re2 ne change pas la tonalite");
+    { auto u = uiSettings(); u.midiKeyMode = 1; setUiSettings (u); p.runControlForTests(); }   // « Suivre mon clavier : Oui, une octave »
     // la touche Ré de la zone de commande (Ré2 = note 38) change la tonalité
     midi.addEvent (juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100), 0);
     buf.clear(); p.processBlock (buf, midi); midi.clear();
@@ -1055,21 +1061,23 @@ static void testNewFeatures (const juce::File& root, const juce::File& tmp)
 
     // --- quelles notes changent la tonalité ---
     p.stopAll();
-    auto u = uiSettings(); u.midiKeyMode = 1; setUiSettings (u); p.runControlForTests();
+    auto u = uiSettings(); CHECK (u.midiKeyMode == 0, "par defaut Spacepad ne suit pas le clavier MIDI");
+    u.midiKeyMode = 0; setUiSettings (u); p.runControlForTests();
     const int k0 = p.currentKey();
     sendMidi (p, juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100));
-    CHECK (p.currentKey() == k0, "mode Jamais : une note ne change pas la tonalite");
+    sendMidi (p, juce::MidiMessage::noteOn (1, 40, (juce::uint8) 100));
+    CHECK (p.currentKey() == k0, "mode Non : une note ne change pas la tonalite");
     u.midiKeyMode = 2; setUiSettings (u); p.runControlForTests();
     sendMidi (p, juce::MidiMessage::noteOn (1, 67, (juce::uint8) 100));
     CHECK (p.currentKey() == 7, "mode Toutes les notes : G4 -> G (" << p.currentKey() << ")");
-    u.midiKeyMode = 0; u.zoneLow = 48; setUiSettings (u); p.runControlForTests();
+    u.midiKeyMode = 1; u.zoneLow = 48; setUiSettings (u); p.runControlForTests();
     sendMidi (p, juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100));
     CHECK (p.currentKey() == 7, "zone C3-B3 : D2 ne change rien");
     sendMidi (p, juce::MidiMessage::noteOn (1, 52, (juce::uint8) 100));
     CHECK (p.currentKey() == 4, "zone C3-B3 : E3 -> E (" << p.currentKey() << ")");
     p.learnZone();
     sendMidi (p, juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100));
-    CHECK (uiSettings().zoneLow == 60 && uiSettings().midiKeyMode == 0, "zone apprise a partir de C4 (" << uiSettings().zoneLow << ")");
+    CHECK (uiSettings().zoneLow == 60 && uiSettings().midiKeyMode == 1, "zone apprise a partir de C4 (" << uiSettings().zoneLow << ")");
     setUiSettings (UiSettings()); p.runControlForTests();
     p.stopAll();
     runFor (p, 2.0);
@@ -2025,6 +2033,7 @@ static void testAbletonGestures()
         void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int i) override
         { if (i == keyIndex && juce::MessageManager::getInstance()->isThisTheMessageThread()) ++endsMsg; }
     } spy;
+    { auto u = uiSettings(); u.midiKeyMode = 1; setUiSettings (u); }   // suivre le clavier : une octave
     SpacepadProcessor p;
     p.setPlayConfigDetails (0, 2, 48000, 256);
     p.prepareToPlay (48000, 256);

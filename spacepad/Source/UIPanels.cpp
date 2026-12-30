@@ -1267,9 +1267,9 @@ juce::String SettingsOverlay::midiInfoText() const
     static const char* n[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
     auto noteTxt = [] (int note) { return juce::String (n[note % 12]) + juce::String (note / 12 - 1); };
     juce::String info;
-    if (u.midiKeyMode == 0) info = L ("Seules les touches ", "Only the keys ", "Solo las teclas ") + noteTxt (u.zoneLow) + U (" \xe2\x86\x92 ") + noteTxt (u.zoneLow + 11)
+    if (u.midiKeyMode == 1) info = L ("Seules les touches ", "Only the keys ", "Solo las teclas ") + noteTxt (u.zoneLow) + U (" \xe2\x86\x92 ") + noteTxt (u.zoneLow + 11)
                                    + L (" changent la tonalit\xc3\xa9. Le reste du clavier est libre : le pad reste net.", " change the key. The rest of the keyboard is free: the pad stays put.", " cambian la tonalidad. El resto del teclado queda libre: el pad no se mueve.");
-    else if (u.midiKeyMode == 1) info = L ("Le MIDI ne change jamais la tonalit\xc3\xa9 : seulement l'\xc3\xa9""cran, le crochet et les p\xc3\xa9""dales assign\xc3\xa9""es.", "MIDI never changes the key: only the screen, the hook and assigned pedals.", "El MIDI nunca cambia la tonalidad: solo la pantalla, el gancho y los pedales asignados.");
+    else if (u.midiKeyMode == 0) info = L ("Spacepad ne suit pas votre clavier : les notes que vous jouez ne changent jamais la tonalit\xc3\xa9. Choisissez-la \xc3\xa0 l'\xc3\xa9""cran ou avec une p\xc3\xa9""dale assign\xc3\xa9""e.", "Spacepad does not follow your keyboard: the notes you play never change the key. Choose it on screen or with an assigned pedal.", "Spacepad no sigue tu teclado: las notas que tocas nunca cambian la tonalidad. El\xc3\xadgela en pantalla o con un pedal asignado.");
     else info = L ("Chaque note MIDI change la tonalit\xc3\xa9 (clavier r\xc3\xa9serv\xc3\xa9 \xc3\xa0 Spacepad).", "Every MIDI note changes the key (keyboard dedicated to Spacepad).", "Cada nota MIDI cambia la tonalidad (teclado reservado a Spacepad).");
     if (inPlugin)
         info << "\n" << L ("Dans votre logiciel de musique : armez la piste de Spacepad (ou moniteur sur \xc2\xab In \xc2\xbb) pour qu'il re\xc3\xa7oive le clavier et les p\xc3\xa9""dales.",
@@ -1413,8 +1413,8 @@ void SettingsOverlay::resized()
     else if (page == 1)
     {
         auto top = c.removeFromTop (60);
-        seg ({ L ("QUELLES NOTES MIDI CHANGENT LA TONALIT\xc3\x89", "WHICH MIDI NOTES CHANGE THE KEY", "QU\xc3\x89 NOTAS MIDI CAMBIAN LA TONALIDAD"),
-               { { L ("Zone de commande", "Command zone", "Zona de mando"), {} }, { L ("Jamais", "Never", "Nunca"), {} }, { L ("Toutes les notes", "All notes", "Todas las notas"), {} } }, &keyModeIdx, top.removeFromLeft (520) });
+        seg ({ L ("SUIVRE MON CLAVIER (CHANGER LA TONALIT\xc3\x89)", "FOLLOW MY KEYBOARD (CHANGE THE KEY)", "SEGUIR MI TECLADO (CAMBIAR LA TONALIDAD)"),
+               { { L ("Non", "No", "No"), {} }, { L ("Oui, une octave", "Yes, one octave", "S\xc3\xad, una octava"), {} }, { L ("Oui, tout le clavier", "Yes, whole keyboard", "S\xc3\xad, todo el teclado"), {} } }, &keyModeIdx, top.removeFromLeft (520) });
         zoneArea = top;
         zoneBtn.setBounds (top.withTrimmedTop (22).withHeight (36).withTrimmedLeft (16));
         c.removeFromTop (8);

@@ -57,7 +57,7 @@ static void loadSetting()
             u.rightPanel = gb ("rightPanel2", false);
             u.animations = gb ("animations", true);
             u.keepAwake = gb ("keepAwake", true);
-            u.midiKeyMode = gi ("midiKeyMode", 0, 0, 2);
+            u.midiKeyMode = gi ("midiFollow", 0, 0, 2);   // nouvelle clé : désactivé par défaut, même après une mise à jour
             u.zoneLow = gi ("zoneLow", 36, 0, 116);
             u.fadeSeconds = ui2->hasProperty ("fadeSeconds") ? juce::jlimit (1.0f, 30.0f, (float) (double) ui2->getProperty ("fadeSeconds")) : 8.0f;
             u.copySounds = gb ("copySounds", false);
@@ -106,7 +106,7 @@ static void saveAll()
     o->setProperty ("rightPanel2", ui.rightPanel);
     o->setProperty ("animations", ui.animations);
     o->setProperty ("keepAwake", ui.keepAwake);
-    o->setProperty ("midiKeyMode", ui.midiKeyMode);
+    o->setProperty ("midiFollow", ui.midiKeyMode);
     o->setProperty ("zoneLow", ui.zoneLow);
     o->setProperty ("fadeSeconds", ui.fadeSeconds);
     o->setProperty ("copySounds", ui.copySounds);

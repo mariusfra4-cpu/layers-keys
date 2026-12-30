@@ -30,7 +30,7 @@ struct UiSettings
     bool animations = true;  // animations (désactiver pour les petits ordinateurs)
     bool keepAwake = true;   // garder l'écran allumé pendant le jeu
     // MIDI : quelles notes changent la tonalité
-    int midiKeyMode = 0;     // 0 zone de commande (une octave), 1 jamais, 2 toutes les notes
+    int midiKeyMode = 0;     // suivre le clavier MIDI : 0 non (par défaut), 1 zone de commande (une octave), 2 toutes les notes
     int zoneLow = 36;        // première note de la zone (36 = Do le plus grave d'un clavier 61 touches)
     // pédales et boutons MIDI assignés (une action par case ; -1 = rien ; 1000+n = CC n ; 2000+n = note n)
     std::array<int, 11> midiMap { { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 } };

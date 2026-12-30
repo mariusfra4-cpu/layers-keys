@@ -361,7 +361,7 @@ void SpacepadProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         if (msg.isController()) { ccLast[(size_t) msg.getControllerNumber()] = msg.getControllerValue(); continue; }
         if (action >= 0) continue;                       // une note assignée à une action ne change pas la tonalité
         const int note = msg.getNoteNumber(), km = keyMode.load(), z = zoneLow.load();
-        if (km == 2 || (km == 0 && note >= z && note < z + 12)) midiKey = note % 12;
+        if (km == 2 || (km == 1 && note >= z && note < z + 12)) midiKey = note % 12;
     }
     midi.clear();
 
@@ -1105,7 +1105,7 @@ void SpacepadProcessor::controlStep()
         refreshMidiSettings();
     }
     const int zn = learnedZone.exchange (-1);
-    if (zn >= 0) { auto u = uiSettings(); u.zoneLow = zn; u.midiKeyMode = 0; setUiSettings (u); refreshMidiSettings(); }
+    if (zn >= 0) { auto u = uiSettings(); u.zoneLow = zn; u.midiKeyMode = 1; setUiSettings (u); refreshMidiSettings(); }
 
     // actions des pédales
     const auto pend = pendingActions.exchange (0);
