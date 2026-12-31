@@ -3,6 +3,7 @@ package main
 // Écran « Autoriser le logiciel » : plein écran tant que la licence n'est pas entrée.
 
 import (
+	"math"
 	"strings"
 	"time"
 )
@@ -138,15 +139,25 @@ func (u *UI) licChar(r rune) {
 	u.host.Invalidate()
 }
 
+// appTitle : le nom du logiciel (anciennement Layers Keys)
+const appTitle = "JB Layer"
+
+// drawLogo : le logo de JB Layer, des sons en couches : des barres arrondies empilées,
+// la principale en dégradé platine (case de 44×34 à l'échelle s)
 func drawLogo(c *Canvas, x, y, s float64) {
-	c.GlowCircle(x+22*s, y+17*s, 12*s, 14*s, colGold, 0.35)
-	c.RRectGrad(x, y, 44*s, 34*s, 5*s, colGoldHi, colGoldDim, 1)
-	for k := 0; k < 4; k++ {
-		c.Rect(int(x+(11*float64(k+1)-1)*s), int(y+14*s), int(2*s), int(20*s), 0x2a1f05, 0.8)
-	}
-	for _, k := range []int{0, 1, 3} {
-		c.RRect(x+(11*float64(k+1)-5)*s, y, 10*s, 19*s, 2*s, 0x120d03, 1)
-	}
+	bars := []struct{ dx, w float64 }{{8, 30}, {0, 44}, {5, 36}, {12, 22}}
+	raw(c, func() {
+		c.Glow(x, y+9*s, 44*s, 7*s, 3.5*s, 10*s, 0xdfe6f2, 0.18)
+		for k, b := range bars {
+			by := y + float64(k)*9*s
+			if k == 1 {
+				c.RRectHGrad(x+b.dx*s, by, b.w*s, 7*s, 3.5*s, 0xffffff, 0x8e99ab, 1)
+				c.Rect(int(x+b.dx*s+3*s), int(by+s), int((b.w-8)*s), int(math.Max(1, s)), 0xffffff, 0.6)
+				continue
+			}
+			c.RRectHGrad(x+b.dx*s, by, b.w*s, 6*s, 3*s, 0x6b7588, 0x2c3442, 1)
+		}
+	})
 }
 
 func (u *UI) drawLicense(c *Canvas) {
@@ -157,7 +168,7 @@ func (u *UI) drawLicense(c *Canvas) {
 	}
 	// icône du logiciel et nom
 	drawLogo(c, float64(c.W/2)-66, 40, 3)
-	c.Text(0, 150, c.W, 44, "Layers Keys", fontHg, colGold, 1)
+	c.TextRaw(0, 150, c.W, 44, appTitle, fontHg, colGold, 1)
 	c.Text(0, 194, c.W, 22, "By JB Praise — for church musician", fontLg, colText2, 1)
 
 	// grand cadre « Autoriser le logiciel »

@@ -69,10 +69,12 @@ func TestParametresOnglets(t *testing.T) {
 
 // les réglages enregistrés avec l'ancienne liste de 19 thèmes retrouvent le bon thème
 func TestAncienTheme(t *testing.T) {
-	for old, want := range map[int]int{0: 0, 3: 0, 8: 1, 12: 2, 16: 3, 17: 4, 18: 5, 14: 0} {
+	// JB Layer (version 3 des thèmes) : tout passe une fois au thème Platine
+	for old := range map[int]int{0: 0, 3: 0, 8: 1, 12: 2, 16: 3, 17: 4, 18: 5, 14: 0} {
+		want := thPlatine
 		c := Config{LookTheme: old}
 		c.sanitizeLook()
-		if c.LookTheme != want || c.LookThV != 2 {
+		if c.LookTheme != want || c.LookThV != 3 {
 			t.Fatalf("ancien %d → %d (voulu %d)", old, c.LookTheme, want)
 		}
 		c.sanitizeLook() // une seconde fois : ne bouge plus

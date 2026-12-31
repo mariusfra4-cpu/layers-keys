@@ -26,7 +26,11 @@ var uiThemes = []uiTheme{
 	{"Bleu nuit", "presque noir", 214, 0.78, 1.0, 224, 0.42, 0.5, 215, 0.05},
 	{"Bleu royal", "bleu vif, noir", 222, 0.82, 1.08, 228, 0.36, 0.45, 220, 0.04},
 	{"Bleu acier", "bleu clair, noir", 205, 0.62, 1.1, 218, 0.3, 0.52, 210, 0.05},
+	{"Platine", "argent, noir", 214, 0.07, 1.22, 222, 0.34, 0.46, 215, 0.03}, // JB Layer : thème par défaut
 }
+
+// thPlatine : numéro du thème Platine (celui de JB Layer)
+const thPlatine = 6
 
 // anciens numéros de thème (liste de 19) → nouvelle liste de 6 ; les thèmes retirés reviennent à l'original
 var oldThemeMap = map[int]int{8: 1, 12: 2, 16: 3, 17: 4, 18: 5}

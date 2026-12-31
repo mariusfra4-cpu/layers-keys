@@ -42,7 +42,7 @@ func main() {
 	style := uintptr(winStyle)
 	rc := rectT{0, 0, int32(a.cw), int32(a.ch)}
 	call(pAdjustWindowRect, ptr(&rc), style, 0, 0)
-	hwnd := call(pCreateWindowEx, 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(u16("Layers Keys  ·  By JB Praise"))), style,
+	hwnd := call(pCreateWindowEx, 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(u16("JB Layer  ·  By JB Praise"))), style,
 		uintptr(cwUseDefault), uintptr(cwUseDefault), uintptr(rc.right-rc.left), uintptr(rc.bottom-rc.top), 0, 0, hinst, 0)
 	if hwnd == 0 {
 		fatal("Impossible d'ouvrir la fenêtre.")

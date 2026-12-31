@@ -133,6 +133,13 @@ func (c *Config) sanitizeLook() {
 	if c.LookThV < 2 { // réglage enregistré avec l'ancienne liste de 19 thèmes
 		c.LookTheme, c.LookThV = oldThemeMap[c.LookTheme], 2
 	}
+	if c.LookThV < 3 { // JB Layer : passage au thème Platine, touches blanc pur
+		c.LookTheme, c.LookThV = thPlatine, 3
+		c.KeyNames, c.NoIntervals = 1, true // clavier propre : noms et intervalles à activer dans les Paramètres
+		if c.LookWhite == 0 {
+			c.LookWhite = 1
+		}
+	}
 	c.LookTheme = clamp(c.LookTheme, 0, len(uiThemes)-1)
 	c.LookText = clamp(c.LookText, 0, len(textThemes)-1)
 }
@@ -146,6 +153,9 @@ func (u *UI) applyLook() {
 }
 
 func curOnCol() lookOnCol {
+	if look.on == 0 && look.theme == thPlatine { // Platine : l'argent ne se verrait pas sur les touches blanches
+		return mkOnCol("Assortie au thème", 0x5aa0ee)
+	}
 	if look.on == 0 && look.theme > 0 { // notes jouées dans la couleur d'accent du thème
 		th := curTheme()
 		m := func(c uint32) uint32 { return mapThemeColor(c, th, textThemes[0]) }
@@ -276,7 +286,7 @@ func (u *UI) drawLook(c *Canvas, r rect) {
 		c.RRectStroke(float64(x), float64(y), float64(r.w-12), 110, 8, 1, colLine, 1)
 		c.Text(x+16, y+10, r.w-44, 34, "Fa Maj7  ·  Do  Ré  Mi", fontXl, colGold, 0)
 		c.Text(x+16, y+48, r.w-44, 22, "Grand Piano · Worship Pad · Strings", fontLg, colText, 0)
-		c.Text(x+16, y+76, r.w-44, 20, "Layers Keys · By JB Praise · for church musician", fontMd, colText2, 0)
+		c.TextRaw(x+16, y+76, r.w-44, 20, appTitle+" · By JB Praise · for church musician", fontMd, colText2, 0)
 	default: // clavier
 		sw := 40
 		row(T("Couleur des notes jouées"), T(curOnCol().name))

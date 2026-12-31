@@ -73,6 +73,8 @@ type Config struct {
 	Lang         string   `json:"lang,omitempty"`         // "fr", "en", "es", "pt"
 	Notation     string   `json:"notation,omitempty"`     // "abc" ou "solfege"
 	NoIntervals  bool     `json:"nointervals,omitempty"`  // ligne sous l'accord (intervalle, degrés) masquée
+	KbOct        bool     `json:"kboct,omitempty"`        // repères d'octave (Do1, Do2…) sous les Do du clavier de l'écran
+	KbBandsOff   bool     `json:"kbbandsoff,omitempty"`   // bandes de couleur des pistes au-dessus du clavier masquées
 	KeyNames     int      `json:"keynames,omitempty"`     // noms sur le clavier de l'écran : 0 Do et notes jouées, 1 masqués, 2 toutes les touches
 	AudioPending bool     `json:"audioPending,omitempty"` // vrai pendant l'ouverture d'un pilote audio (détection de plantage)
 
@@ -245,6 +247,7 @@ func loadConfig(path string) *Config {
 	if err := json.Unmarshal(b, c); err != nil || c.Version != cfgVersion {
 		return defaultConfig()
 	}
+	jbRenamed = c.LookThV < 3 // réglages d'avant JB Layer : un message le dira au démarrage
 	c.sanitize()
 	return c
 }
@@ -283,13 +286,13 @@ func loadProject(path string) (*Config, error) {
 	}
 	c := defaultConfig()
 	if err := json.Unmarshal(b, c); err != nil {
-		return nil, errors.New("ce fichier n'est pas un projet Layers Keys valide")
+		return nil, errors.New("ce fichier n'est pas un projet JB Layer valide")
 	}
 	if c.Format != projectFormat && c.Format != "MiniPiano-Project" {
-		return nil, errors.New("ce fichier n'est pas un projet Layers Keys")
+		return nil, errors.New("ce fichier n'est pas un projet JB Layer")
 	}
 	if c.Version > cfgVersion {
-		return nil, errors.New("ce projet a été créé avec une version plus récente de Layers Keys")
+		return nil, errors.New("ce projet a été créé avec une version plus récente de JB Layer")
 	}
 	c.Version = cfgVersion
 	c.sanitize()

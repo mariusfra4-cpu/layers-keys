@@ -34,7 +34,7 @@ func TestLicenseScreenBlocksUntilActivated(t *testing.T) {
 	for _, tc := range c.AllTexts {
 		txt += tc.S + "|"
 	}
-	for _, want := range []string{"Autoriser le logiciel", u.lic.Code(), "Mode démo", "Activer", "Layers Keys"} {
+	for _, want := range []string{"Autoriser le logiciel", u.lic.Code(), "Mode démo", "Activer", "JB Layer"} {
 		if !strings.Contains(txt, want) {
 			t.Errorf("l'écran de licence doit afficher %q", want)
 		}

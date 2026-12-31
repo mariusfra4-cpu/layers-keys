@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>Layers Keys</string>
-	<key>CFBundleDisplayName</key><string>Layers Keys</string>
+	<key>CFBundleName</key><string>JB Layer</string>
+	<key>CFBundleDisplayName</key><string>JB Layer</string>
 	<key>CFBundleIdentifier</key><string>com.jbpraise.layerskeys</string>
 	<key>CFBundleExecutable</key><string>LayersKeys</string>
 	<key>CFBundleIconFile</key><string>icon</string>
@@ -16,6 +16,6 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
-	<key>NSHumanReadableCopyright</key><string>Layers Keys · By JB Praise</string>
+	<key>NSHumanReadableCopyright</key><string>JB Layer · By JB Praise</string>
 </dict>
 </plist>

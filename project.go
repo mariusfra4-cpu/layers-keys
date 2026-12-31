@@ -19,7 +19,7 @@ func (u *UI) windowTitle() string {
 	if u.changed {
 		mark = " *"
 	}
-	return u.projectName() + mark + "  —  Layers Keys  ·  By JB Praise"
+	return u.projectName() + mark + "  —  " + appTitle + "  ·  By JB Praise"
 }
 
 func (u *UI) addRecentProject(path string) {

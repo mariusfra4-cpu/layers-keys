@@ -39,7 +39,7 @@ func TestTailleInterfaceDessin(t *testing.T) {
 		if c.PW != scaledSize(WinW, s) || len(c.Pix) != c.PW*c.PH {
 			t.Fatalf("échelle %.2f : image %dx%d", s, c.PW, c.PH)
 		}
-		if r := u.find("stopall"); r == nil || r.r.x != 1064 {
+		if r := u.find("stopall"); r == nil || r.r.x != 1050 {
 			t.Fatalf("échelle %.2f : les zones cliquables doivent rester en coordonnées de l'interface", s)
 		}
 	}

@@ -29,6 +29,9 @@ const (
 
 // icône centrée en (cx, cy), taille s (largeur), couleur col
 func drawIcon(c *Canvas, kind int, cx, cy, s float64, col uint32, a float64) {
+	if drawLineIcon(c, kind, cx, cy, s, col, a) { // icônes d'instruments en traits fins (JB Layer)
+		return
+	}
 	t := math.Max(1.6, s/11)
 	switch kind {
 	case icKeys: // touches de piano

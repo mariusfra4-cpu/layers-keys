@@ -13,7 +13,7 @@ func TestLook(t *testing.T) {
 	if look.on != 1 || look.white != 4 || look.black != 4 || curFam() != famSerif {
 		t.Fatalf("réglage non appliqué : %+v", look)
 	}
-	c := &Config{LookOn: 99, LookWhite: -3, LookFont: 42}
+	c := &Config{LookOn: 99, LookWhite: -3, LookFont: 42, LookThV: 3}
 	c.sanitizeLook()
 	if c.LookOn != len(lookOnCols)-1 || c.LookWhite != 0 || c.LookFont != nFams-1 {
 		t.Fatalf("bornes : %+v", c)

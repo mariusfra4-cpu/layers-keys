@@ -29,8 +29,8 @@ const (
 	lowNote    = 21
 	highNote   = 108
 
-	rowX, rowY0, rowW, rowH, rowGap = 16, 124, 800, 48, 4
-	panX, panY, panW, panH          = 832, 124, 352, 428
+	rowX, rowY0, rowW, rowH, rowGap = 16, 113, 800, 48, 4
+	panX, panY, panW, panH          = 870, 113, 314, 422
 )
 
 type rect struct{ x, y, w, h int }
@@ -126,10 +126,11 @@ type UI struct {
 	licMsgOK     bool
 	licNext      time.Time
 	licLeft      string
-	Plugin       bool    // vrai quand le logiciel tourne comme plugin VST3 dans un DAW
-	firstRunDone bool    // premier Tick passé (analyse automatique du dossier de sons)
-	welcome      bool    // fenêtre « Analyse des sons… » du premier démarrage
-	liveWheel    float64 // dernière position de la molette affichée
+	Plugin       bool        // vrai quand le logiciel tourne comme plugin VST3 dans un DAW
+	firstRunDone bool        // premier Tick passé (analyse automatique du dossier de sons)
+	splash       splashState // écran d'ouverture (logo + chargement)
+	welcome      bool        // fenêtre « Analyse des sons… » du premier démarrage
+	liveWheel    float64     // dernière position de la molette affichée
 	// plugin Audio Unit : état affiché dans l'en-tête (notes reçues du logiciel hôte, son qui sort, refus)
 	PluginInfo  func() (notes int, sound bool, refused int)
 	OnShowLog   func() // ouvre le Finder sur le fichier journal (à envoyer au support)
@@ -291,6 +292,12 @@ func NewUI(eng *Engine, host Host, cfgPath string) *UI {
 	u.lic = licenseFactory()
 	u.refreshLicense()
 	u.licShow = u.licSt.State != LicLicensed
+	u.splash.off = u.licShow // écran de licence : pas d'écran d'ouverture devant
+	if jbRenamed {
+		jbRenamed = false
+		u.Toast("Layers Keys devient JB Layer : vos sons, presets et réglages sont conservés")
+		u.toastEnd = u.now().Add(10 * time.Second)
+	}
 	return u
 }
 
@@ -840,6 +847,10 @@ func (u *UI) overlayKey(vk int) {
 // ---------------------------------------------------------------- événements : souris
 
 func (u *UI) MouseDown(x, y int) {
+	if u.splashActive() {
+		u.splashSkip()
+		return
+	}
 	u.bgGen++
 	u.mx, u.my = x, y
 	for i := len(u.regions) - 1; i >= 0; i-- {
@@ -1260,7 +1271,7 @@ func (u *UI) Tick() {
 			u.libScan(l.Dir)
 		}
 	}
-	if u.kbAnim {
+	if u.kbAnim || u.splashActive() {
 		u.host.Invalidate()
 	}
 	if u.tickLicense() {

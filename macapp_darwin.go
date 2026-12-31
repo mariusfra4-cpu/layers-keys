@@ -156,13 +156,13 @@ func (a *macApp) OpenFile(kind string) (string, bool) {
 	panel.Send(sel("setAllowsMultipleSelection:"), false)
 	switch kind {
 	case "folder":
-		panel.Send(sel("setMessage:"), nsString(T("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)")))
+		panel.Send(sel("setMessage:"), nsString(T("Choisir le dossier de sons (JB Layer l'analyse et range les sons)")))
 		panel.Send(sel("setPrompt:"), nsString(T("Choisir")))
 	case "padfolder":
 		panel.Send(sel("setMessage:"), nsString(T("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)")))
 		panel.Send(sel("setPrompt:"), nsString(T("Choisir")))
 	case "project":
-		panel.Send(sel("setMessage:"), nsString(T("Ouvrir un projet Layers Keys")))
+		panel.Send(sel("setMessage:"), nsString(T("Ouvrir un projet JB Layer")))
 		panel.Send(sel("setAllowedFileTypes:"), nsArray("lkeys"))
 	case "audio":
 		panel.Send(sel("setMessage:"), nsString(T("Choisir un fichier audio à lire")))

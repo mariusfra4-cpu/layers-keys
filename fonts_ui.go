@@ -46,7 +46,7 @@ func textTracking(t TextCmd) float64 {
 		return 0
 	}
 	if t.Font == fontXs {
-		return 2.6
+		return 1.7
 	}
-	return 1.8
+	return 1.3
 }

@@ -107,7 +107,8 @@ func newDroid(filesDir, androidID string, rate int) *droidApp {
 	cfg := filepath.Join(filesDir, "cfg", "config.json")
 	_, errCfg := os.Stat(cfg)
 	d.ui = NewUI(d.eng, d, cfg)
-	if errCfg != nil { // premier lancement : un piano est déjà chargé, on peut jouer tout de suite
+	d.ui.splash.off = true // Android : pas d'écran d'ouverture (version mobile à part)
+	if errCfg != nil {     // premier lancement : un piano est déjà chargé, on peut jouer tout de suite
 		d.ui.loadSource(0, SrcCfg{Kind: "builtin", Builtin: iGrand})
 	}
 	d.ui.OnPiano = func() { d.setPiano(true) }

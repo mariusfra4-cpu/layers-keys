@@ -2,7 +2,7 @@
 
 package main
 
-// Partie Windows de Layers Keys : aucune bibliothèque externe, uniquement les DLL
+// Partie Windows de JB Layer : aucune bibliothèque externe, uniquement les DLL
 // déjà présentes dans Windows (user32, gdi32, winmm, comdlg32, ole32, kernel32).
 // Toute la logique et tout le dessin sont dans ui.go / ui_draw.go / canvas.go.
 
@@ -384,13 +384,13 @@ func (a *winApp) fileDialog(save bool, filterStr, title, defExt, initial string)
 func (a *winApp) OpenFile(kind string) (string, bool) {
 	switch kind {
 	case "folder":
-		return a.folderDialog(T("Choisir le dossier de sons (Layers Keys l'analyse et range les sons)"))
+		return a.folderDialog(T("Choisir le dossier de sons (JB Layer l'analyse et range les sons)"))
 	case "padfolder":
 		return a.folderDialog(T("Choisir le dossier des pads (un pad par tonalité, majeur et mineur)"))
 	}
 	if kind == "project" {
-		return a.fileDialog(false, "Projets Layers Keys (*.lkeys)\x00*.lkeys\x00Tous les fichiers\x00*.*\x00\x00",
-			T("Ouvrir un projet Layers Keys"), "", "")
+		return a.fileDialog(false, "Projets JB Layer (*.lkeys)\x00*.lkeys\x00Tous les fichiers\x00*.*\x00\x00",
+			T("Ouvrir un projet JB Layer"), "", "")
 	}
 	if kind == "audio" {
 		return a.fileDialog(false, "Audio (WAV, MP3)\x00*.wav;*.wave;*.mp3\x00Tous les fichiers\x00*.*\x00\x00",
@@ -401,7 +401,7 @@ func (a *winApp) OpenFile(kind string) (string, bool) {
 }
 
 func (a *winApp) SaveFile(defaultName string) (string, bool) {
-	return a.fileDialog(true, "Projets Layers Keys (*.lkeys)\x00*.lkeys\x00\x00",
+	return a.fileDialog(true, "Projets JB Layer (*.lkeys)\x00*.lkeys\x00\x00",
 		T("Enregistrer le projet"), "lkeys", defaultName)
 }
 
@@ -952,7 +952,7 @@ func wndProcThunk(hwnd, msg, wp, lp uintptr) (ret uintptr) {
 }
 
 func fatal(msg string) {
-	call(pMessageBox, 0, uintptr(unsafe.Pointer(u16(msg))), uintptr(unsafe.Pointer(u16("Layers Keys"))), 0x10)
+	call(pMessageBox, 0, uintptr(unsafe.Pointer(u16(msg))), uintptr(unsafe.Pointer(u16("JB Layer"))), 0x10)
 }
 
 // ---- taille de l'interface

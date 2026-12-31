@@ -37,7 +37,7 @@ for d in "$OUT"/res/*.lproj; do cp "$OUT"/res/background*.png "$d/"; done
 cat > "$OUT/distribution.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>Layers Keys</title>
+  <title>JB Layer</title>
   <organization>com.jbpraise</organization>
   <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <allowed-os-versions><os-version min="11.0"/></allowed-os-versions>

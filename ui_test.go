@@ -48,6 +48,7 @@ func newTestUI(t testing.TB, cfgPath string) (*UI, *fakeHost, *Engine) {
 	e.revAmt = 0
 	h := &fakeHost{}
 	u := NewUI(e, h, cfgPath)
+	u.splash.off = true   // l'écran d'ouverture a son propre test
 	u.firstRunDone = true // le premier démarrage (analyse automatique) a ses propres tests
 	return u, h, e
 }
@@ -165,13 +166,9 @@ func TestUIDefaultsAndKeys(t *testing.T) {
 func TestUIChannelControls(t *testing.T) {
 	u, _, e := newTestUI(t, "")
 	ch := e.ch[0]
-	// bouton d'octave rotatif : on monte l'aiguille de 2 crans à la souris
-	drawUI(u)
-	kx, ky := centre(u.find("oct0").r)
-	u.MouseMove(kx, ky, false)
-	u.MouseDown(kx, ky)
-	u.MouseMove(kx, ky-47, true)
-	u.MouseUp(kx, ky-47)
+	// octave : deux clics sur « + » (tranche de la piste)
+	clickID(t, u, "oct0+")
+	clickID(t, u, "oct0+")
 	clickID(t, u, "tr0-")
 	if ch.Oct != 2 || ch.Trans != -1 {
 		t.Fatalf("octave/transpo : %d %d", ch.Oct, ch.Trans)
@@ -182,11 +179,11 @@ func TestUIChannelControls(t *testing.T) {
 	if !ch.Mute || !ch.Solo || !ch.Hold {
 		t.Fatalf("M/S/H : %v %v %v", ch.Mute, ch.Solo, ch.Hold)
 	}
-	// glisser le fader de volume à fond à gauche
+	// glisser le fader de volume (vertical) tout en bas
 	drawUI(u)
 	r := u.find("vol0")
-	u.MouseDown(r.r.x+6, r.r.y+8)
-	u.MouseMove(r.r.x-100, r.r.y+8, true)
+	u.MouseDown(r.r.x+r.r.w/2, r.r.y+r.r.h/2)
+	u.MouseMove(r.r.x+r.r.w/2, r.r.y+r.r.h+400, true)
 	u.MouseUp(0, 0)
 	if ch.Vol > -59.9 {
 		t.Fatalf("fader à gauche : %.1f dB", ch.Vol)
@@ -231,7 +228,7 @@ func TestUIChannelControls(t *testing.T) {
 	// choisir un autre canal
 	drawUI(u)
 	rr := u.find("row3")
-	u.MouseDown(rr.r.x+120, rr.r.y+10)
+	u.MouseDown(rr.r.x+rr.r.w/2, rr.r.y+30) // sur le nom, dans la tranche
 	u.MouseUp(0, 0)
 	if u.sel != 3 {
 		t.Fatal("sélection de ligne")

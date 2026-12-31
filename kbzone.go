@@ -36,7 +36,7 @@ func (u *UI) drawZoneLine(c *Canvas) {
 	s := u.kbShift()
 	if a, ok := u.whiteX[zoneLo+s]; ok {
 		b := u.whiteX[zoneHi+s] + whiteW
-		c.RRect(float64(a), float64(kbY-6), float64(b-a-1), 3, 1.5, colGold, 0.9)
+		c.RRect(float64(a), float64(kbY-3), float64(b-a-1), 2, 1, 0xc9d3df|rawCol, 0.55)
 	}
 }
 
@@ -138,4 +138,63 @@ func (u *UI) keysMotion() uint64 {
 		}
 	}
 	return h
+}
+
+// drawTrackBands : au-dessus du clavier, une bande à la couleur de chaque piste qui joue,
+// sur la plage de touches de la piste (tout le clavier sans split). Les bandes se touchent.
+func (u *UI) drawTrackBands(c *Canvas) {
+	if u.cfg.KbBandsOff || len(u.whites) == 0 {
+		return
+	}
+	x0 := u.whiteX[u.whites[0]]
+	x1 := u.whiteX[u.whites[len(u.whites)-1]] + whiteW - 1
+	xOf := func(n int, right bool) int {
+		if x, ok := u.whiteX[n]; ok {
+			if right {
+				return x + whiteW - 1
+			}
+			return x
+		}
+		for _, b := range u.blacks {
+			if b.note == n {
+				if right {
+					return b.r.x + b.r.w
+				}
+				return b.r.x
+			}
+		}
+		if right {
+			return x1
+		}
+		return x0
+	}
+	n := 0
+	for i := 0; i < nCh; i++ {
+		src, _, _ := u.eng.ChInfo(i)
+		if !((src == nil && u.srcCfg[i].Kind == "") || u.eng.ch[i].Mute) {
+			n++
+		}
+	}
+	if n == 0 {
+		return
+	}
+	area := kbY - 17 - kbFrameTop - 2
+	bh := clamp(area/n, 3, 6)
+	y := kbY - 17 - bh*n // les bandes se touchent et finissent juste au-dessus du couvercle
+	for i := 0; i < nCh; i++ {
+		ch := u.eng.ch[i]
+		src, _, _ := u.eng.ChInfo(i)
+		if (src == nil && u.srcCfg[i].Kind == "") || ch.Mute {
+			continue
+		}
+		a, b := x0, x1
+		if ch.KeyLo > lowNote || (ch.KeyHi > 0 && ch.KeyHi < highNote) {
+			a, b = xOf(max(ch.KeyLo, lowNote), false), xOf(min(ch.KeyHi, highNote), true)
+		}
+		col := trackCols[i]
+		raw(c, func() {
+			c.RRectHGrad(float64(a), float64(y), float64(b-a), float64(bh), 0.5, lerpColor(col, 0x000000, 0.15), lerpColor(col, 0xffffff, 0.12), 1)
+		})
+		y += bh
+	}
 }

@@ -33,6 +33,7 @@ func TestNomsIntervalles(t *testing.T) {
 // Paramètres › Jeu au clavier : les intervalles peuvent être masqués
 func TestIntervallesMasques(t *testing.T) {
 	u, _, _ := newTestUI(t, "")
+	u.cfg.NoIntervals = false // JB Layer : masqués par défaut, affichés ici
 	u.counts[60], u.counts[64] = 1, 1
 	c := NewCanvas(WinW, WinH)
 	u.Draw(c)

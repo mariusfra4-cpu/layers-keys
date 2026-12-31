@@ -87,7 +87,7 @@ func init() {
 		"Jeu au clavier":            {"Playing", "Tocar", "Tocar"},
 		"LANGUE":                    {"LANGUAGE", "IDIOMA", "IDIOMA"},
 		"Langue du logiciel":        {"Software language", "Idioma del programa", "Idioma do programa"},
-		"Layers Keys analyse le dossier et range les sons": {"Layers Keys scans the folder and sorts the sounds", "Layers Keys analiza la carpeta y ordena los sonidos", "O Layers Keys analisa a pasta e organiza os sons"},
+		"JB Layer analyse le dossier et range les sons": {"JB Layer scans the folder and sorts the sounds", "JB Layer analiza la carpeta y ordena los sonidos", "O JB Layer analisa a pasta e organiza os sons"},
 		"Les deux":                          {"Both", "Ambos", "Ambos"},
 		"MIDI · Remote":                     {"MIDI · Remote", "MIDI · Remote", "MIDI · Remote"},
 		"MOLETTE ET AFTERTOUCH":             {"WHEEL AND AFTERTOUCH", "RUEDA Y AFTERTOUCH", "RODA E AFTERTOUCH"},

@@ -25,7 +25,7 @@
 }
 
 - (NSString *)description {
-    return @"Layers Keys";
+    return @"JB Layer";
 }
 
 /* l'hôte demande la vue de l'éditeur ; la taille proposée est ignorée (l'éditeur a sa propre taille) */

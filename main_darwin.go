@@ -2,7 +2,7 @@
 
 package main
 
-// Layers Keys pour Mac : application autonome (le cœur Cocoa est dans macapp_darwin.go).
+// JB Layer pour Mac : application autonome (le cœur Cocoa est dans macapp_darwin.go).
 
 import (
 	"math"
@@ -68,10 +68,10 @@ func buildMenu(app objc.ID) {
 	// menu de l'application
 	appItem := menuItem("", "", "")
 	bar.Send(sel("addItem:"), appItem)
-	appMenu := newMenu("Layers Keys")
-	appMenu.Send(sel("addItem:"), menuItem("Masquer Layers Keys", "hide:", "h"))
+	appMenu := newMenu("JB Layer")
+	appMenu.Send(sel("addItem:"), menuItem("Masquer JB Layer", "hide:", "h"))
 	appMenu.Send(sel("addItem:"), cls("NSMenuItem").Send(sel("separatorItem")))
-	appMenu.Send(sel("addItem:"), menuItem("Quitter Layers Keys", "terminate:", "q"))
+	appMenu.Send(sel("addItem:"), menuItem("Quitter JB Layer", "terminate:", "q"))
 	appItem.Send(sel("setSubmenu:"), appMenu)
 	// menu Fenêtre
 	winItem := menuItem("", "", "")
@@ -88,7 +88,7 @@ func macVersion() string { return macVersionSysctl() }
 func main() {
 	allowExec = true // application seule : le lancement d'un programme du système est permis (sans danger ici)
 	if err := cocoaInit(); err != nil {
-		println("Layers Keys : impossible de charger les bibliothèques du Mac :", err.Error())
+		println("JB Layer : impossible de charger les bibliothèques du Mac :", err.Error())
 		os.Exit(1)
 	}
 	lklog("démarrage de l'application Mac (%s) macOS %s", runtime.GOARCH, macVersion())
@@ -101,7 +101,7 @@ func main() {
 	a.ui = NewUI(eng, a, configPath())
 	a.ui.OnRescan = func() { a.midi.scan(a.ui, true) }
 	if !a.setupGraphics() {
-		println("Layers Keys : impossible de préparer l'affichage.")
+		println("JB Layer : impossible de préparer l'affichage.")
 		os.Exit(1)
 	}
 
@@ -120,7 +120,7 @@ func main() {
 	const styleMask = 1 | 2 | 4 | 8 // titre, fermer, réduire, agrandir (bouton vert : l'interface grandit, net)
 	win := cls("NSWindow").Send(sel("alloc")).Send(sel("initWithContentRect:styleMask:backing:defer:"), frame, styleMask, 2, false)
 	win.Send(sel("setReleasedWhenClosed:"), false)
-	win.Send(sel("setTitle:"), nsString("Layers Keys  ·  By JB Praise"))
+	win.Send(sel("setTitle:"), nsString("JB Layer  ·  By JB Praise"))
 	win.Send(sel("setContentAspectRatio:"), nsSize{WinW, WinH}) // on agrandit sans déformer
 	win.Send(sel("setContentMinSize:"), nsSize{WinW * 0.5, WinH * 0.5})
 	win.Send(sel("setBackgroundColor:"), cls("NSColor").Send(sel("blackColor")))

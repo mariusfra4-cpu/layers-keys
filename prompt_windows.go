@@ -117,7 +117,7 @@ func (a *winApp) PromptText(title, initial string) (string, bool) {
 	b.u16(64)
 	b.u16(0) // pas de menu
 	b.u16(0) // classe standard
-	b.str("Layers Keys")
+	b.str("JB Layer")
 	b.u16(9)
 	b.str("Segoe UI")
 	b.item(0, 8, 7, 214, 10, 0xFFFF, 0x0082, title)                              // texte

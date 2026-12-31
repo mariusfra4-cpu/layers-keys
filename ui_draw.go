@@ -36,7 +36,7 @@ const (
 
 // couleur d'accent de chaque piste (comme sur la maquette)
 // une couleur douce par piste (or, bleu, vert, corail, cyan, orange, violet, rose) : gardée telle quelle, quel que soit le thème
-var trackCols = [nCh]uint32{0xe0b54a, 0x5b8fe6, 0x4fb889, 0xe07a6e, 0x4bb3c8, 0xe39456, 0x9a7ee0, 0xd779a6}
+var trackCols = [nCh]uint32{0x4aa8ff, 0xa07cff, 0x33c9b0, 0xff7a6b, 0x6fcf5a, 0xff9f43, 0xff6fb1, 0x45c3e6}
 
 // acc / accHi : couleur d'accent en cours (couleur de la piste, sinon l'or du thème)
 func (u *UI) acc() uint32 {
@@ -339,7 +339,7 @@ func (u *UI) Draw(c *Canvas) {
 		reuse = c.beginGlass(glassOwner{u.ov, u.bgGen, look.theme}, u.now())
 	}
 	if reuse { // fond recopié : le clavier reste en direct (les notes jouées s'allument tout de suite)
-		c.glassLive(0, kbFrameTop-14, WinW, kbY+whiteH+20-kbFrameTop+14, func() { // le clavier, les molettes et PÉDALE
+		c.glassLive(0, kbFrameTop-14, WinW, kbY+whiteH+34-kbFrameTop+14, func() { // le clavier, les molettes et PÉDALE
 			u.drawKeyboard(c)
 			u.drawSplitMarker(c)
 			c.FlushText()
@@ -349,7 +349,7 @@ func (u *UI) Draw(c *Canvas) {
 		u.drawHeader(c)
 		u.drawPresets(c)
 		for i := 0; i < nCh; i++ {
-			u.drawRow(c, i)
+			u.drawStrip(c, i)
 		}
 		u.drawPanel(c)
 		if u.ov != nil && !u.ov.pop {
@@ -362,6 +362,11 @@ func (u *UI) Draw(c *Canvas) {
 		u.drawToast(c)
 		u.drawLearnMarks(c)
 		c.FlushText() // première passe : le texte du fond
+	}
+	if u.splashActive() { // écran d'ouverture par-dessus tout (l'interface est déjà prête dessous)
+		u.drawSplash(c)
+		c.FlushText()
+		return
 	}
 	if u.welcome && u.ov == nil {
 		u.drawWelcome(c)
@@ -379,35 +384,30 @@ func (u *UI) drawHeader(c *Canvas) {
 }
 
 func headerPix(c *Canvas) {
-	c.VGrad(0, 0, c.W, 58, 0x131d2f, 0x0a101b)
-	c.Rect(0, 57, c.W, 1, colGoldDim, 0.55)
-	c.Rect(0, 58, c.W, 1, 0x000000, 0.5)
+	c.VGrad(0, 0, c.W, 55, 0x111826, 0x090d15)
+	c.Rect(0, 54, c.W, 1, 0x26324a, 0.9)
+	c.Rect(0, 55, c.W, 1, 0x000000, 0.5)
 	// reflets en diagonale, discrets
 	for k := 0; k < 3; k++ {
 		x := float64(240 + k*330)
 		c.Tri(x, 0, x+120, 0, x+40, 57, 0xffffff, 0.018)
 	}
-	// logo : touches de piano dorées
-	c.GlowCircle(36, 29, 12, 14, colGold, 0.35)
-	c.RRectGrad(14, 12, 44, 34, 5, colGoldHi, colGoldDim, 1)
-	for k := 0; k < 4; k++ {
-		c.Rect(14+11*(k+1)-1, 26, 2, 20, 0x2a1f05, 0.8)
-	}
-	for _, k := range []int{0, 1, 3} {
-		c.RRect(float64(14+11*(k+1)-5), 12, 10, 19, 2, 0x120d03, 1)
-	}
+	// logo JB Layer (sons en couches) dans un petit cadre arrondi
+	c.Glow(15, 10, 36, 36, 8, 6, 0x000000, 0.5)
+	c.RRectGrad(15, 10, 36, 36, 8, 0x283245, 0x0f141e, 1)
+	c.RRectStroke(15, 10, 36, 36, 8, 1, 0x48566e, 0.9)
+	drawLogo(c, 20, 16, 0.6)
 }
 
 func (u *UI) drawHeaderLive(c *Canvas) {
-	c.Text(70, 8, 160, 30, "Layers Keys", fontXl, colGold, 0)
-	pn := u.projectName()
-	if u.changed {
-		pn += " *"
-	}
+	raw(c, func() {
+		c.TextRaw(62, 9, 50, 30, "JB", fontXl, 0xf4f7fb, 0)
+		c.TextRaw(62+textWidth("JB", fontXl)+7, 9, 120, 30, "LAYER", fontXl, 0xdfe5ee, 0)
+	})
 	if u.Plugin {
-		c.Text(72, 36, 160, 14, "Plugin · "+buildTag, fontXs, colGold, 0) // version visible : on sait quel plugin le DAW a chargé
+		c.TextRaw(63, 38, 170, 12, T("PLUGIN · ")+buildTag, fontXs, colText2, 0) // version visible : on sait quel plugin le DAW a chargé
 	} else {
-		c.Text(72, 36, 150, 14, Tf("Projet : %s", pn), fontXs, colText2, 0)
+		c.Text(63, 38, 170, 12, "BY JB PRAISE", fontXs, colText2, 0)
 	}
 	if u.Plugin && u.PluginInfo != nil {
 		notes, sound, refused := u.PluginInfo()
@@ -428,20 +428,20 @@ func (u *UI) drawHeaderLive(c *Canvas) {
 		c.Text(254, 34, 136, 16, st, fontXs, colText, 0)
 	}
 	if u.Plugin { // ouvrir / enregistrer un fichier .lkeys : le même qu'en standalone
-		u.button(c, "popen", rect{396, 14, 84, 30}, "Ouvrir…", false, fontSm, func() { u.OpenProjectMenu() })
-		u.button(c, "psaveas", rect{486, 14, 98, 30}, "Enregistrer", false, fontSm, func() { u.pluginSaveMenu() })
+		u.buttonC(c, "popen", rect{396, 15, 76, 26}, "OUVRIR", false, jbBlue, 0xffffff, fontSm, func() { u.OpenProjectMenu() })
+		u.buttonC(c, "psaveas", rect{478, 15, 106, 26}, "ENREGISTRER", false, jbBlue, 0xffffff, fontSm, func() { u.pluginSaveMenu() })
 	}
 	if !u.Plugin {
-		u.button(c, "pnew", rect{236, 14, 76, 30}, "Nouveau", false, fontSm, func() { u.NewProject() })
-		u.button(c, "popen", rect{318, 14, 76, 30}, "Ouvrir", false, fontSm, func() { u.OpenProjectMenu() })
-		u.button(c, "psave", rect{400, 14, 120, 30}, "Enregistrer", u.changed, fontSm, func() { u.SaveProject() })
+		u.buttonC(c, "pnew", rect{248, 15, 83, 26}, "NOUVEAU", false, jbBlue, 0xffffff, fontSm, func() { u.NewProject() })
+		u.buttonC(c, "popen", rect{335, 15, 70, 26}, "OUVRIR", false, jbBlue, 0xffffff, fontSm, func() { u.OpenProjectMenu() })
+		u.buttonC(c, "psave", rect{410, 15, 106, 26}, "ENREGISTRER", u.changed, jbBlue, 0xffffff, fontSm, func() { u.SaveProject() })
 	}
 
 	if u.OnPiano != nil { // Android : bouton du piano tactile
 		u.drawChordBox(c, rect{596, 6, 262, 46})
 		u.buttonC(c, "touchpiano", rect{866, 14, 140, 30}, "PIANO TACTILE", false, colGold, colDark, fontSm, func() { u.OnPiano() })
 	} else {
-		u.drawChordBox(c, rect{596, 6, 400, 46})
+		u.drawChordBox(c, rect{560, 6, 400, 43})
 	}
 
 	col := uint32(colRed)
@@ -449,10 +449,10 @@ func (u *UI) drawHeaderLive(c *Canvas) {
 		col = colGreen
 	}
 	if !u.Plugin {
-		c.GlowCircle(1018, 29, 5, 9, col, 0.6)
-		c.Circle(1018, 29, 5, col, 1)
+		c.GlowCircle(990, 27, 4, 8, col, 0.6)
+		c.Circle(990, 27, 4, col, 1)
 	}
-	u.button(c, "settings", rect{1036, 14, 148, 30}, "Paramètres", false, fontMdB, func() { u.OpenSettings() })
+	u.buttonC(c, "settings", rect{1047, 15, 137, 26}, "PARAMÈTRES", false, jbBlue, 0xffffff, fontSm, func() { u.OpenSettings() })
 }
 
 // calcule l'accord des touches tenues (seulement quand les touches changent)
@@ -481,16 +481,13 @@ func (u *UI) updateChord() {
 func (u *UI) drawChordBox(c *Canvas, r rect) {
 	u.updateChord()
 	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
+	c.RRectGrad(x, y, w, h, 7, 0x03050a, 0x0a0f18, 1)
+	edge := uint32(0x2b3850)
 	if u.chordLive {
-		c.Glow(x, y, w, h, 12, 12, colGold, 0.28)
+		edge = 0x46546c
 	}
-	c.RRectGrad(x, y, w, h, 12, 0x03060a, 0x0b121d, 1)
-	edge := uint32(0x2b3b57)
-	if u.chordLive {
-		edge = colGold
-	}
-	c.RRectStroke(x, y, w, h, 12, 1.5, edge, 1)
-	c.Rect(r.x+14, r.y+2, r.w-28, 1, 0xffffff, 0.08)
+	raw(c, func() { c.RRectStroke(x, y, w, h, 7, 1, edge, 1) })
+	c.Rect(r.x+12, r.y+1, r.w-24, 1, 0xffffff, 0.05)
 	txt := u.chord.Name
 	if txt == "" {
 		txt = strings.Join(u.chord.Notes, "  ")
@@ -499,7 +496,7 @@ func (u *UI) drawChordBox(c *Canvas, r rect) {
 		c.Text(r.x, r.y, r.w, r.h, "JOUE UN ACCORD", fontSm, colText2, 1)
 		return
 	}
-	col := uint32(colGoldHi)
+	col := uint32(0xf4f6fa | rawCol)
 	f := fontHg
 	switch n := len([]rune(txt)); {
 	case n > 26:
@@ -659,107 +656,76 @@ func degreeOf(i int, mask uint16) (string, uint32) {
 	return "7", cSev
 }
 
+// jbBlue : le bleu de sélection de JB Layer (preset choisi, Enregistrer)
+const jbBlue = 0x3d8fe6
+
 func (u *UI) drawPresets(c *Canvas) {
 	for i := 0; i < nPresets; i++ {
 		i := i
-		r := rect{16 + i*131, 68, 123, 44}
+		r := rect{16 + i*129, 65, 123, 38}
 		on := u.cfg.Cur == i
 		x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
-		top, bot := uint32(0x1a2538), uint32(0x0f1625)
-		if u.hover(r) {
-			top, bot = 0x24324b, 0x15203a
-		}
-		named := presetNamed(i, u.cfg.Presets[i].Name)
-		pk := hmix(uint64(top)<<24|uint64(bot), uint64(i))
-		if on {
-			pk = hmix(pk, 3)
-		}
-		if named {
-			pk = hmix(pk, 5)
-		}
-		// décor de la fiche (ombre, cadre, coin replié, icône) : gardé en mémoire tant qu'il ne change pas
+		hot := u.hover(r)
+		pk := uint64(i+1) | uint64(b2i(on))<<8 | uint64(b2i(hot))<<9
 		c.Memo(fmt.Sprintf("preset%d", i), pk, r.x-12, r.y-12, r.w+24, r.h+25, func() {
-			top, bot := top, bot
-			if on {
-				c.Glow(x, y, w, h, 9, 10, colGold, 0.3)
-				// fond légèrement teinté par l'accent du thème
-				top, bot = mixColor(c.tc(0x1a2538), c.tc(colGold), 0.2), mixColor(c.tc(0x0f1625), c.tc(colGold), 0.08)
-			} else {
-				c.Glow(x, y+1, w, h, 9, 5, 0x000000, 0.4)
+			top, bot := uint32(0x182131), uint32(0x0d131e)
+			if hot {
+				top, bot = 0x202b3f, 0x121a28
 			}
-			if on {
-				c.NoTheme = true
-				c.RRectGrad(x, y, w, h, 9, top, bot, 1)
-				c.NoTheme = false
-			} else {
-				c.RRectGrad(x, y, w, h, 9, top, bot, 1)
-			}
-			if on {
-				c.RRectStroke(x, y, w, h, 9, 2, colGoldHi, 1)
-			} else {
-				c.RRectStroke(x, y, w, h, 9, 1, 0x2b3b57, 1)
-			}
-			ic := uint32(0x9fb2d3)
-			if on {
-				ic = colGoldHi
-			}
-			// coin replié : une « fiche »
-			fold := uint32(0x2b3b57)
-			if on {
-				fold = colGoldHi
-			}
-			c.Tri(x+w-16, y+1.5, x+w-1.5, y+1.5, x+w-1.5, y+16, fold, 0.9)
-			c.Tri(x+w-16, y+1.5, x+w-16, y+16, x+w-1.5, y+16, 0x05080e, 0.55)
-			if named {
-				c.Rect(r.x+24, r.y+10, 1, r.h-20, 0x2b3b57, 1)
-			} else {
-				drawIcon(c, icDownload, x+22, y+h/2, 20, ic, 1)
-			}
+			c.Glow(x, y+1, w, h, 6, 5, 0x000000, 0.4)
+			raw(c, func() {
+				if on {
+					c.Glow(x, y, w, h, 6, 8, jbBlue, 0.25)
+					top, bot = 0x142238, 0x0b1424
+				}
+				c.RRectGrad(x, y, w, h, 6, top, bot, 1)
+				if on {
+					c.RRectStroke(x, y, w, h, 6, 1.6, jbBlue, 1)
+				} else {
+					c.RRectStroke(x, y, w, h, 6, 1, 0x2a3850, 0.9)
+				}
+			})
 		})
-		numCol := uint32(colText2)
+		lc := uint32(colText2)
 		if on {
-			numCol = colGold
+			lc = 0xc9dcf5 | rawCol
 		}
-		if name := u.cfg.Presets[i].Name; presetNamed(i, name) {
-			// preset enregistré : son numéro à gauche, son nom en grand (sur 2 lignes s'il est long)
-			c.Value(r.x+3, r.y, 20, r.h, fmt.Sprint(i+1), fontLg, numCol, 1)
-			tw := r.w - 32 - 17 // à droite : le coin replié reste libre
-			lines, f, lh := fitName(name, tw-2)
-			ty := r.y + (r.h-len(lines)*lh)/2
-			for k, l := range lines {
-				c.TextRaw(r.x+32, ty+k*lh, tw, lh+1, l, f, colText, 0)
-			}
+		c.Text(r.x+10, r.y+5, r.w-16, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, lc, 0)
+		name := u.cfg.Presets[i].Name
+		nf := fontMdB
+		if textWidth(name, nf) > r.w-18 {
+			nf = fontSm
+		}
+		if presetNamed(i, name) {
+			c.TextRaw(r.x+10, r.y+17, r.w-16, 18, name, nf, colText, 0)
 		} else {
-			c.Text(r.x+40, r.y+6, r.w-58, 12, fmt.Sprintf("PRESET %d", i+1), fontXs, numCol, 0)
-			c.Text(r.x+40, r.y+20, r.w-46, 20, name, fontMdB, colText, 0)
+			c.Text(r.x+10, r.y+17, r.w-16, 18, name, nf, colText, 0)
 		}
 		u.reg(region{r: r, id: fmt.Sprintf("preset%d", i),
 			down: func(x, y int) { u.applyPreset(i) },
 			dbl:  func() { u.openRename(i) }})
 	}
-	u.drawStopAll(c, rect{1064, 68, 120, 44})
+	u.drawStopAll(c, rect{1050, 65, 134, 38})
 }
 
 // bouton TOUT ARRÊTER : coupe tout le son d'un clic (notes bloquées, pédale, HOLD, pads) — comme Échap
 func (u *UI) drawStopAll(c *Canvas, r rect) {
 	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
 	hot := u.hover(r)
-	top, bot := uint32(0x1a2538), uint32(0x0f1625)
+	top, bot := uint32(0x2a1218), uint32(0x170a0e)
 	if hot {
-		top, bot = 0x3a1c22, 0x24121a
+		top, bot = 0x3a161e, 0x220d12
 	}
 	if u.isActive("stopall") {
 		top, bot = 0x5a1a22, 0x3a1018
 	}
-	c.Glow(x, y+1, w, h, 9, 5, 0x000000, 0.4)
-	c.RRectGrad(x, y, w, h, 9, top, bot, 1)
-	sc, sa := uint32(0x2b3b57), 1.0
-	if hot {
-		sc, sa = colRed, 0.8
-	}
-	c.RRectStroke(x, y, w, h, 9, 1, sc, sa)
-	c.Text(r.x, r.y+7, r.w, 16, "TOUT ARRÊTER", fontMdB, colText, 1)
-	c.Text(r.x, r.y+25, r.w, 12, "notes bloquées", fontXs, colText2, 1)
+	raw(c, func() {
+		c.Glow(x, y+1, w, h, 6, 5, 0x000000, 0.4)
+		c.RRectGrad(x, y, w, h, 6, top, bot, 1)
+		c.RRectStroke(x, y, w, h, 6, 1, 0x7a2a32, 0.9)
+	})
+	c.Text(r.x, r.y+5, r.w, 16, "TOUT ARRÊTER", fontMdB, 0xff6b5e|rawCol, 1)
+	c.Text(r.x, r.y+23, r.w, 11, "NOTES BLOQUÉES", fontXs, 0xc28a8a|rawCol, 1)
 	u.reg(region{r: r, id: "stopall", down: func(int, int) {
 		u.PanicAll()
 		u.Toast(T("Tout le son est coupé"))
@@ -1000,108 +966,94 @@ func (u *UI) drawPanel(c *Canvas) {
 	pc := trackCols[u.sel] // le panneau prend la couleur de la piste sélectionnée
 	u.accCol = pc
 	defer func() { u.accCol = 0 }()
-	c.Glow(float64(px), float64(py+1), panW, panH, 12, 8, 0x000000, 0.45)
-	c.RRectGrad(float64(px), float64(py), panW, panH, 12, 0x131d31, 0x0b121f, 1)
-	c.RRectStroke(float64(px), float64(py), panW, panH, 12, 1, 0x2b3b57, 1)
-	// grande icône du son, en filigrane doré (à la place de la photo)
-	{
-		chSrc0, _, _ := u.eng.ChInfo(u.sel)
-		emp := chSrc0 == nil && u.srcCfg[u.sel].Kind == ""
-		gx, gy := float64(px+panW-62), float64(py+32)
-		raw(c, func() { drawIcon(c, u.rowIcon(u.sel, emp), gx, gy, 50, pc, 0.55) })
-	}
-	raw(c, func() {
-		c.RRect(float64(px+1), float64(py+10), 3, 40, 1.5, pc, 1)
-		c.Text(px+16, py+12, 200, 12, Tf("RÉGLAGES · SON %d", u.sel+1), fontXs, pc, 0)
+	c.Memo("panelbg", 1, px-10, py-10, panW+20, panH+21, func() {
+		c.Glow(float64(px), float64(py+1), panW, panH, 9, 8, 0x000000, 0.45)
+		c.RRectGrad(float64(px), float64(py), panW, panH, 9, 0x141c2c, 0x0a0f19, 1)
+		c.Tri(float64(px)+panW*0.2, float64(py), float64(px)+panW*0.6, float64(py), float64(px), float64(py)+panH*0.4, 0xffffff, 0.02)
+		c.RRectStroke(float64(px), float64(py), panW, panH, 9, 1, 0x26364f, 0.9)
 	})
-	chSrc, name, cat := u.eng.ChInfo(u.sel)
-	if chSrc == nil && u.srcCfg[u.sel].Kind == "" {
-		name, cat = "Vide", "AUCUN SON"
+	chSrc, _, _ := u.eng.ChInfo(u.sel)
+	emp := chSrc == nil && u.srcCfg[u.sel].Kind == ""
+	// icône du son dans un petit cadre, en haut à droite
+	ib := rect{px + panW - 61, py + 12, 46, 34}
+	c.RRectGrad(float64(ib.x), float64(ib.y), float64(ib.w), float64(ib.h), 7, 0x1c2638, 0x0d131e, 1)
+	c.RRectStroke(float64(ib.x), float64(ib.y), float64(ib.w), float64(ib.h), 7, 1, 0x34445e, 0.9)
+	drawIcon(c, u.rowIcon(u.sel, emp), float64(ib.x+ib.w/2), float64(ib.y+ib.h/2), 22, 0xeef2f8, 1)
+	raw(c, func() { c.Text(px+14, py+12, 220, 12, Tf("RÉGLAGES · PISTE %d", u.sel+1), fontXs, pc, 0) })
+	title := u.trackTitle(u.sel)
+	tf := fontLg
+	if textWidth(title, tf) > panW-90 {
+		tf = fontMdB
 	}
-	c.Text(px+16, py+26, panW-100, 22, u.trackTitle(u.sel), fontLg, colText, 0)
-	if chSrc == nil && u.srcCfg[u.sel].Kind == "" {
-		cat = "AUCUN SON · CLIQUE SUR « CHARGER UN SON »"
-	} else if u.labels[u.sel] != "" {
-		cat = name + " · " + T(cat)
-	}
-	if chSrc == nil && u.srcCfg[u.sel].Kind == "" { // un seul nom : la petite ligne n'apparaît que pour une piste vide
-		c.Text(px+16, py+45, panW-100, 12, cat, fontXs, colText2, 0)
-	}
+	c.TextRaw(px+14, py+27, panW-90, 22, title, tf, colText, 0)
 	sel := u.sel
-	bw := (panW - 32 - 8) / 2
-	u.button(c, "changeSound", rect{px + 16, py + 58, bw, 30}, "CHARGER UN SON", false, fontSm, func() {
+	bw := (panW - 28 - 7) / 2
+	u.buttonC(c, "changeSound", rect{px + 14, py + 60, bw, 25}, "CHARGER UN SON", false, pc, onColor(pc), fontSm, func() {
 		u.openSoundMenu(sel)
 	})
-	u.button(c, "renameTrack", rect{px + 24 + bw, py + 58, bw, 30}, "RENOMMER", false, fontSm, func() {
+	u.buttonC(c, "renameTrack", rect{px + 21 + bw, py + 60, bw, 25}, "RENOMMER", false, pc, onColor(pc), fontSm, func() {
 		u.openRenameTrack(sel)
 	})
 	for k := 0; k < nParam; k++ {
 		k := k
 		col, row := k%4, k/4
-		cx := float64(px + 16 + col*80 + 40)
-		cy := float64(py + 122 + row*86)
-		u.knob(c, fmt.Sprintf("p%d", k), cx, cy, 20,
+		cx := float64(px + 48 + col*72)
+		ly := py + 94 + row*86
+		cy := float64(ly + 35)
+		c.Text(int(cx)-38, ly, 76, 12, paramNames[k], fontXs, colText2, 1)
+		u.knob(c, fmt.Sprintf("p%d", k), cx, cy, 17,
 			func() float64 { return ch.P[k] },
 			func(v float64) {
 				u.with(func() { ch.P[k] = v })
 				u.markDirty()
 			}, paramDefault[k], false)
-		lw := 74 // étiquette espacée ; un mot long garde plus de place pour ne pas être coupé
-		if len([]rune(T(paramNames[k]))) > 9 {
-			lw = 86
-		}
-		c.Text(int(cx)-lw/2, int(cy)+27, lw, 12, paramNames[k], fontXs, colText2, 1)
-		raw(c, func() { c.Value(int(cx)-40, int(cy)+40, 80, 14, paramText(k, ch.P[k]), fontSm, pc, 1) })
+		raw(c, func() { c.Value(int(cx)-38, ly+62, 76, 14, paramText(k, ch.P[k]), fontSm, pc, 1) })
 	}
-	// une seule rangée : PÉDALE · FILTRE · EQ · EFFETS (Leslie, molette et aftertouch se règlent tout seuls selon le son)
-	tw := (panW - 32 - 24) / 4
-	ty := py + 280
-	u.buttonC(c, "tgPedal", rect{px + 16, ty, tw, 28}, "PÉDALE", ch.Pedal, pc, onColor(pc), fontSm, func() {
+	// une rangée : PÉDALE · VÉLOCITÉ · EQ · EFFETS
+	tw := (panW - 28 - 18) / 4
+	ty := py + 269
+	u.buttonC(c, "tgPedal", rect{px + 14, ty, tw, 26}, "PÉDALE", ch.Pedal, pc, onColor(pc), fontSm, func() {
 		u.eng.SetPedalAware(sel, !ch.Pedal)
 		u.markDirty()
 	})
-	u.buttonC(c, "tgFilter", rect{px + 24 + tw, ty, tw, 28}, "FILTRE", ch.Filter, pc, onColor(pc), fontSm, func() {
-		u.with(func() { ch.Filter = !ch.Filter })
-		u.markDirty()
-	})
+	u.buttonC(c, "btnVel", rect{px + 20 + tw, ty, tw, 26}, "VÉLOCITÉ", false, pc, onColor(pc), fontSm, u.OpenVelocity)
 	fx := u.fxAt(u.sel)
-	u.buttonC(c, "btnEQ", rect{px + 32 + 2*tw, ty, tw, 28}, "EQ", fx.EQ.On, pc, onColor(pc), fontSm, u.OpenEQ)
+	u.buttonC(c, "btnEQ", rect{px + 26 + 2*tw, ty, tw, 26}, "EQ", fx.EQ.On, pc, onColor(pc), fontSm, u.OpenEQ)
 	fxLbl := "EFFETS"
 	if n := u.fxActiveCount(); n > 0 {
 		fxLbl = fmt.Sprintf("EFFETS·%d", n)
 	}
-	u.buttonC(c, "btnFX", rect{px + 40 + 3*tw, ty, tw, 28}, fxLbl, u.fxActiveCount() > 0, pc, onColor(pc), fontSm, u.OpenFXWin)
+	u.buttonC(c, "btnFX", rect{px + 32 + 3*tw, ty, tw, 26}, fxLbl, u.fxActiveCount() > 0, pc, onColor(pc), fontSm, u.OpenFXWin)
 	// ce que font la molette et la pression sur cette piste (choisi tout seul selon la famille du son)
-	ir := rect{px + 16, py + 316, panW - 32, 26}
-	c.RRect(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 7, 0x0a101a, 0.9)
-	raw(c, func() { c.RRectStroke(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 7, 1, pc, 0.35) })
+	ir := rect{px + 14, py + 304, panW - 28, 25}
+	c.RRect(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 6, 0x03050a, 0.95)
+	c.RRectStroke(float64(ir.x), float64(ir.y), float64(ir.w), float64(ir.h), 6, 1, 0x34445e, 0.9)
 	c.Text(ir.x, ir.y, ir.w, ir.h, u.autoInfo(sel), fontXs, pc|rawCol, 1)
 	// split du clavier : zone de cette piste (TOUT / GAUCHE / DROITE) et note de coupure
 	z := chanZone(ch.KeyLo, ch.KeyHi)
-	u.buttonC(c, "zone", rect{px + 16, py + 350, bw, 26}, T("ZONE")+" : "+T(zoneLabel(z)), z != zoneAll, colBlue, colDark, fontSm, func() {
+	u.buttonC(c, "zone", rect{px + 14, py + 337, bw, 25}, T("ZONE")+" : "+T(zoneLabel(z)), z != zoneAll, pc, onColor(pc), fontSm, func() {
 		u.cycleZone(sel)
 	})
-	spl := T("SPLIT") + " : " + u.noteName(u.splitNote())
+	spl := T("SPLIT") + " : " + strings.ToUpper(u.noteName(u.splitNote()))
 	if u.splitLearning() {
 		spl = T("JOUE LA NOTE…")
 	}
-	u.buttonC(c, "split", rect{px + 24 + bw, py + 350, bw, 26}, spl, u.splitLearning(), colBlue, colDark, fontSm, u.splitLearnStart)
-	c.Rect(px+16, py+384, panW-32, 1, 0x2b3b57, 1)
-	c.Text(px+16, py+390, 114, 18, "Volume général", fontMd, colText, 0)
-	u.sliderCol(c, "master", px+130, py+390, 160, 18, u.eng.master,
+	u.buttonC(c, "split", rect{px + 21 + bw, py + 337, bw, 25}, spl, u.splitLearning(), pc, onColor(pc), fontSm, u.splitLearnStart)
+	c.Text(px+14, py+374, 104, 18, "Volume général", fontMd, colText, 0)
+	u.sliderCol(c, "master", px+119, py+374, 144, 18, u.eng.master,
 		func(v float64) { u.eng.SetMaster(v); u.markDirty() }, 0.8, pc)
-	c.Value(px+292, py+390, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.master*100))), fontSm, pc|rawCol, 2)
-	c.Text(px+16, py+408, 114, 18, "Réverbération", fontMd, colText, 0)
-	u.sliderCol(c, "reverb", px+130, py+408, 160, 18, u.eng.revAmt,
+	c.Value(px+262, py+374, 38, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.master*100))), fontMd, pc|rawCol, 2)
+	c.Text(px+14, py+401, 104, 18, "Réverbération", fontMd, colText, 0)
+	u.sliderCol(c, "reverb", px+119, py+401, 144, 18, u.eng.revAmt,
 		func(v float64) { u.eng.SetReverb(v); u.markDirty() }, 0.15, pc)
-	c.Value(px+292, py+408, 44, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.revAmt*100))), fontSm, pc|rawCol, 2)
+	c.Value(px+262, py+401, 38, 18, fmt.Sprintf("%d%%", int(math.Round(u.eng.revAmt*100))), fontMd, pc|rawCol, 2)
 }
 
 func (u *UI) drawKeyboard(c *Canvas) {
 	n := len(u.whites)
 	fx, fy, fw, fh := float64(kbX-8), float64(kbFrameTop), float64(n*whiteW+16), float64(kbY+whiteH+6-kbFrameTop)
 	// les touches ne changent que quand une note est jouée ou lâchée : le dessin est gardé en mémoire
-	k := hmix(1469598103934665603, uint64(look.on)<<16|uint64(look.white)<<8|uint64(look.black))
+	k := hmix(1469598103934665603, uint64(look.on)<<16|uint64(look.white)<<8|uint64(look.black)|uint64(look.theme)<<24)
 	k = hmix(k, uint64(n))
 	var bits [2]uint64
 	for i := 0; i < 128; i++ { // counts est une table : on parcourt toutes les notes (pas len(counts))
@@ -1115,20 +1067,29 @@ func (u *UI) drawKeyboard(c *Canvas) {
 	c.Memo("keyboard", k, int(fx)-12, int(fy)-12, int(fw)+24, int(fh)+26, func() { u.keysPix(c, fx, fy, fw, fh) })
 	wc := curWhite()
 	for _, w := range u.whites {
-		if w%12 == 0 && !u.lit(w) && u.cfg.KeyNames == 0 {
+		if w%12 == 0 && !u.lit(w) && u.cfg.KbOct && u.cfg.KeyNames != 2 {
 			c.Text(u.whiteX[w]-6, kbY+whiteH-14, whiteW+11, 12, u.noteName(w), fontXs, wc.label, 1)
 		}
 	}
 	u.drawLitNames(c)
 	u.drawZoneLine(c)
+	u.drawTrackBands(c)
 	u.keysInput(c, n)
 }
 
 // keysPix : les pixels du clavier (cadre et touches), sans texte
 func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
-	c.Glow(fx, fy+2, fw, fh, 10, 10, 0x000000, 0.5)
-	c.RRectGrad(fx, fy, fw, fh, 10, colGoldHi, colGoldDim, 1) // liseré doré
-	c.RRectGrad(fx+1.5, fy+1.5, fw-3, fh-3, 9, 0x131a27, 0x05070b, 1)
+	c.Glow(fx, fy+2, fw, fh, 6, 10, 0x000000, 0.5)
+	// comme un vrai piano : pas de cadre arrondi, une bande de laque noire au-dessus des touches
+	// (le couvercle) et un fin feutre ; au-dessus, la place des bandes de couleur des pistes
+	raw(c, func() {
+		c.RRectGrad(fx, fy, fw, fh, 3, 0x0b0f17, 0x020306, 1)
+		ly := float64(kbY - 16)
+		c.RRectGrad(fx, ly, fw, 13, 2, 0x2a3242, 0x000000, 1)
+		c.Rect(int(fx)+2, int(ly), int(fw)-4, 1, 0xffffff, 0.2)
+		c.RRect(fx+fw*0.12, ly+2, fw*0.55, 1.5, 0.7, 0xa0c8ff, 0.12)
+		c.VGrad(int(fx)+8, kbY-3, int(fw)-16, 3, 0x1b3156, 0x0e1d36)
+	})
 	oc := curOnCol() // couleur des touches jouées (Personnalisation)
 	now := u.now()
 	// touches crème, plates et fines (dessin de la maquette 1.0.2)
@@ -1136,8 +1097,15 @@ func (u *UI) keysPix(c *Canvas, fx, fy, fw, fh float64) {
 	for _, w := range u.whites {
 		x := u.whiteX[w]
 		top, bot := uint32(0xf4efe3), uint32(0xd9d1bf)
+		if look.white != 0 || look.theme == thPlatine { // blanc froid (Platine) ou couleur choisie
+			wc := curWhite()
+			top, bot = wc.top, wc.bot
+			if look.white == 0 {
+				top, bot = 0xf3f5f9, 0xd4d9e2
+			}
+		}
 		if !u.inZone(w) { // hors de la zone jouée par le clavier MIDI : touche grisée
-			top, bot = 0xbdb7aa, 0xa49e92
+			top, bot = lerpColor(top, 0x6e7686, 0.25), lerpColor(bot, 0x6e7686, 0.25)
 		}
 		on := u.lit(w)
 		if on {
@@ -1228,7 +1196,7 @@ func (u *UI) keysRegion(n int) {
 func (u *UI) keysFooter(c *Canvas) {
 	u.drawWheels(c)
 	hint := "Espace = sustain  ·  Échap = tout arrêter"
-	c.Text(kbX-8, kbY+whiteH+6, 250, 14, hint, fontXs, colText2, 0)
+	c.Text(kbX+16, kbY+whiteH+10, 300, 14, hint, fontXs, colText2, 0)
 	if featExtras { // lecteur audio et pads continus : retirés de cette version
 		u.drawPlayer(c, 410, kbY+whiteH+9)
 		u.drawPadButton(c, 812, kbY+whiteH+9)
@@ -1237,8 +1205,9 @@ func (u *UI) keysFooter(c *Canvas) {
 	if u.eng.sustain {
 		pc, pt = colGold, colDark
 	}
-	c.RRect(1090, float64(kbY+whiteH+4), 94, 16, 8, pc, 1)
-	c.Text(1090, kbY+whiteH+4, 94, 16, "PÉDALE", fontXs, pt, 1)
+	c.RRect(1119, float64(kbY+whiteH+8), 65, 17, 5, pc, 1)
+	c.RRectStroke(1119, float64(kbY+whiteH+8), 65, 17, 5, 1, 0x34445e, 0.9)
+	c.Text(1119, kbY+whiteH+8, 65, 17, "PÉDALE", fontXs, pt, 1)
 }
 
 // ---------------------------------------------------------------- lecteur audio
@@ -1298,31 +1267,30 @@ func (u *UI) drawPlayer(c *Canvas, x, y int) {
 
 func (u *UI) wheel(c *Canvas, id string, r rect, v float64, lit bool, setFromY func(y int), release func()) {
 	x, y, w, h := float64(r.x), float64(r.y), float64(r.w), float64(r.h)
-	c.Glow(x, y+2, w, h, 8, 8, 0x000000, 0.5)
-	c.RRectGrad(x-3, y-3, w+6, h+6, 9, 0x2b3850, 0x0a0f18, 1) // logement
-	c.RRectGrad(x, y, w, h, 7, 0x070b12, 0x0e1523, 1)
-	// la molette : des stries qui défilent avec la valeur
-	off := math.Mod(v*h*1.7, 9)
-	for yy := -9 + off; yy < h; yy += 9 {
-		ly := y + yy
-		if ly < y+3 || ly > y+h-4 {
-			continue
+	// logement arrondi, puis la molette : un cylindre sombre, plus clair au centre
+	c.Glow(x-6, y-6, w+12, h+12, 8, 8, 0x000000, 0.5)
+	c.RRectGrad(x-6, y-6, w+12, h+12, 8, 0x1d2535, 0x0b0f17, 1)
+	c.RRectStroke(x-6, y-6, w+12, h+12, 8, 1, 0x34405a, 0.9)
+	c.RRect(x, y, w, h, 5, 0x05070b, 1)
+	steps := 24
+	for k := 0; k < steps; k++ {
+		f := (float64(k) + 0.5) / float64(steps)
+		sh := math.Sin(f * math.Pi)
+		c.Rect(r.x+1, r.y+int(h*float64(k)/float64(steps)), r.w-2, int(h/float64(steps))+1, lerpColor(0x05070b, 0x3a4458, sh*sh), 1)
+	}
+	off := math.Mod(v*h*1.4, 6) // fines stries qui bougent avec la molette
+	for yy := off; yy < h; yy += 6 {
+		f := yy / h
+		c.Rect(r.x+2, r.y+int(yy), r.w-4, 1, 0x000000, 0.25+0.3*(1-math.Sin(f*math.Pi)))
+	}
+	my := y + 4 + (h-8)*(1-v)
+	raw(c, func() {
+		if lit {
+			c.Glow(x+2, my-1.5, w-4, 3, 1.5, 8, jbBlue, 0.6)
 		}
-		shade := 0.5 + 0.5*math.Cos((ly-y)/h*math.Pi) // plus clair au centre : effet de rondeur
-		c.Rect(r.x+3, int(ly), r.w-6, 2, lerpColor(0x3a465c, 0xc2cce0, shade*0.75), 1)
-		c.Rect(r.x+3, int(ly)+2, r.w-6, 1, 0x000000, 0.45)
-	}
-	c.RRectGrad(x, y, w, h*0.22, 7, 0x000000, 0x000000, 0) // (réservé)
-	c.Rect(r.x+1, r.y, r.w-2, int(h*0.18), 0x000000, 0.35)
-	c.Rect(r.x+1, r.y+int(h*0.82), r.w-2, int(h*0.18), 0x000000, 0.35)
-	// repère doré
-	my := y + h*(1-v)
-	col := uint32(colGoldHi)
-	if lit {
-		c.Glow(x, my-2, w, 4, 2, 9, colGold, 0.5)
-	}
-	c.RRect(x-2, my-2, w+4, 4, 2, col, 1)
-	u.reg(region{r: rect{r.x - 4, r.y - 4, r.w + 8, r.h + 8}, id: id,
+		c.RRect(x+2, my-1.5, w-4, 3, 1.5, 0x4a9df0, 1)
+	})
+	u.reg(region{r: rect{r.x - 6, r.y - 6, r.w + 12, r.h + 12}, id: id,
 		down: func(px, py int) { setFromY(py) },
 		drag: func(px, py int) { setFromY(py) },
 		up: func(px, py int) {
@@ -1334,8 +1302,8 @@ func (u *UI) wheel(c *Canvas, id string, r rect, v float64, lit bool, setFromY f
 }
 
 func (u *UI) drawWheels(c *Canvas) {
-	pr := rect{10, kbFrameTop + 12, 18, kbY + whiteH - kbFrameTop - 12}
-	mr := rect{48, kbFrameTop + 12, 18, kbY + whiteH - kbFrameTop - 12}
+	pr := rect{12, kbFrameTop + 33, 21, kbY + whiteH - kbFrameTop - 39}
+	mr := rect{52, kbFrameTop + 33, 21, kbY + whiteH - kbFrameTop - 39}
 	h := float64(pr.h)
 	fromY := func(r rect, y int) float64 { return clamp01(1 - (float64(y)-float64(r.y))/h) }
 	bend := float64(u.eng.Bend())
@@ -1350,21 +1318,22 @@ func (u *UI) drawWheels(c *Canvas) {
 	mv := u.eng.ModWheel()
 	u.wheel(c, "wheelMod", mr, mv, mv > 0.02, func(y int) { u.eng.SetMod(fromY(mr, y)) }, nil)
 	lw := max(pr.w+16, 34)
-	c.Text(pr.x+pr.w/2-lw/2, kbY+whiteH+8, lw, 12, "PITCH", fontXs, colText2, 1)
-	c.Text(mr.x+mr.w/2-lw/2, kbY+whiteH+8, lw, 12, "MOD", fontXs, colText2, 1)
+	c.Text(pr.x+pr.w/2-lw/2, kbY+whiteH+17, lw, 12, "PITCH", fontXs, colText2, 1)
+	c.Text(mr.x+mr.w/2-lw/2, kbY+whiteH+17, lw, 12, "MOD", fontXs, colText2, 1)
 }
 
 func (u *UI) drawFooter(c *Canvas) {
-	c.Rect(0, 706, c.W, 1, 0x1c2840, 1)
-	c.VGrad(0, 707, c.W, 37, 0x0a101b, 0x05080e)
 	mx := c.W / 2
-	c.RRectHGrad(float64(mx-250), 718, 120, 2, 1, 0x05080e, colGold, 1)
-	c.RRectHGrad(float64(mx+130), 718, 120, 2, 1, colGold, 0x05080e, 1)
-	c.Text(0, 708, c.W, 20, "By JB Praise", fontLg, colGold, 1)
-	c.Text(0, 727, c.W, 14, "for church musician", fontXs, colText2, 1)
+	c.RRectHGrad(float64(mx-340), 724, 340, 1, 0.5, 0x05080e, 0x2a3650, 1)
+	c.RRectHGrad(float64(mx), 724, 340, 1, 0.5, 0x2a3650, 0x05080e, 1)
+	rest := " · by JB Praise · " + T("for church musician")
+	bw, rw := textWidth(appTitle, fontSm), textWidth(rest, fontXs)
+	x0 := mx - (bw+rw)/2
+	c.TextRaw(x0, 727, bw+2, 14, appTitle, fontSm, colText, 0)
+	c.TextRaw(x0+bw, 727, rw+4, 14, rest, fontXs, colText2, 0)
 	if u.licSt.State == LicDemo {
-		r := rect{16, 712, 230, 26}
-		u.buttonC(c, "licpill", r, "Démo : "+FormatDemoLeft(u.licSt.DemoLeft)+" — Activer", false, colGold, colDark, fontSm, func() { u.licShow = true })
+		r := rect{16, 722, 230, 20}
+		u.buttonC(c, "licpill", r, "Démo : "+FormatDemoLeft(u.licSt.DemoLeft)+" — Activer", false, jbBlue, 0xffffff, fontSm, func() { u.licShow = true })
 	}
 }
 

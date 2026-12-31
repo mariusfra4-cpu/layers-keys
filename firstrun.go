@@ -196,7 +196,7 @@ func (u *UI) drawWelcome(c *Canvas) {
 	w, h := 600, 230
 	x, y := (c.W-w)/2, 190
 	glassPanel(c, x, y, w, h, 14, 0.45)
-	c.Text(x+30, y+22, w-60, 30, T("Bienvenue dans Layers Keys"), fontLg, colGold, 0)
+	c.Text(x+30, y+22, w-60, 30, T("Bienvenue dans JB Layer"), fontLg, colGold, 0)
 	c.Text(x+30, y+62, w-60, 22, T("Analyse des sons…"), fontMdB, colText, 0)
 	c.Text(x+30, y+86, w-60, 16, dir, fontXs, colText2, 0)
 	// barre animée (on ne connaît pas le total à l'avance)

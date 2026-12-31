@@ -6,7 +6,7 @@ Unicode true
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
-!define APPNAME "Layers Keys"
+!define APPNAME "JB Layer"
 !define APPVER "1.0.2"
 !define PUBLISHER "JB Praise"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LayersKeys"
@@ -17,7 +17,7 @@ Unicode true
 !endif
 
 Name "${APPNAME}"
-OutFile "Layers-Keys-Setup-${APPVER}.exe"
+OutFile "JB-Layer-Setup-${APPVER}.exe"
 RequestExecutionLevel admin
 InstallDir "$PROGRAMFILES64\Layers Keys"
 InstallDirRegKey HKLM "Software\JB Praise\Layers Keys" "InstallDir"
@@ -27,13 +27,13 @@ ShowInstDetails show
 ShowUninstDetails show
 
 VIProductVersion "1.0.2.0"
-VIAddVersionKey /LANG=1036 "ProductName" "Layers Keys"
+VIAddVersionKey /LANG=1036 "ProductName" "JB Layer"
 VIAddVersionKey /LANG=1036 "CompanyName" "JB Praise"
-VIAddVersionKey /LANG=1036 "FileDescription" "Installateur de Layers Keys"
+VIAddVersionKey /LANG=1036 "FileDescription" "Installateur de JB Layer"
 VIAddVersionKey /LANG=1036 "FileVersion" "1.0.2"
 VIAddVersionKey /LANG=1036 "ProductVersion" "1.0.2"
 VIAddVersionKey /LANG=1036 "LegalCopyright" "© JB Praise"
-VIAddVersionKey /LANG=1036 "OriginalFilename" "Layers-Keys-Setup-1.0.2.exe"
+VIAddVersionKey /LANG=1036 "OriginalFilename" "JB-Layer-Setup-1.0.2.exe"
 
 !define MUI_ICON "layerskeys.ico"
 !define MUI_UNICON "layerskeys.ico"
@@ -49,7 +49,7 @@ VIAddVersionKey /LANG=1036 "OriginalFilename" "Layers-Keys-Setup-1.0.2.exe"
 !define MUI_LANGDLL_REGISTRY_ROOT "HKLM"
 !define MUI_LANGDLL_REGISTRY_KEY "Software\JB Praise\Layers Keys"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
-!define MUI_LANGDLL_WINDOWTITLE "Layers Keys ${APPVER}"
+!define MUI_LANGDLL_WINDOWTITLE "JB Layer ${APPVER}"
 !define MUI_LANGDLL_INFO "Choisissez une langue · Choose a language$\r$\nElige un idioma · Escolha um idioma"
 
 Var SonsDir     ; dossier de sons choisi
@@ -65,11 +65,14 @@ Var hSonsLater
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !define MUI_FINISHPAGE_TITLE "$(T_FINISH)"
 !define MUI_FINISHPAGE_TEXT "$(T_FINISH_TEXT)"
+!define MUI_FINISHPAGE_TEXT_LARGE
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "$(T_RUN)"
 !define MUI_FINISHPAGE_RUN_FUNCTION LancerAppli
 
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_LICENSEPAGE_RADIOBUTTONS
+!insertmacro MUI_PAGE_LICENSE "$(T_LICFILE)"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom PageSons PageSonsLeave
@@ -88,56 +91,62 @@ Page custom PageSons PageSonsLeave
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 !insertmacro MUI_RESERVEFILE_LANGDLL
 
+; contrat de licence (à accepter pour continuer)
+LicenseLangString T_LICFILE ${LANG_FRENCH} "licence_fr.txt"
+LicenseLangString T_LICFILE ${LANG_ENGLISH} "licence_en.txt"
+LicenseLangString T_LICFILE ${LANG_SPANISH} "licence_es.txt"
+LicenseLangString T_LICFILE ${LANG_PORTUGUESEBR} "licence_pt.txt"
+
 ; ---------------------------------------------------------------- textes (français, anglais, espagnol, portugais)
-LangString T_WELCOME ${LANG_FRENCH} "Bienvenue dans Layers Keys"
-LangString T_WELCOME ${LANG_ENGLISH} "Welcome to Layers Keys"
-LangString T_WELCOME ${LANG_SPANISH} "Bienvenido a Layers Keys"
-LangString T_WELCOME ${LANG_PORTUGUESEBR} "Bem-vindo ao Layers Keys"
+LangString T_WELCOME ${LANG_FRENCH} "Bienvenue dans JB Layer"
+LangString T_WELCOME ${LANG_ENGLISH} "Welcome to JB Layer"
+LangString T_WELCOME ${LANG_SPANISH} "Bienvenido a JB Layer"
+LangString T_WELCOME ${LANG_PORTUGUESEBR} "Bem-vindo ao JB Layer"
 
-LangString T_WELCOME_TEXT ${LANG_FRENCH} "Layers Keys est un piano et sampler à couches pour musiciens d'église : jusqu'à 8 sons superposés, SoundFont (SF2), WAV et MP3, presets, reverb et clavier MIDI.$\r$\n$\r$\nCet assistant va l'installer sur votre ordinateur, avec le plugin VST3 pour Ableton et les autres logiciels de musique.$\r$\n$\r$\nBy JB Praise — for church musician."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "Layers Keys is a layered piano and sampler for church musicians: up to 8 stacked sounds, SoundFont (SF2), WAV and MP3, presets, reverb and MIDI keyboard.$\r$\n$\r$\nThis wizard will install it on your computer, with the VST3 plugin for Ableton and other music software.$\r$\n$\r$\nBy JB Praise — for church musician."
-LangString T_WELCOME_TEXT ${LANG_SPANISH} "Layers Keys es un piano y sampler por capas para músicos de iglesia: hasta 8 sonidos superpuestos, SoundFont (SF2), WAV y MP3, presets, reverb y teclado MIDI.$\r$\n$\r$\nEste asistente lo instalará en tu ordenador, con el plugin VST3 para Ableton y otros programas de música.$\r$\n$\r$\nBy JB Praise — for church musician."
-LangString T_WELCOME_TEXT ${LANG_PORTUGUESEBR} "O Layers Keys é um piano e sampler em camadas para músicos de igreja: até 8 sons sobrepostos, SoundFont (SF2), WAV e MP3, presets, reverb e teclado MIDI.$\r$\n$\r$\nEste assistente vai instalá-lo no seu computador, com o plugin VST3 para Ableton e outros programas de música.$\r$\n$\r$\nBy JB Praise — for church musician."
+LangString T_WELCOME_TEXT ${LANG_FRENCH} "JB Layer est l'instrument de scène pensé pour les musiciens d'église, et pour tous les musiciens qui jouent en live : concerts, mariages, événements, studio.$\r$\n$\r$\n•  8 couches de sons, chacune avec ses propres réglages$\r$\n•  Accords reconnus et affichés en direct$\r$\n•  Presets prêts pour chaque moment du culte$\r$\n•  Logiciel autonome et plugin VST3$\r$\n$\r$\nVous êtes chez vous : branchez votre clavier, choisissez vos sons, jouez.$\r$\n$\r$\nLayers Keys est déjà installé ? Il sera mis à jour automatiquement : vos sons, vos presets et vos réglages sont conservés."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "JB Layer is the stage instrument designed for church musicians, and for every musician who plays live: concerts, weddings, events, studio.$\r$\n$\r$\n•  8 sound layers, each with its own settings$\r$\n•  Chords recognized and shown live$\r$\n•  Presets ready for every moment of the service$\r$\n•  Standalone app and VST3 plugin$\r$\n$\r$\nYou are at home: plug in your keyboard, choose your sounds, play.$\r$\n$\r$\nLayers Keys already installed? It will be updated automatically: your sounds, presets and settings are kept."
+LangString T_WELCOME_TEXT ${LANG_SPANISH} "JB Layer es el instrumento de escenario pensado para los músicos de iglesia, y para todos los músicos que tocan en directo: conciertos, bodas, eventos, estudio.$\r$\n$\r$\n•  8 capas de sonido, cada una con sus propios ajustes$\r$\n•  Acordes reconocidos y mostrados en directo$\r$\n•  Presets listos para cada momento del culto$\r$\n•  Programa autónomo y plugin VST3$\r$\n$\r$\nEstás en casa: conecta tu teclado, elige tus sonidos, toca.$\r$\n$\r$\n¿Layers Keys ya está instalado? Se actualizará automáticamente: tus sonidos, presets y ajustes se conservan."
+LangString T_WELCOME_TEXT ${LANG_PORTUGUESEBR} "O JB Layer é o instrumento de palco pensado para os músicos de igreja, e para todos os músicos que tocam ao vivo: shows, casamentos, eventos, estúdio.$\r$\n$\r$\n•  8 camadas de som, cada uma com os seus próprios ajustes$\r$\n•  Acordes reconhecidos e mostrados ao vivo$\r$\n•  Presets prontos para cada momento do culto$\r$\n•  Programa autônomo e plugin VST3$\r$\n$\r$\nVocê está em casa: ligue o seu teclado, escolha os seus sons, toque.$\r$\n$\r$\nO Layers Keys já está instalado? Ele será atualizado automaticamente: os seus sons, presets e ajustes são mantidos."
 
-LangString T_FINISH ${LANG_FRENCH} "Layers Keys est installé"
-LangString T_FINISH ${LANG_ENGLISH} "Layers Keys is installed"
-LangString T_FINISH ${LANG_SPANISH} "Layers Keys está instalado"
-LangString T_FINISH ${LANG_PORTUGUESEBR} "O Layers Keys está instalado"
+LangString T_FINISH ${LANG_FRENCH} "JB Layer est prêt"
+LangString T_FINISH ${LANG_ENGLISH} "JB Layer is ready"
+LangString T_FINISH ${LANG_SPANISH} "JB Layer está listo"
+LangString T_FINISH ${LANG_PORTUGUESEBR} "O JB Layer está pronto"
 
-LangString T_FINISH_TEXT ${LANG_FRENCH} "À la première ouverture, Layers Keys analyse ton dossier de sons (une seule fois). Ensuite, tous tes sons sont dans « Choisir un son », dans le logiciel et dans le plugin."
-LangString T_FINISH_TEXT ${LANG_ENGLISH} "The first time it opens, Layers Keys scans your sound folder (only once). After that, all your sounds are in “Choose a sound”, in the app and in the plugin."
-LangString T_FINISH_TEXT ${LANG_SPANISH} "La primera vez que se abre, Layers Keys analiza tu carpeta de sonidos (solo una vez). Después, todos tus sonidos están en «Elegir un sonido», en el programa y en el plugin."
-LangString T_FINISH_TEXT ${LANG_PORTUGUESEBR} "Na primeira abertura, o Layers Keys analisa a sua pasta de sons (só uma vez). Depois, todos os seus sons estão em «Escolher um som», no programa e no plugin."
+LangString T_FINISH_TEXT ${LANG_FRENCH} "L'installation est terminée. Merci de faire confiance à JB Layer, au culte comme sur scène.$\r$\n$\r$\n•  Branchez votre clavier MIDI avant de lancer le logiciel$\r$\n•  Chargez vos sons dans les couches et enregistrez vos presets$\r$\n•  Guide et vidéos : sur la page JB Praise$\r$\n$\r$\nQue Dieu bénisse votre service. · JB Praise"
+LangString T_FINISH_TEXT ${LANG_ENGLISH} "Installation is complete. Thank you for trusting JB Layer, in worship as on stage.$\r$\n$\r$\n•  Plug in your MIDI keyboard before launching the app$\r$\n•  Load your sounds into the layers and save your presets$\r$\n•  Guide and videos: on the JB Praise page$\r$\n$\r$\nGod bless your ministry. · JB Praise"
+LangString T_FINISH_TEXT ${LANG_SPANISH} "La instalación ha terminado. Gracias por confiar en JB Layer, en el culto como en el escenario.$\r$\n$\r$\n•  Conecta tu teclado MIDI antes de abrir el programa$\r$\n•  Carga tus sonidos en las capas y guarda tus presets$\r$\n•  Guía y vídeos: en la página de JB Praise$\r$\n$\r$\nQue Dios bendiga tu servicio. · JB Praise"
+LangString T_FINISH_TEXT ${LANG_PORTUGUESEBR} "A instalação terminou. Obrigado por confiar no JB Layer, no culto como no palco.$\r$\n$\r$\n•  Ligue o seu teclado MIDI antes de abrir o programa$\r$\n•  Carregue os seus sons nas camadas e salve os seus presets$\r$\n•  Guia e vídeos: na página da JB Praise$\r$\n$\r$\nQue Deus abençoe o seu ministério. · JB Praise"
 
-LangString T_RUN ${LANG_FRENCH} "Lancer Layers Keys"
-LangString T_RUN ${LANG_ENGLISH} "Launch Layers Keys"
-LangString T_RUN ${LANG_SPANISH} "Abrir Layers Keys"
-LangString T_RUN ${LANG_PORTUGUESEBR} "Abrir o Layers Keys"
+LangString T_RUN ${LANG_FRENCH} "Lancer JB Layer"
+LangString T_RUN ${LANG_ENGLISH} "Launch JB Layer"
+LangString T_RUN ${LANG_SPANISH} "Abrir JB Layer"
+LangString T_RUN ${LANG_PORTUGUESEBR} "Abrir o JB Layer"
 
-LangString T_UNWELCOME ${LANG_FRENCH} "Désinstaller Layers Keys"
-LangString T_UNWELCOME ${LANG_ENGLISH} "Uninstall Layers Keys"
-LangString T_UNWELCOME ${LANG_SPANISH} "Desinstalar Layers Keys"
-LangString T_UNWELCOME ${LANG_PORTUGUESEBR} "Desinstalar o Layers Keys"
+LangString T_UNWELCOME ${LANG_FRENCH} "Désinstaller JB Layer"
+LangString T_UNWELCOME ${LANG_ENGLISH} "Uninstall JB Layer"
+LangString T_UNWELCOME ${LANG_SPANISH} "Desinstalar JB Layer"
+LangString T_UNWELCOME ${LANG_PORTUGUESEBR} "Desinstalar o JB Layer"
 
-LangString T_UNWELCOME_TEXT ${LANG_FRENCH} "Cet assistant va retirer Layers Keys et son plugin VST3 de votre ordinateur.$\r$\n$\r$\nVos sons, presets et projets ne sont pas effacés sans votre accord."
-LangString T_UNWELCOME_TEXT ${LANG_ENGLISH} "This wizard will remove Layers Keys and its VST3 plugin from your computer.$\r$\n$\r$\nYour sounds, presets and projects are never deleted without your consent."
-LangString T_UNWELCOME_TEXT ${LANG_SPANISH} "Este asistente quitará Layers Keys y su plugin VST3 de tu ordenador.$\r$\n$\r$\nTus sonidos, presets y proyectos no se borran sin tu permiso."
-LangString T_UNWELCOME_TEXT ${LANG_PORTUGUESEBR} "Este assistente vai remover o Layers Keys e o seu plugin VST3 do seu computador.$\r$\n$\r$\nOs seus sons, presets e projetos não são apagados sem a sua autorização."
+LangString T_UNWELCOME_TEXT ${LANG_FRENCH} "Cet assistant va retirer JB Layer et son plugin VST3 de votre ordinateur.$\r$\n$\r$\nVos sons, presets et projets ne sont pas effacés sans votre accord."
+LangString T_UNWELCOME_TEXT ${LANG_ENGLISH} "This wizard will remove JB Layer and its VST3 plugin from your computer.$\r$\n$\r$\nYour sounds, presets and projects are never deleted without your consent."
+LangString T_UNWELCOME_TEXT ${LANG_SPANISH} "Este asistente quitará JB Layer y su plugin VST3 de tu ordenador.$\r$\n$\r$\nTus sonidos, presets y proyectos no se borran sin tu permiso."
+LangString T_UNWELCOME_TEXT ${LANG_PORTUGUESEBR} "Este assistente vai remover o JB Layer e o seu plugin VST3 do seu computador.$\r$\n$\r$\nOs seus sons, presets e projetos não são apagados sem a sua autorização."
 
-LangString T_UNDATA ${LANG_FRENCH} "Voulez-vous aussi effacer vos réglages, sons et presets Layers Keys ?$\r$\n$\r$\nDossier : $APPDATA\LayersKeys$\r$\n$\r$\nChoisissez « Non » pour les conserver (recommandé si vous comptez réinstaller)."
-LangString T_UNDATA ${LANG_ENGLISH} "Do you also want to delete your Layers Keys settings, sounds and presets?$\r$\n$\r$\nFolder: $APPDATA\LayersKeys$\r$\n$\r$\nChoose “No” to keep them (recommended if you plan to reinstall)."
-LangString T_UNDATA ${LANG_SPANISH} "¿Quieres borrar también tus ajustes, sonidos y presets de Layers Keys?$\r$\n$\r$\nCarpeta: $APPDATA\LayersKeys$\r$\n$\r$\nElige «No» para conservarlos (recomendado si vas a reinstalar)."
-LangString T_UNDATA ${LANG_PORTUGUESEBR} "Deseja também apagar os seus ajustes, sons e presets do Layers Keys?$\r$\n$\r$\nPasta: $APPDATA\LayersKeys$\r$\n$\r$\nEscolha «Não» para mantê-los (recomendado se for reinstalar)."
+LangString T_UNDATA ${LANG_FRENCH} "Voulez-vous aussi effacer vos réglages, sons et presets JB Layer ?$\r$\n$\r$\nDossier : $APPDATA\LayersKeys$\r$\n$\r$\nChoisissez « Non » pour les conserver (recommandé si vous comptez réinstaller)."
+LangString T_UNDATA ${LANG_ENGLISH} "Do you also want to delete your JB Layer settings, sounds and presets?$\r$\n$\r$\nFolder: $APPDATA\LayersKeys$\r$\n$\r$\nChoose “No” to keep them (recommended if you plan to reinstall)."
+LangString T_UNDATA ${LANG_SPANISH} "¿Quieres borrar también tus ajustes, sonidos y presets de JB Layer?$\r$\n$\r$\nCarpeta: $APPDATA\LayersKeys$\r$\n$\r$\nElige «No» para conservarlos (recomendado si vas a reinstalar)."
+LangString T_UNDATA ${LANG_PORTUGUESEBR} "Deseja também apagar os seus ajustes, sons e presets do JB Layer?$\r$\n$\r$\nPasta: $APPDATA\LayersKeys$\r$\n$\r$\nEscolha «Não» para mantê-los (recomendado se for reinstalar)."
 
 LangString SEC_VST ${LANG_FRENCH} "Plugin VST3 (Ableton Live et autres)"
 LangString SEC_VST ${LANG_ENGLISH} "VST3 plugin (Ableton Live and others)"
 LangString SEC_VST ${LANG_SPANISH} "Plugin VST3 (Ableton Live y otros)"
 LangString SEC_VST ${LANG_PORTUGUESEBR} "Plugin VST3 (Ableton Live e outros)"
 
-LangString DESC_APP ${LANG_FRENCH} "Le logiciel Layers Keys (obligatoire)."
-LangString DESC_APP ${LANG_ENGLISH} "The Layers Keys application (required)."
-LangString DESC_APP ${LANG_SPANISH} "El programa Layers Keys (obligatorio)."
-LangString DESC_APP ${LANG_PORTUGUESEBR} "O programa Layers Keys (obrigatório)."
+LangString DESC_APP ${LANG_FRENCH} "Le logiciel JB Layer (obligatoire)."
+LangString DESC_APP ${LANG_ENGLISH} "The JB Layer application (required)."
+LangString DESC_APP ${LANG_SPANISH} "El programa JB Layer (obligatorio)."
+LangString DESC_APP ${LANG_PORTUGUESEBR} "O programa JB Layer (obrigatório)."
 LangString DESC_VST ${LANG_FRENCH} "Le plugin VST3 pour Ableton Live et les autres logiciels de musique. Installé dans C:\Program Files\Common Files\VST3."
 LangString DESC_VST ${LANG_ENGLISH} "The VST3 plugin for Ableton Live and other music software. Installed in C:\Program Files\Common Files\VST3."
 LangString DESC_VST ${LANG_SPANISH} "El plugin VST3 para Ableton Live y otros programas de música. Se instala en C:\Program Files\Common Files\VST3."
@@ -148,14 +157,14 @@ LangString S_TITLE ${LANG_FRENCH} "Ton dossier de sons"
 LangString S_TITLE ${LANG_ENGLISH} "Your sound folder"
 LangString S_TITLE ${LANG_SPANISH} "Tu carpeta de sonidos"
 LangString S_TITLE ${LANG_PORTUGUESEBR} "A sua pasta de sons"
-LangString S_SUB ${LANG_FRENCH} "Layers Keys analysera tes sons au premier démarrage."
-LangString S_SUB ${LANG_ENGLISH} "Layers Keys will scan your sounds the first time it starts."
-LangString S_SUB ${LANG_SPANISH} "Layers Keys analizará tus sonidos en el primer inicio."
-LangString S_SUB ${LANG_PORTUGUESEBR} "O Layers Keys vai analisar os seus sons na primeira abertura."
-LangString S_TEXT ${LANG_FRENCH} "Où sont tes sons (SoundFonts SF2 / SF3, WAV, MP3) ?$\r$\nLayers Keys analyse ce dossier et ses sous-dossiers, puis range tout seul les pianos, orgues, pads, strings… Tu les retrouves directement dans « Choisir un son », dans le logiciel et dans le plugin (VST3)."
-LangString S_TEXT ${LANG_ENGLISH} "Where are your sounds (SF2 / SF3 SoundFonts, WAV, MP3)?$\r$\nLayers Keys scans this folder and its subfolders, then sorts the pianos, organs, pads, strings… by itself. You find them right away in “Choose a sound”, in the app and in the plugin (VST3)."
-LangString S_TEXT ${LANG_SPANISH} "¿Dónde están tus sonidos (SoundFonts SF2 / SF3, WAV, MP3)?$\r$\nLayers Keys analiza esta carpeta y sus subcarpetas, y ordena solo los pianos, órganos, pads, cuerdas… Los encuentras enseguida en «Elegir un sonido», en el programa y en el plugin (VST3)."
-LangString S_TEXT ${LANG_PORTUGUESEBR} "Onde estão os seus sons (SoundFonts SF2 / SF3, WAV, MP3)?$\r$\nO Layers Keys analisa esta pasta e as subpastas e organiza sozinho os pianos, órgãos, pads, cordas… Encontra-os logo em «Escolher um som», no programa e no plugin (VST3)."
+LangString S_SUB ${LANG_FRENCH} "JB Layer analysera tes sons au premier démarrage."
+LangString S_SUB ${LANG_ENGLISH} "JB Layer will scan your sounds the first time it starts."
+LangString S_SUB ${LANG_SPANISH} "JB Layer analizará tus sonidos en el primer inicio."
+LangString S_SUB ${LANG_PORTUGUESEBR} "O JB Layer vai analisar os seus sons na primeira abertura."
+LangString S_TEXT ${LANG_FRENCH} "Où sont tes sons (SoundFonts SF2 / SF3, WAV, MP3) ?$\r$\nJB Layer analyse ce dossier et ses sous-dossiers, puis range tout seul les pianos, orgues, pads, strings… Tu les retrouves directement dans « Choisir un son », dans le logiciel et dans le plugin (VST3)."
+LangString S_TEXT ${LANG_ENGLISH} "Where are your sounds (SF2 / SF3 SoundFonts, WAV, MP3)?$\r$\nJB Layer scans this folder and its subfolders, then sorts the pianos, organs, pads, strings… by itself. You find them right away in “Choose a sound”, in the app and in the plugin (VST3)."
+LangString S_TEXT ${LANG_SPANISH} "¿Dónde están tus sonidos (SoundFonts SF2 / SF3, WAV, MP3)?$\r$\nJB Layer analiza esta carpeta y sus subcarpetas, y ordena solo los pianos, órganos, pads, cuerdas… Los encuentras enseguida en «Elegir un sonido», en el programa y en el plugin (VST3)."
+LangString S_TEXT ${LANG_PORTUGUESEBR} "Onde estão os seus sons (SoundFonts SF2 / SF3, WAV, MP3)?$\r$\nO JB Layer analisa esta pasta e as subpastas e organiza sozinho os pianos, órgãos, pads, cordas… Encontra-os logo em «Escolher um som», no programa e no plugin (VST3)."
 LangString S_GROUP ${LANG_FRENCH} "Dossier de sons"
 LangString S_GROUP ${LANG_ENGLISH} "Sound folder"
 LangString S_GROUP ${LANG_SPANISH} "Carpeta de sonidos"
@@ -333,10 +342,10 @@ Function FermerAppli
   Sleep 500
 FunctionEnd
 
-Section "Layers Keys" SecApp
+Section "JB Layer" SecApp
   SectionIn RO
   SetShellVarContext all
-  DetailPrint "Fermeture de Layers Keys s'il est ouvert..."
+  DetailPrint "Fermeture de JB Layer s'il est ouvert..."
   Call FermerAppli
 
   ; ancienne version installée dans le profil utilisateur (ancien installateur) : retirée proprement
@@ -403,15 +412,19 @@ Section "Layers Keys" SecApp
   ${EndIf}
 
   ; raccourcis
-  CreateDirectory "$SMPROGRAMS\Layers Keys"
+  ; Layers Keys devient JB Layer : les anciens raccourcis sont remplacés (sons, presets et réglages gardés)
   Delete "$SMPROGRAMS\Layers Keys\Layers Keys.lnk"
-  CreateShortcut "$SMPROGRAMS\Layers Keys\Layers Keys.lnk" "$INSTDIR\LayersKeys.exe" "" "$INSTDIR\LayersKeys.ico" 0
-  CreateShortcut "$SMPROGRAMS\Layers Keys\Désinstaller Layers Keys.lnk" "$INSTDIR\Desinstaller.exe" "" "$INSTDIR\LayersKeys.ico" 0
-  CreateShortcut "$DESKTOP\Layers Keys.lnk" "$INSTDIR\LayersKeys.exe" "" "$INSTDIR\LayersKeys.ico" 0
+  Delete "$SMPROGRAMS\Layers Keys\Désinstaller Layers Keys.lnk"
+  RMDir "$SMPROGRAMS\Layers Keys"
+  CreateDirectory "$SMPROGRAMS\JB Layer"
+  Delete "$SMPROGRAMS\JB Layer\JB Layer.lnk"
+  CreateShortcut "$SMPROGRAMS\JB Layer\JB Layer.lnk" "$INSTDIR\LayersKeys.exe" "" "$INSTDIR\LayersKeys.ico" 0
+  CreateShortcut "$SMPROGRAMS\JB Layer\Désinstaller JB Layer.lnk" "$INSTDIR\Desinstaller.exe" "" "$INSTDIR\LayersKeys.ico" 0
+  CreateShortcut "$DESKTOP\JB Layer.lnk" "$INSTDIR\LayersKeys.exe" "" "$INSTDIR\LayersKeys.ico" 0
 
   ; « Applications installées » de Windows
   WriteRegStr HKLM "Software\JB Praise\Layers Keys" "InstallDir" "$INSTDIR"
-  WriteRegStr HKLM "${UNKEY}" "DisplayName" "Layers Keys"
+  WriteRegStr HKLM "${UNKEY}" "DisplayName" "JB Layer"
   WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${APPVER}"
   WriteRegStr HKLM "${UNKEY}" "Publisher" "${PUBLISHER}"
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\LayersKeys.ico"
@@ -466,6 +479,10 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Layers Keys\Désinstaller Layers Keys.lnk"
   RMDir "$SMPROGRAMS\Layers Keys"
   Delete "$DESKTOP\Layers Keys.lnk"
+  Delete "$SMPROGRAMS\JB Layer\JB Layer.lnk"
+  Delete "$SMPROGRAMS\JB Layer\Désinstaller JB Layer.lnk"
+  RMDir "$SMPROGRAMS\JB Layer"
+  Delete "$DESKTOP\JB Layer.lnk"
 
   DeleteRegKey HKLM "${UNKEY}"
   DeleteRegKey HKLM "Software\JB Praise\Layers Keys"

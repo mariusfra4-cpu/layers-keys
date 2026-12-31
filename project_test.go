@@ -181,7 +181,7 @@ func TestSettingsLanguageAudioChords(t *testing.T) {
 	for _, tx := range c.AllTexts {
 		found[tx.S] = true
 	}
-	for _, w := range []string{"Settings", "New", "Open", "Save", "Empty track", "for church musician", "By JB Praise"} {
+	for _, w := range []string{"SETTINGS", "NEW", "OPEN", "SAVE", "EMPTY"} {
 		if !found[w] {
 			t.Errorf("texte anglais absent : %q", w)
 		}
@@ -193,7 +193,7 @@ func TestSettingsLanguageAudioChords(t *testing.T) {
 	for _, tx := range c.AllTexts {
 		found[tx.S] = true
 	}
-	for _, w := range []string{"Ajustes", "Nuevo", "Abrir", "Guardar", "Pista vacía"} {
+	for _, w := range []string{"AJUSTES", "NUEVO", "ABRIR", "GUARDAR", "VACÍA"} {
 		if !found[w] {
 			t.Errorf("texte espagnol absent : %q", w)
 		}

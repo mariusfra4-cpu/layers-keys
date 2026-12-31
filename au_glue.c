@@ -219,7 +219,7 @@ static CFDictionaryRef make_state(LKAU *a) {
     v = (SInt32)LK_TYPE;    n = CFNumberCreate(NULL, kCFNumberSInt32Type, &v); CFDictionarySetValue(d, CFSTR(kAUPresetTypeKey), n); CFRelease(n);
     v = (SInt32)LK_SUBTYPE; n = CFNumberCreate(NULL, kCFNumberSInt32Type, &v); CFDictionarySetValue(d, CFSTR(kAUPresetSubtypeKey), n); CFRelease(n);
     v = (SInt32)LK_MANUF;   n = CFNumberCreate(NULL, kCFNumberSInt32Type, &v); CFDictionarySetValue(d, CFSTR(kAUPresetManufacturerKey), n); CFRelease(n);
-    CFDictionarySetValue(d, CFSTR(kAUPresetNameKey), CFSTR("Layers Keys"));
+    CFDictionarySetValue(d, CFSTR(kAUPresetNameKey), CFSTR("JB Layer"));
     int len = 0;
     tr("make_state: avant lkGetState");
     void *p = lkGetState(a->h, &len);
@@ -319,7 +319,7 @@ static OSStatus au_getprop(void *self, AudioUnitPropertyID id, AudioUnitScope sc
     case kAudioUnitProperty_PresentPreset: {
         AUPreset *pr = (AUPreset *)out;
         pr->presetNumber = -1;
-        pr->presetName = CFSTR("Layers Keys");
+        pr->presetName = CFSTR("JB Layer");
         return noErr;
     }
     case kAudioUnitProperty_LastRenderError:

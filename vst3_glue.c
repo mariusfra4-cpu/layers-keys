@@ -48,7 +48,7 @@ static const Steinberg_TUID CID_CTRL = SMTG_INLINE_UID(0x4A42504C, 0x4B455953, 0
 /* interface privée : permet au contrôleur de retrouver son composant (même processus) */
 static const Steinberg_TUID IID_LK = SMTG_INLINE_UID(0x4A42504C, 0x4B455953, 0x4C4B00FF, 0x00000001);
 
-#define PLUGIN_NAME "Layers Keys"
+#define PLUGIN_NAME "JB Layer"
 #define VENDOR "JB Praise"
 #define VERSION_STR "2.2.0"
 

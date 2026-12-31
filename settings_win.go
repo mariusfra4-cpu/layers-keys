@@ -234,7 +234,7 @@ func (u *UI) drawSettingsWin(c *Canvas) {
 		u.reg(region{r: r, id: fmt.Sprintf("settab%d", t), down: func(int, int) { u.setTab = t; u.host.Invalidate() }})
 		ty += 46
 	}
-	c.Text(W.x+24, W.y+W.h-setFootH-34, setSideW-30, 16, "Layers Keys "+buildTag[1:], fontXs, colText2, 0)
+	c.TextRaw(W.x+24, W.y+W.h-setFootH-34, setSideW-30, 16, appTitle+" "+buildTag[1:], fontXs, colText2, 0)
 	c.Rect(W.x+setSideW, W.y+setHeadH+1, 1, W.h-setHeadH-setFootH-1, 0x223049, 0.9)
 
 	// pied
@@ -411,7 +411,7 @@ func (u *UI) setSonsTab(s *setRow) {
 	dir, n := lib.Dir, len(lib.Sounds)
 	u.libs.mu.Unlock()
 	s.section("DOSSIER DE SONS")
-	cy := s.row("Dossier", "Layers Keys analyse le dossier et range les sons")
+	cy := s.row("Dossier", "JB Layer analyse le dossier et range les sons")
 	x := s.btn("setlibdir", cy, right, "Changer", true, u.libChooseDir)
 	if dir != "" {
 		s.chipRaw("setlibopen", cy, x-10, filepath.Base(dir), u.libChooseDir)
@@ -493,23 +493,6 @@ func (u *UI) setJeuTab(s *setRow) {
 			u.cfg.Notation = "solfege"
 		}
 		u.setNotation()
-		u.dirty = true
-	})
-	cy = s.row("Intervalles sous l'accord", "Nom de l'intervalle (tierce majeure…) et degrés (1 3 5 7)")
-	iv := 0
-	if u.cfg.NoIntervals {
-		iv = 1
-	}
-	s.seg("setintervals", cy, []string{T("Affichés"), T("Masqués")}, iv, func(i int) {
-		u.cfg.NoIntervals = i == 1
-		u.bgGen++
-		u.dirty = true
-	})
-	cy = s.row("Noms des notes sur le clavier", "Sur les 88 touches du clavier de l'écran")
-	kn := []string{T("Masqués"), T("Notes jouées"), T("Toutes les touches")}
-	s.seg("setkeynames", cy, kn, []int{1, 0, 2}[clamp(u.cfg.KeyNames, 0, 2)], func(i int) {
-		u.cfg.KeyNames = []int{1, 0, 2}[i]
-		u.bgGen++
 		u.dirty = true
 	})
 }
@@ -597,6 +580,44 @@ func (u *UI) setLookTab(s *setRow) {
 	s.y += (len(uiThemes)+cols-1)/cols*(ch+6) + 6
 	cy = s.row("Écritures et clavier", "couleur des textes, police, couleurs des touches")
 	s.chip("setlook", cy, right, u.lookText(), u.OpenLook)
+	u.setKbDisplay(s)
+}
+
+// setKbDisplay : Paramètres › Apparence › clavier à l'écran. Par défaut tout est masqué :
+// le clavier reste propre, seules les touches jouées s'allument.
+func (u *UI) setKbDisplay(s *setRow) {
+	s.rowH = 40
+	defer func() { s.rowH = 0 }()
+	s.section("CLAVIER À L'ÉCRAN")
+	cy := s.row("Noms des notes sur le clavier", "")
+	kn := []string{T("Masqués"), T("Notes jouées"), T("Toutes les touches")}
+	s.seg("setkeynames", cy, kn, []int{1, 0, 2}[clamp(u.cfg.KeyNames, 0, 2)], func(i int) {
+		u.cfg.KeyNames = []int{1, 0, 2}[i]
+		u.bgGen++
+		u.dirty = true
+	})
+	cy = s.row("Repères d'octave", "Do1, Do2… sous les Do")
+	s.seg("setkboct", cy, []string{T("Masqués"), T("Affichés")}, b2i(u.cfg.KbOct), func(i int) {
+		u.cfg.KbOct = i == 1
+		u.bgGen++
+		u.dirty = true
+	})
+	cy = s.row("Couleurs des pistes", "une bande par piste, au-dessus du clavier")
+	s.seg("setkbbands", cy, []string{T("Masquées"), T("Affichées")}, b2i(!u.cfg.KbBandsOff), func(i int) {
+		u.cfg.KbBandsOff = i == 0
+		u.bgGen++
+		u.dirty = true
+	})
+	cy = s.row("Intervalles sous l'accord", "tierce majeure… et degrés 1 3 5 7")
+	iv := 0
+	if !u.cfg.NoIntervals {
+		iv = 1
+	}
+	s.seg("setintervals", cy, []string{T("Masqués"), T("Affichés")}, iv, func(i int) {
+		u.cfg.NoIntervals = i == 0
+		u.bgGen++
+		u.dirty = true
+	})
 }
 
 func (u *UI) setMidiTab(s *setRow) {
@@ -634,6 +655,6 @@ func (u *UI) setMidiTab(s *setRow) {
 		s.section("AIDE")
 		cy = s.row("Journal du plugin", "à envoyer à JB Praise en cas de problème")
 		s.btn("setlog", cy, right, "Ouvrir", false, func() { u.ov = nil; u.OnShowLog() })
-		s.c.Text(s.x+s.w-520, cy-10, 300, 20, "Layers Keys "+buildTag, fontSm, colText2, 2)
+		s.c.TextRaw(s.x+s.w-520, cy-10, 300, 20, appTitle+" "+buildTag, fontSm, colText2, 2)
 	}
 }

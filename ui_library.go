@@ -108,7 +108,7 @@ func (u *UI) drawLibrary(c *Canvas, r rect) {
 		c.RRect(float64(r.x), float64(top), float64(r.w), float64(r.h-40), 10, 0x0c121d, 0.5)
 		drawIcon(c, icDownload, float64(r.x+r.w/2), float64(top+90), 64, colGold, 0.8)
 		c.Text(r.x, top+140, r.w, 26, "Choisis ton dossier de sons", fontLg, colText, 1)
-		c.Text(r.x, top+172, r.w, 20, "Layers Keys l'analyse (sous-dossiers compris) et range tout seul les pianos, orgues, synthés, pads et strings.", fontMd, colText2, 1)
+		c.Text(r.x, top+172, r.w, 20, "JB Layer l'analyse (sous-dossiers compris) et range tout seul les pianos, orgues, synthés, pads et strings.", fontMd, colText2, 1)
 		c.Text(r.x, top+196, r.w, 20, "SoundFont SF2 / SF3, WAV et MP3. La liste est enregistrée : à la prochaine ouverture, tes sons sont déjà là.", fontMd, colText2, 1)
 		u.button(c, "libDirBig", rect{r.x + r.w/2 - 150, top + 236, 300, 40}, "CHOISIR LE DOSSIER DE SONS…", true, fontMdB, u.libChooseDir)
 		return
@@ -459,7 +459,7 @@ func (u *UI) libSettingsItems() []olItem {
 	pc := u.padCfg()
 	items := []olItem{{text: T("Sons"), header: true}}
 	dirTxt := T("Dossier de sons : aucun")
-	sub := T("Layers Keys analyse le dossier et range les sons : piano, orgue, synthé, pad, strings")
+	sub := T("JB Layer analyse le dossier et range les sons : piano, orgue, synthé, pad, strings")
 	if dir != "" {
 		dirTxt = Tf("Dossier de sons : %s", filepath.Base(dir))
 		sub = Tf("%d sons rangés", n)
