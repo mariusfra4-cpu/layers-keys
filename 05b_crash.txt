@@ -1,0 +1,489 @@
+=== rapport de plantage /Library/Logs/DiagnosticReports/shutdown_stall_2026-12-15-074448_Mac-mini.shutdownStall
+Use spindump -i to generate textual report
+
+Spindump binary format
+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= rapport de plantage /Library/Logs/DiagnosticReports/Python_2026-12-15-064817_Mac-mini.diag
+Date/Time:        2026-12-15 06:28:54.359 +0000
+End time:         2026-12-15 06:48:16.983 +0000
+OS Version:       macOS 15.8.3 (Build 24H241)
+Architecture:     x86_64h
+Report Version:   60
+Incident Identifier: 2292F240-2665-40A9-87AA-B5F22EB8DD03
+
+Data Source:      Microstackshots
+Shared Cache:     0FAEE1E1-7A09-3A16-922E-D6E1663C715F slid base address 0x7ff807170000, slide 0x7170000
+
+Command:          Python
+Path:             /usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python
+Identifier:       org.python.python
+Version:          3.14.7 (3.14.7)
+Is First Party:   No
+Beta Identifier:  DB5E97A4-0FD1-584C-BDCE-1F88CEFB340A
+Resource Coalition: "com.openssh.sshd.377C1E66-C5FC-4042-B98E-706492591C63"(788)
+Architecture:     x86_64
+Parent:           UNKNOWN [16252]
+PID:              16260
+
+Event:            disk writes
+Action taken:     none
+Writes:           8590.03 MB of file backed memory dirtied over 1163 seconds (7388.48 KB per second average), exceeding limit of 99.42 KB per second over 86400 seconds
+Writes limit:     8589.93 MB
+Limit duration:   86400s
+Writes caused:    8590.03 MB
+Writes duration:  1163s
+Duration:         1162.62s
+Duration Sampled: 5.24s (event starts 1145.01s before samples, event ends 12.37s after samples)
+Steps:            2 (10.49 MB/step)
+
+Hardware model:   Macmini6,2
+Active cpus:      6
+Memory size:      14 GB
+HW page size:     4096
+VM page size:     4096
+Shared cache residency: 20.64% (980.26 MB / 4749.66 MB)
+Boot args:        preempt=10
+
+Time Since Boot:  1347s
+Time Awake Since Boot: 1347s
+Time Since Wake:  n/a (machine hasn't slept)
+
+Total CPU Time:   5.216s
+Advisory levels:  Battery -> 3, User -> 2, ThermalPressure -> 0, Combined -> 2
+Free disk space:  134.53 GB/324.68 GB, low space threshold 3072 MB
+Vnodes Available: 41.25% (95048/230400)
+Models:           none
+
+Preferred User Language: en
+OS Cryptex File Extents: 1
+
+Heaviest stack for the target process:
+  2  start + 3056 (dyld + 25904) [0x7ff808c9e530]
+  2  Py_BytesMain + 42 (Python + 2456350) [0x102e84b1e]
+  2  pymain_main + 294 (Python + 2456171) [0x102e84a6b]
+  2  Py_RunMain + 1333 (Python + 2455187) [0x102e84693]
+  2  pymain_run_file + 85 (Python + 2457255) [0x102e84ea7]
+  2  pymain_run_file_obj + 186 (Python + 2457738) [0x102e8508a]
+  2  _PyRun_AnyFile + 66 (Python + 2258783) [0x102e5475f]
+  2  _PyRun_SimpleFile + 271 (Python + 2259705) [0x102e54af9]
+  2  _PyRun_File + 155 (Python + 2262130) [0x102e55472]
+  2  run_mod + 152 (Python + 2267485) [0x102e5695d]
+  2  PyEval_EvalCode + 272 (Python + 1741062) [0x102dd6106]
+  2  _PyEval_EvalFrameDefault + 14343 (Python + 1756570) [0x102dd9d9a]
+  2  PyObject_Vectorcall + 74 (Python + 459704) [0x102c9d3b8]
+  2  builtin_exec + 1066 (Python + 1718712) [0x102dd09b8]
+  2  _PyRun_String + 156 (Python + 2262711) [0x102e556b7]
+  2  run_mod + 152 (Python + 2267485) [0x102e5695d]
+  2  PyEval_EvalCode + 272 (Python + 1741062) [0x102dd6106]
+  1  _PyEval_EvalFrameDefault + 28415 (Python + 1770642) [0x102ddd492]
+  1  _io_TextIOWrapper_write + 1619 (Python + 2765922) [0x102ed0462]
+  1  _textiowrapper_writeflush + 505 (Python + 2760700) [0x102eceffc]
+  1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+  1  _io_BufferedWriter_write + 325 (Python + 2739346) [0x102ec9c92]
+  1  _bufferedwriter_flush_unlocked + 125 (Python + 2721379) [0x102ec5663]
+  1  _bufferedwriter_raw_write + 206 (Python + 2722560) [0x102ec5b00]
+  1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+  1  _io_FileIO_write + 187 (Python + 2700333) [0x102ec042d]
+  1  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+
+
+Powerstats for:   Python [16260]
+UUID:             112F34BA-54E0-33DE-8E9D-5B21AA127C51
+Path:             /usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python
+Identifier:       org.python.python
+Version:          3.14.7 (3.14.7)
+Is First Party:   No
+Beta Identifier:  DB5E97A4-0FD1-584C-BDCE-1F88CEFB340A
+Resource Coalition: 2 samples "com.openssh.sshd.377C1E66-C5FC-4042-B98E-706492591C63"(788)
+Architecture:     x86_64
+Parent:           UNKNOWN [16252]
+UID:              501
+Footprint:        46.96 MB -> 217.54 MB (+170.57 MB)
+Pageins:          71 pages
+Start time:       2026-12-15 06:47:59.371 +0000
+End time:         2026-12-15 06:48:04.608 +0000
+Num samples:      2 (100%)
+Num threads:      1
+Primary state:    2 samples Non-Frontmost App, Non-Suppressed, Kernel mode, Effective Thread QoS Default, Requested Thread QoS Default, Override Thread QoS Unspecified
+User Activity:    2 samples Idle, 0 samples Active
+Power Source:     0 samples on Battery, 2 samples on AC
+  2  start + 3056 (dyld + 25904) [0x7ff808c9e530]
+    2  Py_BytesMain + 42 (Python + 2456350) [0x102e84b1e]
+      2  pymain_main + 294 (Python + 2456171) [0x102e84a6b]
+        2  Py_RunMain + 1333 (Python + 2455187) [0x102e84693]
+          2  pymain_run_file + 85 (Python + 2457255) [0x102e84ea7]
+            2  pymain_run_file_obj + 186 (Python + 2457738) [0x102e8508a]
+              2  _PyRun_AnyFile + 66 (Python + 2258783) [0x102e5475f]
+                2  _PyRun_SimpleFile + 271 (Python + 2259705) [0x102e54af9]
+                  2  _PyRun_File + 155 (Python + 2262130) [0x102e55472]
+                    2  run_mod + 152 (Python + 2267485) [0x102e5695d]
+                      2  PyEval_EvalCode + 272 (Python + 1741062) [0x102dd6106]
+                        2  _PyEval_EvalFrameDefault + 14343 (Python + 1756570) [0x102dd9d9a]
+                          2  PyObject_Vectorcall + 74 (Python + 459704) [0x102c9d3b8]
+                            2  builtin_exec + 1066 (Python + 1718712) [0x102dd09b8]
+                              2  _PyRun_String + 156 (Python + 2262711) [0x102e556b7]
+                                2  run_mod + 152 (Python + 2267485) [0x102e5695d]
+                                  2  PyEval_EvalCode + 272 (Python + 1741062) [0x102dd6106]
+                                    1  _PyEval_EvalFrameDefault + 28415 (Python + 1770642) [0x102ddd492]
+                                      1  _io_TextIOWrapper_write + 1619 (Python + 2765922) [0x102ed0462]
+                                        1  _textiowrapper_writeflush + 505 (Python + 2760700) [0x102eceffc]
+                                          1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+                                            1  _io_BufferedWriter_write + 325 (Python + 2739346) [0x102ec9c92]
+                                              1  _bufferedwriter_flush_unlocked + 125 (Python + 2721379) [0x102ec5663]
+                                                1  _bufferedwriter_raw_write + 206 (Python + 2722560) [0x102ec5b00]
+                                                  1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+                                                    1  _io_FileIO_write + 187 (Python + 2700333) [0x102ec042d]
+                                                      1  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+                                    1  _PyEval_EvalFrameDefault + 28093 (Python + 1770320) [0x102ddd350]
+                                      1  _io__Buffered_close + 126 (Python + 2724561) [0x102ec62d1]
+                                        1  _PyFile_Flush + 55 (Python + 607418) [0x102cc14ba]
+                                          1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+                                            1  _io__Buffered_flush + 95 (Python + 2740693) [0x102eca1d5]
+                                              1  buffered_flush_and_rewind_unlocked + 22 (Python + 2720868) [0x102ec5464]
+                                                1  _bufferedwriter_flush_unlocked + 125 (Python + 2721379) [0x102ec5663]
+                                                  1  _bufferedwriter_raw_write + 206 (Python + 2722560) [0x102ec5b00]
+                                                    1  PyObject_VectorcallMethod + 172 (Python + 466863) [0x102c9efaf]
+                                                      1  _io_FileIO_write + 187 (Python + 2700333) [0x102ec042d]
+                                                        1  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+
+  Binary Images:
+           0x1026e4000 -        0x1026e6fff  org.python.python 3.14.7 (3.14.7)            <112F34BA-54E0-33DE-8E9D-5B21AA127C51>  /usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python
+           0x102c2d000 -        0x103162fff  org.python.python 3.14.7 (3.14.7)            <61BD3763-521F-32C7-B24F-4EE9499C9A3A>  /usr/local/opt/python@3.14/Frameworks/Python.framework/Versions/3.14/Python
+        0x7ff808c98000 -     0x7ff808d326e7  dyld (1286.12)                               <8B636E0C-5B59-33D2-8753-547C3A7FA74F>  /usr/lib/dyld
+        0x7ff809001000 -     0x7ff80903db1f  libsystem_kernel.dylib (11417.140.69.713.47) <42669B25-D200-3F98-924A-47C1135D8BF4>  /usr/lib/system/libsystem_kernel.dylib
+=== rapport de plantage /Library/Logs/DiagnosticReports/bsdtar_2026-12-15-062900_Mac-mini.diag
+Date/Time:        2026-12-15 06:26:05.524 +0000
+End time:         2026-12-15 06:28:53.778 +0000
+OS Version:       macOS 15.8.3 (Build 24H241)
+Architecture:     x86_64h
+Report Version:   60
+Incident Identifier: 4E9BF0AA-D64A-4024-B7EE-54C79F103C03
+
+Data Source:      Microstackshots
+Shared Cache:     0FAEE1E1-7A09-3A16-922E-D6E1663C715F slid base address 0x7ff807170000, slide 0x7170000
+
+Command:          bsdtar
+Path:             /usr/bin/bsdtar
+Codesigning ID:   com.apple.bsdtar
+Resource Coalition: "com.openssh.sshd.377C1E66-C5FC-4042-B98E-706492591C63"(788)
+Architecture:     x86_64
+Parent:           UNKNOWN [6111]
+PID:              6290
+
+Event:            disk writes
+Action taken:     none
+Writes:           2147.53 MB of file backed memory dirtied over 168 seconds (12.76 MB per second average), exceeding limit of 24.86 KB per second over 86400 seconds
+Writes limit:     2147.48 MB
+Limit duration:   86400s
+Writes caused:    2147.53 MB
+Writes duration:  168s
+Duration:         168.25s
+Duration Sampled: 164.90s (event starts 3.34s before samples)
+Steps:            212 (10.49 MB/step)
+
+Hardware model:   Macmini6,2
+Active cpus:      6
+Memory size:      14 GB
+HW page size:     4096
+VM page size:     4096
+Shared cache residency: 23.40% (1111.44 MB / 4749.66 MB)
+Boot args:        preempt=10
+
+Time Since Boot:  37s
+Time Awake Since Boot: 37s
+Time Since Wake:  n/a (machine hasn't slept)
+
+Total CPU Time:   8.485s
+Advisory levels:  Battery -> 3, User -> 2, ThermalPressure -> 0, Combined -> 2
+Free disk space:  138.71 GB/324.68 GB, low space threshold 3072 MB
+Vnodes Available: 75.30% (173494/230400, 102960 allocated)
+Models:           none
+
+Preferred User Language: en
+OS Cryptex File Extents: 1
+
+Heaviest stack for the target process:
+  2  start + 3056 (dyld + 25904) [0x7ff808c9e530]
+  2  main + 8963 (bsdtar + 12515) [0x10ce130e3]
+  2  tar_mode_x + 112 (bsdtar + 18864) [0x10ce149b0]
+  2  read_archive + 2221 (bsdtar + 18141) [0x10ce146dd]
+  2  archive_read_extract2 + 164 (libarchive.2.dylib + 752644) [0x7ff817697c04]
+  2  copy_data + 130 (libarchive.2.dylib + 752866) [0x7ff817697ce2]
+  2  archive_write_data_block + 113 (libarchive.2.dylib + 614273) [0x7ff817675f81]
+  2  _archive_write_disk_data_block + 157 (libarchive.2.dylib + 182893) [0x7ff81760ca6d]
+  2  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+
+
+Powerstats for:   bsdtar [6290]
+UUID:             7016E106-A058-3C04-A13B-5BA8A57B0F9D
+Path:             /usr/bin/bsdtar
+Codesigning ID:   com.apple.bsdtar
+Resource Coalition: 2 samples "com.openssh.sshd.377C1E66-C5FC-4042-B98E-706492591C63"(788)
+Architecture:     x86_64
+Parent:           UNKNOWN [6111]
+UID:              501
+Footprint:        1016 KB
+Start time:       2026-12-15 06:28:53.735 +0000
+End time:         2026-12-15 06:28:53.765 +0000
+Num samples:      2 (1%)
+Num threads:      1
+Primary state:    2 samples Non-Frontmost App, Non-Suppressed, Kernel mode, Effective Thread QoS Default, Requested Thread QoS Default, Override Thread QoS Unspecified
+User Activity:    0 samples Idle, 2 samples Active
+Power Source:     0 samples on Battery, 2 samples on AC
+  2  start + 3056 (dyld + 25904) [0x7ff808c9e530]
+    2  main + 8963 (bsdtar + 12515) [0x10ce130e3]
+      2  tar_mode_x + 112 (bsdtar + 18864) [0x10ce149b0]
+        2  read_archive + 2221 (bsdtar + 18141) [0x10ce146dd]
+          2  archive_read_extract2 + 164 (libarchive.2.dylib + 752644) [0x7ff817697c04]
+            2  copy_data + 130 (libarchive.2.dylib + 752866) [0x7ff817697ce2]
+              2  archive_write_data_block + 113 (libarchive.2.dylib + 614273) [0x7ff817675f81]
+                2  _archive_write_disk_data_block + 157 (libarchive.2.dylib + 182893) [0x7ff81760ca6d]
+                  2  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+
+  Binary Images:
+           0x10ce10000 -        0x10ce1dfff  bsdtar (151.140.2.705.1)                     <7016E106-A058-3C04-A13B-5BA8A57B0F9D>  /usr/bin/bsdtar
+        0x7ff808c98000 -     0x7ff808d326e7  dyld (1286.12)                               <8B636E0C-5B59-33D2-8753-547C3A7FA74F>  /usr/lib/dyld
+        0x7ff809001000 -     0x7ff80903db1f  libsystem_kernel.dylib (11417.140.69.713.47) <42669B25-D200-3F98-924A-47C1135D8BF4>  /usr/lib/system/libsystem_kernel.dylib
+        0x7ff8175e0000 -     0x7ff8176bb217  libarchive.2.dylib (151.140.2.705.1)         <18175480-62A1-37DB-892C-9EFA833673C7>  /usr/lib/libarchive.2.dylib
+
+
+Powerstats for:   ruby
+UUID:             D088F798-1015-34FA-A40D-9BB8D634CCC9
+Path:             /usr/local/Homebrew/Library/Homebrew/vendor/portable-ruby/4.0.10/bin/ruby
+Resource Coalition: 74 samples "com.openssh.sshd.377C1E66-C5FC-4042-B98E-706492591C63"(788)
+Architecture:     x86_64
+Start time:       2026-12-15 06:27:10.392 +0000
+End time:         2026-12-15 06:28:52.137 +0000
+Num samples:      74 (35%)
+Primary state:    74 samples Non-Frontmost App, Non-Suppressed, Kernel mode, Effective Thread QoS Default, Requested Thread QoS Default, Override Thread QoS Unspecified
+User Activity:    0 samples Idle, 74 samples Active
+Power Source:     0 samples on Battery, 74 samples on AC
+  69  thread_start + 15 (libsystem_pthread.dylib + 6231) [0x7ff80903f857]
+    69  _pthread_start + 115 (libsystem_pthread.dylib + 24069) [0x7ff809043e05]
+      69  nt_start + 202 (ruby + 2651171) [0x100852423]
+        69  thread_start_func_2 + 636 (ruby + 2642814) [0x10085037e]
+          69  thread_do_start_proc + 624 (ruby + 2645389) [0x100850d8d]
+            69  rb_vm_invoke_proc + 69 (ruby + 2856816) [0x100884770]
+              69  vm_invoke_proc + 776 (ruby + 2858858) [0x100884f6a]
+                69  rb_vm_exec + 136 (ruby + 2790577) [0x1008744b1]
+                  69  vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                    69  vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                      69  rb_catch_obj + 64 (ruby + 2849687) [0x100882b97]
+                        69  vm_catch_protect + 194 (ruby + 2849970) [0x100882cb2]
+                          69  catch_i + 164 (ruby + 2931513) [0x100896b39]
+                            69  invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                              69  rb_vm_exec + 247 (ruby + 2790688) [0x100874520]
+                                69  vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                                  69  vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                                    69  rb_ec_ensure + 166 (ruby + 1458910) [0x10072f2de]
+                                      69  rb_yield + 308 (ruby + 2842065) [0x100880dd1]
+                                        69  invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                                          69  rb_vm_exec + 136 (ruby + 2790577) [0x1008744b1]
+                                            69  vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                                              69  vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                                                69  rb_ec_ensure + 166 (ruby + 1458910) [0x10072f2de]
+                                                  69  rb_yield + 308 (ruby + 2842065) [0x100880dd1]
+                                                    69  invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                                                      69  rb_vm_exec + 136 (ruby + 2790577) [0x1008744b1]
+                                                        69  vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                                                          69  vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                                                            69  rb_io_s_copy_stream + 382 (ruby + 1653440) [0x10075eac0]
+                                                              69  rb_ec_ensure + 166 (ruby + 1458910) [0x10072f2de]
+                                                                69  copy_stream_body + 480 (ruby + 1691474) [0x100767f52]
+                                                                  69  rb_nogvl + 496 (ruby + 2616329) [0x100849c09]
+                                                                    69  nogvl_copy_stream_func + 1199 (ruby + 1693581) [0x10076878d]
+                                                                      69  fcopyfile + 433 (libcopyfile.dylib + 19713) [0x7ff817561d01]
+                                                                        69  copyfile_internal + 4562 (libcopyfile.dylib + 12921) [0x7ff817560279]
+                                                                          69  write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+  5   start + 3056 (dyld + 25904) [0x7ff808c9e530]
+    5   main + 103 (ruby + 6503) [0x1005cc967]
+      5   ruby_run_node + 75 (ruby + 1455207) [0x10072e467]
+        5   rb_ec_exec_node + 150 (ruby + 1455427) [0x10072e543]
+          5   rb_vm_exec + 247 (ruby + 2790688) [0x100874520]
+            5   vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+              5   vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                5   rb_ary_each + 72 (ruby + 843935) [0x10069909f]
+                  5   rb_yield + 308 (ruby + 2842065) [0x100880dd1]
+                    5   invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                      5   rb_vm_exec + 136 (ruby + 2790577) [0x1008744b1]
+                        5   vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                          5   vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                            4   io_s_write + 442 (ruby + 1690590) [0x100767bde]
+                              4   rb_ec_ensure + 166 (ruby + 1458910) [0x10072f2de]
+                                4   io_write + 167 (ruby + 1690853) [0x100767ce5]
+                                  4   io_fwrite + 111 (ruby + 1684673) [0x1007664c1]
+                                    4   io_binwrite + 298 (ruby + 1623893) [0x100757755]
+                                      4   rb_mutex_synchronize + 112 (ruby + 2608533) [0x100847d95]
+                                        4   rb_ec_ensure + 166 (ruby + 1458910) [0x10072f2de]
+                                          4   io_binwrite_string + 150 (ruby + 1674158) [0x100763bae]
+                                            4   rb_io_write_memory + 205 (ruby + 1674848) [0x100763e60]
+                                              4   rb_thread_io_blocking_call + 736 (ruby + 2618077) [0x10084a2dd]
+                                                4   write + 10 (libsystem_kernel.dylib + 14694) [0x7ff809004966]
+                            1   rb_ary_each + 72 (ruby + 843935) [0x10069909f]
+                              1   rb_yield + 308 (ruby + 2842065) [0x100880dd1]
+                                1   invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                                  1   rb_vm_exec + 247 (ruby + 2790688) [0x100874520]
+                                    1   vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                                      1   vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                                        1   rb_ary_each + 72 (ruby + 843935) [0x10069909f]
+                                          1   rb_yield + 308 (ruby + 2842065) [0x100880dd1]
+                                            1   invoke_block_from_c_bh + 807 (ruby + 2933003) [0x10089710b]
+                                              1   rb_vm_exec + 136 (ruby + 2790577) [0x1008744b1]
+                                                1   vm_exec_core + 5425 (ruby + 2801986) [0x100877142]
+                                                  1   vm_call_cfunc_with_frame_ + 257 (ruby + 2901849) [0x10088f759]
+                                                    1   rb_catch_obj + 64 (ruby + 2849687) [0x100882b97]
+                                                      1   vm_catch_protect + 194 (ruby + 2849970) [0x100882cb2]
+   

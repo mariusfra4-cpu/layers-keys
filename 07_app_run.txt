@@ -1,0 +1,7 @@
+x86_64 arm64
+arm64 : PLANTÉ code 1
+x86_64 : application en marche après 6 s : OK
+=== sortie audio (journal du logiciel)
+2026-12-31 17:28:48  carte son : "" (uid NullAudioDevice_UID) par AUHAL
+2026-12-31 17:28:48  sortie audio : info="CoreAudio · sortie du Mac · 44100 Hz · ≈ 6 ms" erreur=<nil> tampon=0
+2026-12-31 17:28:51  contrôle audio AUHAL à 3 s : 122624 images demandées par la carte (attendu environ 132300)
